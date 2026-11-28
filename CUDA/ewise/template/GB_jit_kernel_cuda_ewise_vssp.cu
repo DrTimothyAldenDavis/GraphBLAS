@@ -62,13 +62,19 @@
 
 #define CHUNK_DELTA_MASK1 (CHUNKSIZE1 - 1)
 
-#define GB_FREE_WORKSPACE                                     \
-{                                                             \
-    GB_FREE_MEMORY (&A_slice_kfirst, A_slice_kfirst_mem) ;    \
-    GB_FREE_MEMORY (&Task_Cstart, Task_Cstart_mem) ;          \
-    GB_FREE_MEMORY (&W_0, W_0_mem) ;                          \
-    GB_FREE_MEMORY (&W_6, W_6_mem) ;                          \
-    GB_FREE_MEMORY (&W_7, W_7_mem) ;                          \
+// A+B: the workspace arrays are now plain device memory (cudaMallocAsync), so
+// they are freed stream-ordered.  C->p / C->h stay in managed memory (part of
+// the result) and are freed by GraphBLAS, not here.
+#define GB_FREE_WORKSPACE                                       \
+{                                                               \
+    if (A_slice_kfirst) cudaFreeAsync (A_slice_kfirst, stream) ;\
+    if (Task_Cstart) cudaFreeAsync (Task_Cstart, stream) ;      \
+    if (W_0) cudaFreeAsync (W_0, stream) ;                      \
+    if (W_6) cudaFreeAsync (W_6, stream) ;                      \
+    if (W_7) cudaFreeAsync (W_7, stream) ;                      \
+    if (d_total) cudaFreeAsync (d_total, stream) ;              \
+    A_slice_kfirst = NULL ; Task_Cstart = NULL ; d_total = NULL ;\
+    W_0 = NULL ; W_6 = NULL ; W_7 = NULL ;                      \
 }
 
 #undef  GB_FREE_ALL
@@ -96,6 +102,56 @@ template <typename T> __device__ __inline__ int64_t getk
     float   slope  = ((float) (klast - kfirst + 1)) / ((float) CHUNKSIZE1) ;
 
     return (GB_cuda_ek_slice_entry<T> (p, pdelta, Ap, anvec1, kfirst, slope)) ;
+}
+
+//------------------------------------------------------------------------------
+// vssp_find: search row i in Bi [*lo .. pB_end-1]  (EXPERIMENT: strategy toggle)
+//------------------------------------------------------------------------------
+
+// GB_VSSP_SEARCH: 0 = binary (default), 1 = linear from the finger,
+// 2 = galloping (exponential then binary).  Returns true if found, with *lo at
+// the match; else *lo is the insertion point.  Safe when *lo >= pB_end.
+
+#ifndef GB_VSSP_SEARCH
+#define GB_VSSP_SEARCH 0
+#endif
+
+// GB_VSSP_PREFETCH: 1 = prefetch A,B to the device before the phases so the
+// kernels run on resident pages (isolates kernel compute from UM migration).
+#ifndef GB_VSSP_PREFETCH
+#define GB_VSSP_PREFETCH 1
+#endif
+
+__device__ __inline__ bool vssp_find
+(
+    const int64_t i,
+    const GB_Bi_TYPE *__restrict__ Bi,
+    int64_t *lo,
+    const int64_t pB_end
+)
+{
+    #if GB_VSSP_SEARCH == 1
+    int64_t p = *lo ;
+    while (p < pB_end && Bi [p] < i) p++ ;
+    *lo = p ;
+    return (p < pB_end && Bi [p] == i) ;
+    #elif GB_VSSP_SEARCH == 2
+    int64_t p = *lo ;
+    if (p >= pB_end) return (false) ;
+    int64_t step = 1 ;
+    while (p + step < pB_end && Bi [p + step] < i) { p += step ; step += step ; }
+    int64_t pleft = p ;
+    int64_t pright = GB_IMIN (p + step, pB_end - 1) ;
+    bool found = GB_binary_search (i, Bi, GB_Bi_IS_32, &pleft, &pright) ;
+    *lo = pleft ;
+    return (found) ;
+    #else
+    int64_t pleft = *lo ;
+    int64_t pright = pB_end - 1 ;
+    bool found = GB_binary_search (i, Bi, GB_Bi_IS_32, &pleft, &pright) ;
+    *lo = pleft ;
+    return (found) ;
+    #endif
 }
 
 //------------------------------------------------------------------------------
@@ -207,15 +263,8 @@ __global__ void GB_cuda_ewise_vssp_phase3
                 lo = pB ;
             }
 
-            // fingered binary search for row iA in Bi [lo : pB_end-1]
-            bool found = false ;
-            if (lo < pB_end)
-            {
-                int64_t pleft = lo ;
-                int64_t pright = pB_end - 1 ;
-                found = GB_binary_search (iA, Bi, GB_Bi_IS_32, &pleft, &pright) ;
-                lo = pleft ;            // carry the finger forward
-            }
+            // fingered search for row iA (strategy set by GB_VSSP_SEARCH)
+            bool found = vssp_find (iA, Bi, &lo, pB_end) ;
 
             #if GB_SET_INTERSECTION
             AB_intersection += (found) ;
@@ -324,14 +373,7 @@ __global__ void GB_cuda_ewise_vssp_phase5
                     last_j = jA ;
                     lo = pB ;
                 }
-                bool found = false ;
-                if (lo < pB_end)
-                {
-                    int64_t pleft = lo, pright = pB_end - 1 ;
-                    found = GB_binary_search (iA, Bi, GB_Bi_IS_32,
-                        &pleft, &pright) ;
-                    lo = pleft ;
-                }
+                bool found = vssp_find (iA, Bi, &lo, pB_end) ;
                 #if GB_SET_INTERSECTION
                 pc += (found) ;
                 #elif GB_SET_DIFFERENCE
@@ -375,16 +417,8 @@ __global__ void GB_cuda_ewise_vssp_phase5
                     last_j = jA ;
                     lo = pB ;
                 }
-                int64_t pb = 0 ;
-                bool found = false ;
-                if (lo < pB_end)
-                {
-                    int64_t pleft = lo, pright = pB_end - 1 ;
-                    found = GB_binary_search (iA, Bi, GB_Bi_IS_32,
-                        &pleft, &pright) ;
-                    lo = pleft ;
-                    pb = pleft ;
-                }
+                bool found = vssp_find (iA, Bi, &lo, pB_end) ;
+                int64_t pb = lo ;   // match position (used only if found)
                 #if GB_SET_INTERSECTION
                 if (found)
                 {
@@ -500,6 +534,43 @@ __global__ void GB_cuda_ewise_vssp_phase7
 }
 
 //------------------------------------------------------------------------------
+// GB_cuda_ewise_vssp_escan: single-thread exclusive prefix sum, on the device
+//------------------------------------------------------------------------------
+
+// A+B: replaces the two host cumsum loops (phase 4 over Task_Cstart, phase 7
+// prologue over JDeltaSum).  X[0..n-1] holds per-task / per-chunk counts; on
+// return X[i] is the exclusive prefix, X[n] = *total = sum.  Running it on the
+// device keeps the small offset arrays resident (no GPU->host->GPU round trip);
+// only the scalar *total is copied back, to size C.  n is tiny here (hundreds),
+// so a single-thread scan costs microseconds; the win is removing the barrier
+// and the migration, not the arithmetic.
+
+template <typename T>
+__global__ void GB_cuda_ewise_vssp_escan (T *X, int64_t n, int64_t *total)
+{
+    if (blockIdx.x == 0 && threadIdx.x == 0)
+    {
+        int64_t sum = 0 ;
+        for (int64_t i = 0 ; i < n ; i++)
+        {
+            int64_t s = (int64_t) X [i] ;
+            X [i] = (T) sum ;
+            sum += s ;
+        }
+        X [n] = (T) sum ;
+        *total = sum ;
+    }
+}
+
+// GB_VSSP_COUT: after C is built on the device, bulk-prefetch it to the host so
+// the caller's read is one transfer, not many demand faults.  Only a win when C
+// is consumed on the CPU (our benchmark); for a GPU op chain it would be wrong,
+// hence a toggle rather than always-on.
+#ifndef GB_VSSP_COUT
+#define GB_VSSP_COUT 0
+#endif
+
+//------------------------------------------------------------------------------
 // cuda_ewise_vssp, host method (issues all phase launches)
 //------------------------------------------------------------------------------
 
@@ -530,12 +601,14 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     int data_arena = GxB_NARENAS + device ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
-    int64_t *A_slice_kfirst = NULL ; uint64_t A_slice_kfirst_mem = mem ;
-    int64_t *Task_Cstart    = NULL ; uint64_t Task_Cstart_mem    = mem ;
-
-    void *W_0 = NULL ; uint64_t W_0_mem = mem ;    // size cnz+1: Cj
-    void *W_6 = NULL ; uint64_t W_6_mem = mem ;    // size nvals+1: JDelta
-    void *W_7 = NULL ; uint64_t W_7_mem = mem ;    // size nchunks+2: JDeltaSum
+    // A+B: GPU-only workspace lives in plain device memory (cudaMallocAsync),
+    // never managed, so it never migrates.  Only the output C stays managed.
+    int64_t *A_slice_kfirst = NULL ;   // device, size A_slice_nchunks+1
+    int64_t *Task_Cstart    = NULL ;   // device, size ntasks+1 (GPU-scanned)
+    void *W_0 = NULL ;    // device, size cnz+1       : Cj
+    void *W_6 = NULL ;    // device, size nvals+1     : JDelta
+    void *W_7 = NULL ;    // device, size nchunks+2   : JDeltaSum (GPU-scanned)
+    int64_t *d_total = NULL ;   // device scalar: GPU-scan total (cnz, then cnvec)
 
     GB_A_NHELD (anz) ;          // # of entries in the scanned operand A
 
@@ -545,56 +618,89 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     int64_t ntasks = GB_ICEIL (anz, CHUNKSIZE2) ;
 
     CUDA_OK (cudaSetDevice (device)) ;
+
+    // A+B: keep the async-malloc pool resident across calls, so per-call device
+    // scratch is a pool hit, not a driver cudaMalloc/cudaFree round-trip.
+    {
+        cudaMemPool_t mpool ;
+        if (cudaDeviceGetDefaultMemPool (&mpool, device) == cudaSuccess)
+        {
+            uint64_t thresh = UINT64_MAX ;
+            cudaMemPoolSetAttribute (mpool,
+                cudaMemPoolAttrReleaseThreshold, &thresh) ;
+        }
+    }
+
     dim3 grid (gridsz) ;
     dim3 block1 (BLOCKDIM1) ;
     dim3 block3 (BLOCKDIM3) ;
     dim3 block5 (BLOCKDIM5) ;
     dim3 block6 (BLOCKDIM6) ;
 
+    #if GB_VSSP_PREFETCH
+    {
+        // migrate A,B to the device up front (resident-page kernel timing)
+        cudaMemLocation gpu_loc ;
+        gpu_loc.type = cudaMemLocationTypeDevice ;
+        gpu_loc.id = device ;
+        GB_B_NHELD (bnz_pf) ;
+        cudaMemPrefetchAsync (A->i, anz*sizeof(GB_Ai_TYPE), gpu_loc,0,stream) ;
+        cudaMemPrefetchAsync (B->i, bnz_pf*sizeof(GB_Bi_TYPE), gpu_loc,0,stream) ;
+        cudaMemPrefetchAsync (A->p, (A->nvec+1)*sizeof(GB_Ap_TYPE),gpu_loc,0,stream);
+        cudaMemPrefetchAsync (B->p, (B->nvec+1)*sizeof(GB_Bp_TYPE),gpu_loc,0,stream);
+        #if !GB_C_ISO
+        cudaMemPrefetchAsync (A->x, anz*sizeof(GB_A_TYPE), gpu_loc,0,stream) ;
+        #if !GB_IS_MASK_ASSIGN
+        cudaMemPrefetchAsync (B->x, bnz_pf*sizeof(GB_B_TYPE), gpu_loc,0,stream) ;
+        #endif
+        #endif
+        #if GB_A_IS_HYPER
+        cudaMemPrefetchAsync (A->h, A->nvec*sizeof(GB_Aj_TYPE), gpu_loc,0,stream) ;
+        #endif
+        #if GB_B_IS_HYPER
+        cudaMemPrefetchAsync (B->h, B->nvec*sizeof(GB_Bj_TYPE), gpu_loc,0,stream) ;
+        #endif
+    }
+    #endif
+
     //--------------------------------------------------------------------------
     // phase 1: build the A-slice array for getk  (B needs none)
     //--------------------------------------------------------------------------
 
-    A_slice_kfirst = (int64_t *) GB_MALLOC_MEMORY (A_slice_nchunks + 1,
-        sizeof (int64_t), &A_slice_kfirst_mem) ;
-    Task_Cstart = (int64_t *) GB_MALLOC_MEMORY (ntasks + 1,
-        sizeof (int64_t), &Task_Cstart_mem) ;
-    if (A_slice_kfirst == NULL || Task_Cstart == NULL)
-    {
-        GB_FREE_ALL ;
-        return (GrB_OUT_OF_MEMORY) ;
-    }
+    // GPU-only scratch + the scan scalar: stream-ordered device memory
+    CUDA_OK (cudaMallocAsync ((void **) &A_slice_kfirst,
+        (A_slice_nchunks + 1) * sizeof (int64_t), stream)) ;
+    CUDA_OK (cudaMallocAsync ((void **) &Task_Cstart,
+        (ntasks + 1) * sizeof (int64_t), stream)) ;
+    CUDA_OK (cudaMallocAsync ((void **) &d_total, sizeof (int64_t), stream)) ;
 
-    // KERNEL LAUNCH 1: phase1 (A only)
+    // KERNEL LAUNCH 1: phase1 (A only).  No barrier: phase3 is stream-ordered.
     GB_cuda_ewise_vssp_phase1 <<<grid, block1, 0, stream>>>
         (A_slice_kfirst, A_slice_nchunks, A) ;
     CUDA_OK (cudaGetLastError ()) ;
-    CUDA_OK (cudaStreamSynchronize (stream)) ;
 
     //--------------------------------------------------------------------------
     // phase 3: compute the size of C for each task  (|C_t|)
     //--------------------------------------------------------------------------
 
-    // KERNEL LAUNCH 2: phase3
+    // KERNEL LAUNCH 2: phase3.  No barrier: phase4 scan is stream-ordered.
     GB_cuda_ewise_vssp_phase3 <<<grid, block3, 0, stream>>>
         (Task_Cstart, ntasks, anz, A, B, A_slice_kfirst) ;
     CUDA_OK (cudaGetLastError ()) ;
-    CUDA_OK (cudaStreamSynchronize (stream)) ;
 
     //--------------------------------------------------------------------------
-    // phase 4 (CPU): exclusive cumsum of |C_t|, then allocate C
+    // phase 4 (GPU): exclusive cumsum of |C_t| on the device; only cnz comes back
     //--------------------------------------------------------------------------
 
+    GB_cuda_ewise_vssp_escan<int64_t> <<<1, 1, 0, stream>>>
+        (Task_Cstart, ntasks, d_total) ;
+    CUDA_OK (cudaGetLastError ()) ;
     int64_t cnz = 0 ;
-    for (int64_t t = 0 ; t < ntasks ; t++)
-    {
-        int64_t s = Task_Cstart [t] ;
-        Task_Cstart [t] = cnz ;     // output base of task t
-        cnz += s ;
-    }
-    Task_Cstart [ntasks] = cnz ;
+    CUDA_OK (cudaMemcpyAsync (&cnz, d_total, sizeof (int64_t),
+        cudaMemcpyDeviceToHost, stream)) ;
+    CUDA_OK (cudaStreamSynchronize (stream)) ;   // need cnz on the host to size C
 
-    // allocate C->[bix]
+    // allocate C->[bix]  (output: managed memory; the host reads it)
     GB_OK (GB_bix_alloc (C, cnz, (C->vdim == 1) ? GxB_SPARSE : GxB_HYPERSPARSE,
         /* bitmap_calloc: */ false, /* numeric: */ true, GB_C_ISO)) ;
     C->nvals = cnz ;
@@ -604,20 +710,14 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     // phase 5: compute the pattern and values of C in coordinate form
     //--------------------------------------------------------------------------
 
-    // Cj workspace, with the Cj [-1] sentinel value
-    W_0 = GB_MALLOC_MEMORY (cnz + 1, sizeof (GB_Cj_TYPE), &W_0_mem) ;
+    // Cj workspace (device, GPU-only), with the Cj [-1] sentinel value
+    CUDA_OK (cudaMallocAsync (&W_0, (cnz + 1) * sizeof (GB_Cj_TYPE), stream)) ;
     GB_Cj_TYPE *Cj = ((GB_Cj_TYPE *) W_0) + 1 ;
-    if (W_0 == NULL)
-    {
-        GB_FREE_ALL ;
-        return (GrB_OUT_OF_MEMORY) ;
-    }
 
-    // KERNEL LAUNCH 3: phase5
+    // KERNEL LAUNCH 3: phase5.  No barrier: phase6 is stream-ordered.
     GB_cuda_ewise_vssp_phase5 <<<grid, block5, 0, stream>>>
         (C, Cj, Task_Cstart, ntasks, anz, A, B, A_slice_kfirst, theta) ;
     CUDA_OK (cudaGetLastError ()) ;
-    CUDA_OK (cudaStreamSynchronize (stream)) ;
 
     //--------------------------------------------------------------------------
     // phase 6: find leading entries of each column of C
@@ -626,48 +726,42 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     uint16_t *JDelta = NULL ;
     GB_Cp_TYPE *JDeltaSum = NULL ;
     int64_t nchunks_in_C = GB_ICEIL (cnz, CHUNKSIZE6) ;
-
-    if (C->vdim != 1)
-    {
-        W_6 = GB_MALLOC_MEMORY (cnz+1+CHUNKSIZE6, sizeof (uint16_t), &W_6_mem) ;
-        W_7 = GB_MALLOC_MEMORY (nchunks_in_C+2, sizeof (GB_Cp_TYPE), &W_7_mem) ;
-        if (W_6 == NULL || W_7 == NULL)
-        {
-            GB_FREE_ALL ;
-            return (GrB_OUT_OF_MEMORY) ;
-        }
-        JDelta    = ((uint16_t   *) W_6) + 1 ;
-        JDeltaSum = ((GB_Cp_TYPE *) W_7) + 1 ;
-
-        // KERNEL LAUNCH 4: phase6
-        GB_cuda_ewise_vssp_phase6 <<<grid, block6, 0, stream>>>
-            (JDelta, JDeltaSum, Cj, cnz, nchunks_in_C) ;
-        CUDA_OK (cudaGetLastError ()) ;
-        CUDA_OK (cudaStreamSynchronize (stream)) ;
-    }
-
-    //--------------------------------------------------------------------------
-    // phase 7: construct Cp and Ch  (skipped if C is a vector)
-    //--------------------------------------------------------------------------
-
     int64_t cnvec = 0 ;
+
     if (C->vdim == 1)
     {
         cnvec = 1 ;
     }
     else
     {
-        // exclusive cumsum of JDeltaSum (CPU)
-        for (int64_t chunk = 0 ; chunk < nchunks_in_C ; chunk++)
-        {
-            int64_t s = JDeltaSum [chunk] ;
-            JDeltaSum [chunk] = cnvec ;
-            cnvec += s ;
-        }
-        JDeltaSum [nchunks_in_C] = cnvec ;
+        // device, GPU-only workspace for phases 6 and 7
+        CUDA_OK (cudaMallocAsync (&W_6,
+            (cnz + 1 + CHUNKSIZE6) * sizeof (uint16_t), stream)) ;
+        CUDA_OK (cudaMallocAsync (&W_7,
+            (nchunks_in_C + 2) * sizeof (GB_Cp_TYPE), stream)) ;
+        JDelta    = ((uint16_t   *) W_6) + 1 ;
+        JDeltaSum = ((GB_Cp_TYPE *) W_7) + 1 ;
+
+        // KERNEL LAUNCH 4: phase6.  No barrier.
+        GB_cuda_ewise_vssp_phase6 <<<grid, block6, 0, stream>>>
+            (JDelta, JDeltaSum, Cj, cnz, nchunks_in_C) ;
+        CUDA_OK (cudaGetLastError ()) ;
+
+        // phase 7 prologue (GPU): exclusive cumsum of JDeltaSum on the device;
+        // only cnvec comes back, to size C->p and C->h
+        GB_cuda_ewise_vssp_escan<GB_Cp_TYPE> <<<1, 1, 0, stream>>>
+            (JDeltaSum, nchunks_in_C, d_total) ;
+        CUDA_OK (cudaGetLastError ()) ;
+        CUDA_OK (cudaMemcpyAsync (&cnvec, d_total, sizeof (int64_t),
+            cudaMemcpyDeviceToHost, stream)) ;
+        CUDA_OK (cudaStreamSynchronize (stream)) ;   // need cnvec to size Cp/Ch
     }
 
-    // allocate C->p and C->h
+    //--------------------------------------------------------------------------
+    // phase 7: construct Cp and Ch  (skipped if C is a vector)
+    //--------------------------------------------------------------------------
+
+    // allocate C->p and C->h  (output: managed memory; the host reads them)
     C->p_mem = mem ;
     C->p = GB_MALLOC_MEMORY (cnvec+1, sizeof (GB_Cp_TYPE), &(C->p_mem)) ;
     if (C->vdim == 1)
@@ -698,16 +792,40 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     }
     else
     {
-        // KERNEL LAUNCH 5: phase7
+        // KERNEL LAUNCH 5: phase7.  No barrier here (see final sync below).
         GB_cuda_ewise_vssp_phase7 <<<grid, block6, 0, stream>>>
             (C, JDelta, JDeltaSum, Cj, cnz, nchunks_in_C) ;
         CUDA_OK (cudaGetLastError ()) ;
-        CUDA_OK (cudaStreamSynchronize (stream)) ;
     }
 
     //--------------------------------------------------------------------------
-    // free workspace and return result
+    // C is built on the device: bulk-prefetch it to the host so the caller's
+    // read is one transfer, not scattered demand faults  (consumed-on-CPU case)
     //--------------------------------------------------------------------------
+
+    #if GB_VSSP_COUT
+    {
+        cudaMemLocation cpu_loc ;
+        cpu_loc.type = cudaMemLocationTypeHost ;
+        cpu_loc.id = 0 ;
+        size_t isz = C->i_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
+        size_t psz = C->p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
+        size_t jsz = C->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
+        if (C->i) cudaMemPrefetchAsync (C->i, cnz*isz, cpu_loc, 0, stream) ;
+        #if !GB_C_ISO
+        if (C->x) cudaMemPrefetchAsync (C->x, cnz*sizeof (GB_C_TYPE),
+            cpu_loc, 0, stream) ;
+        #endif
+        if (C->p) cudaMemPrefetchAsync (C->p, (cnvec+1)*psz, cpu_loc, 0, stream) ;
+        if (C->h) cudaMemPrefetchAsync (C->h, cnvec*jsz, cpu_loc, 0, stream) ;
+    }
+    #endif
+
+    //--------------------------------------------------------------------------
+    // one final barrier: C is complete (and host-resident if COUT) on return
+    //--------------------------------------------------------------------------
+
+    CUDA_OK (cudaStreamSynchronize (stream)) ;
 
     C->magic = GB_MAGIC ;
     GB_FREE_WORKSPACE ;
