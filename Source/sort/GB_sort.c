@@ -342,9 +342,14 @@ GrB_Info GB_sort
         return (GrB_NULL_POINTER) ;
     }
 
+    // get the AC_pji_controls for the output matrix C, or A if C is NULL
+    int AC_pji_controls [3] ;
+    GB_pji_controls (AC_pji_controls, C_is_NULL ? A : C) ;
+
     int header_arena, data_arena ;
     if (C != NULL)
     {
+        ASSERT_MATRIX_OK (C, "C input for GB_sort", GB0) ;
         header_arena = GB_arena (C->header_mem) ;
         data_arena = C->data_arena ;
     }
@@ -431,6 +436,11 @@ GrB_Info GB_sort
 
     if (A_transpose)
     {
+
+        //----------------------------------------------------------------------
+        // sorting C by column
+        //----------------------------------------------------------------------
+
         // ensure C is in sparse or hypersparse CSC format
         if (A->is_csc)
         {
@@ -442,10 +452,12 @@ GrB_Info GB_sort
                 // from A
                 bool Cp_is_32, Cj_is_32, Ci_is_32 ;
                 GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-                    GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, Werk) ;
+                    GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim,
+                    AC_pji_controls) ;
                 GB_OK (GB_dup_worker (&C, A_iso, A, /* numeric: */ true, atype,
-                    Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena,
-                    Werk)) ;
+                    Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+                    header_arena, data_arena, Werk)) ;
+                ASSERT_MATRIX_OK (C, "C dup", GB0) ;
             }
         }
         else
@@ -455,13 +467,24 @@ GrB_Info GB_sort
             { 
                 // C = C'
                 GB_OK (GB_transpose_in_place (C, true, Werk)) ;
+                ASSERT_MATRIX_OK (C, "C transpose in-place", GB0) ;
             }
             else
             { 
                 // C = A'
-                GB_OK (GB_transpose_cast (C, atype, true, A, false, Werk)) ;
+                // swap the ij controls of C
+                int8_t j_control = C->j_control ;
+                C->j_control = C->i_control ;
+                C->i_control = j_control ;
+                int C_pji_controls [3] ;
+                GB_pji_controls (C_pji_controls, C) ;
+                GB_OK (GB_transpose_cast (C, atype, true, A, false,
+                    C_pji_controls, Werk)) ;
+                ASSERT_MATRIX_OK (C, "C transpose cast", GB0) ;
             }
         }
+
+
     }
     else
     {
@@ -476,10 +499,12 @@ GrB_Info GB_sort
                 // from A
                 bool Cp_is_32, Cj_is_32, Ci_is_32 ;
                 GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-                    GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, Werk) ;
+                    GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim,
+                    AC_pji_controls) ;
                 GB_OK (GB_dup_worker (&C, A_iso, A, /* numeric: */ true, atype,
-                    Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena,
-                    Werk)) ;
+                    Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+                    header_arena, data_arena, Werk)) ;
+                ASSERT_MATRIX_OK (C, "C dup", GB0) ;
             }
         }
         else
@@ -489,11 +514,20 @@ GrB_Info GB_sort
             { 
                 // C = C'
                 GB_OK (GB_transpose_in_place (C, false, Werk)) ;
+                ASSERT_MATRIX_OK (C, "C transpose in-place", GB0) ;
             }
             else
             { 
                 // C = A'
-                GB_OK (GB_transpose_cast (C, atype, false, A, false, Werk)) ;
+                // swap the ij controls of C
+                int8_t j_control = C->j_control ;
+                C->j_control = C->i_control ;
+                C->i_control = j_control ;
+                int C_pji_controls [3] ;
+                GB_pji_controls (C_pji_controls, C) ;
+                GB_OK (GB_transpose_cast (C, atype, false, A, false,
+                    C_pji_controls, Werk)) ;
+                ASSERT_MATRIX_OK (C, "C transpose cast", GB0) ;
             }
         }
     }
@@ -502,6 +536,7 @@ GrB_Info GB_sort
     if (GB_IS_BITMAP (C) || GB_IS_FULL (C))
     { 
         GB_OK (GB_convert_any_to_sparse (C, Werk)) ;
+        ASSERT_MATRIX_OK (C, "C to sparse/hyper", GB0) ;
     }
 
     //--------------------------------------------------------------------------

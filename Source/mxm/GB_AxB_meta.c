@@ -60,6 +60,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
     bool *done_in_place,            // if true, C was computed in-place
     int AxB_method,                 // for auto vs user selection of methods
     const int do_sort,              // if nonzero, try to return C unjumbled
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -484,7 +485,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
         // If Mask_struct is true, MT = one(M') is iso.
         GBURBLE ("(M transpose) ") ;
         GB_OK (GB_transpose_cast (MT, GrB_BOOL, C_is_csc, M_in, Mask_struct,
-            Werk)) ;
+            NULL, Werk)) ;
         M = MT ;
         (*M_transposed) = true ;
     }
@@ -587,7 +588,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             // in case the swap_rule changes.
             GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (BT, btype_cast, true, B, B_is_pattern,
-                Werk)) ;
+                NULL, Werk)) ;
             B = BT ;
         }
 
@@ -608,7 +609,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             // AT = A', or AT=one(A') if only the pattern is needed.
             GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (AT, atype_cast, true, A, A_is_pattern,
-                Werk)) ;
+                NULL, Werk)) ;
             // do not use colscale if AT is now bitmap
             if (GB_IS_BITMAP (AT))
             { 
@@ -625,13 +626,15 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             case GB_USE_ROWSCALE : 
                 // C = D*B using rowscale
                 GBURBLE ("C%s=A'*B, rowscale ", M_str) ;
-                GB_OK (GB_rowscale (C, A, B, semiring, flipxy, Werk)) ;
+                GB_OK (GB_rowscale (C, A, B, semiring, flipxy,
+                    C_pji_controls, Werk)) ;
                 break ;
 
             case GB_USE_COLSCALE : 
                 // C = A'*D using colscale
                 GBURBLE ("C%s=A'*B, colscale (transposed %s) ", M_str, A_str) ;
-                GB_OK (GB_colscale (C, AT, B, semiring, flipxy, Werk)) ;
+                GB_OK (GB_colscale (C, AT, B, semiring, flipxy,
+                    C_pji_controls, Werk)) ;
                 break ;
 
             case GB_USE_DOT : 
@@ -640,7 +643,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                     (M != NULL && !Mask_comp) ? "masked_" : "") ;
                 GB_OK (GB_AxB_dot (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, A, B, semiring, flipxy,
-                    mask_applied, done_in_place, Werk)) ;
+                    mask_applied, done_in_place, C_pji_controls, Werk)) ;
                 break ;
 
             default : 
@@ -648,7 +651,8 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                 GBURBLE ("C%s=A'*B, saxpy (transposed %s) ", M_str, A_str) ;
                 GB_OK (GB_AxB_saxpy (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, AT, B, semiring, flipxy,
-                    mask_applied, done_in_place, AxB_method, do_sort, Werk)) ;
+                    mask_applied, done_in_place, AxB_method, do_sort,
+                    C_pji_controls, Werk)) ;
                 break ;
         }
 
@@ -689,7 +693,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             // BT = B', or BT=one(B') if only the pattern of B is needed
             GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (BT, btype_cast, true, B, B_is_pattern,
-                Werk)) ;
+                NULL, Werk)) ;
             // do not use rowscale if BT is now bitmap
             if (axb_method == GB_USE_ROWSCALE && GB_IS_BITMAP (BT))
             { 
@@ -706,13 +710,15 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             case GB_USE_COLSCALE : 
                 // C = A*D
                 GBURBLE ("C%s=A*B', colscale ", M_str) ;
-                GB_OK (GB_colscale (C, A, B, semiring, flipxy, Werk)) ;
+                GB_OK (GB_colscale (C, A, B, semiring, flipxy,
+                    C_pji_controls, Werk)) ;
                 break ;
 
             case GB_USE_ROWSCALE : 
                 // C = D*B'
                 GBURBLE ("C%s=A*B', rowscale (transposed %s) ", M_str, B_str) ;
-                GB_OK (GB_rowscale (C, A, BT, semiring, flipxy, Werk)) ;
+                GB_OK (GB_rowscale (C, A, BT, semiring, flipxy,
+                    C_pji_controls, Werk)) ;
                 break ;
 
             case GB_USE_DOT : 
@@ -721,10 +727,10 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                     "(transposed %s) ", M_str, A_str, B_str) ;
                 GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
                 GB_OK (GB_transpose_cast (AT, atype_cast, true, A, A_is_pattern,
-                    Werk)) ;
+                    NULL, Werk)) ;
                 GB_OK (GB_AxB_dot (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, AT, BT, semiring, flipxy,
-                    mask_applied, done_in_place, Werk)) ;
+                    mask_applied, done_in_place, C_pji_controls, Werk)) ;
                 break ;
 
             default : 
@@ -732,7 +738,8 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                 GBURBLE ("C%s=A*B', saxpy (transposed %s) ", M_str, B_str) ;
                 GB_OK (GB_AxB_saxpy (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, A, BT, semiring, flipxy,
-                    mask_applied, done_in_place, AxB_method, do_sort, Werk)) ;
+                    mask_applied, done_in_place, AxB_method, do_sort,
+                    C_pji_controls, Werk)) ;
                 break ;
         }
 
@@ -810,13 +817,15 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             case GB_USE_COLSCALE : 
                 // C = A*D, column scale
                 GBURBLE ("C%s=A*B, colscale ", M_str) ;
-                GB_OK (GB_colscale (C, A, B, semiring, flipxy, Werk)) ;
+                GB_OK (GB_colscale (C, A, B, semiring, flipxy,
+                    C_pji_controls, Werk)) ;
                 break ;
 
             case GB_USE_ROWSCALE : 
                 // C = D*B, row scale
                 GBURBLE ("C%s=A*B, rowscale ", M_str) ;
-                GB_OK (GB_rowscale (C, A, B, semiring, flipxy, Werk)) ;
+                GB_OK (GB_rowscale (C, A, B, semiring, flipxy,
+                    C_pji_controls, Werk)) ;
                 break ;
 
             case GB_USE_DOT : 
@@ -825,10 +834,10 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                     M_str, A_str) ;
                 GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
                 GB_OK (GB_transpose_cast (AT, atype_cast, true, A, A_is_pattern,
-                    Werk)) ;
+                    NULL, Werk)) ;
                 GB_OK (GB_AxB_dot (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, AT, B, semiring, flipxy,
-                    mask_applied, done_in_place, Werk)) ;
+                    mask_applied, done_in_place, C_pji_controls, Werk)) ;
                 break ;
 
             default : 
@@ -836,7 +845,8 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                 GBURBLE ("C%s=A*B, saxpy ", M_str) ;
                 GB_OK (GB_AxB_saxpy (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, A, B, semiring, flipxy,
-                    mask_applied, done_in_place, AxB_method, do_sort, Werk)) ;
+                    mask_applied, done_in_place, AxB_method, do_sort,
+                    C_pji_controls, Werk)) ;
                 break ;
         }
     }

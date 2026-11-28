@@ -53,6 +53,7 @@ GrB_Info GxB_Vector_new_arena  // create a new vector with no entries
     int64_t vlen = (int64_t) n ;
 
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new vector
+    // using the global pji control settings
     bool Vp_is_32, Vj_is_32, Vi_is_32 ;
     GB_determine_pji_is_32 (&Vp_is_32, &Vj_is_32, &Vi_is_32,
         GxB_SPARSE, 1, vlen, 1, NULL) ;

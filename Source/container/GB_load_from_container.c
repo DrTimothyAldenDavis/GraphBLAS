@@ -41,6 +41,10 @@ GrB_Info GB_load_from_container // GxB_Container -> GrB_Matrix
     ASSERT_MATRIX_OK_OR_NULL (Container->Y, "Container->Y before load", GB0) ;
     GB_CHECK_CONTAINER (Container, Container->header_arena, A->data_arena) ;
 
+    // get the A_pji_controls for the input/output matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
     //--------------------------------------------------------------------------
     // free any prior content of A
     //--------------------------------------------------------------------------
@@ -80,7 +84,7 @@ GrB_Info GB_load_from_container // GxB_Container -> GrB_Matrix
     { 
         bool Ap_is_32, Aj_is_32, Ai_is_32 ;
         GB_determine_pji_is_32 (&Ap_is_32, &Aj_is_32, &Ai_is_32,
-            GxB_SPARSE, A->nvals, A->vlen, A->vdim, Werk) ;
+            GxB_SPARSE, A->nvals, A->vlen, A->vdim, A_pji_controls) ;
         Ah_type = Aj_is_32 ? GrB_UINT32 : GrB_UINT64 ;
     }
 

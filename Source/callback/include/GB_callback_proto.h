@@ -180,6 +180,7 @@ GrB_Info GX_add_phase0          /* find vectors in C for C=A+B or C<M>=A+B*/\
     const GrB_Matrix A,         /* first input matrix */                    \
     const GrB_Matrix B,         /* second input matrix */                   \
     int data_arena,             /* arena to use */                          \
+    const int C_pji_controls [3],                                           \
     GB_Werk Werk                                                            \
 )
 

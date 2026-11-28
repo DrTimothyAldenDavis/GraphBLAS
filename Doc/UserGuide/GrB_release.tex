@@ -5,9 +5,13 @@
 
 \begin{itemize}
 
-\item Nov 20, 2026, version 10.5.4
+\item Dec 2, 2026, version 10.6.0
 
     \begin{itemize}
+    \item (81) bug fix: handle double quotes in \verb'GB_C_LINK_FLAGS' in JIT
+        configuration.  Caught and fixed by Elvis Dukaj.
+    \item (80) bug fix: preserve integer hints in apply, assign, and other
+        methods.  Caught by Gabe Gomez, FalkorDB.
     \item (79) bug fix: JIT'ing the CPU kernel for \verb'GrB_select'
         did not check if the matrix type can be JIT'd.
         See issue \#480.  Caught and fixed by Mikhail Svirukov.

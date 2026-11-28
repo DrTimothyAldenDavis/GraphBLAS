@@ -83,6 +83,20 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
         (*Chandle) = NULL ;
     }
 
+    // get the A_pji_controls for the input/output matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
+    // get the current controls of the input matrix
+    float hyper_switch = A->hyper_switch ;
+    float bitmap_switch = A->bitmap_switch ;
+    int sparsity_control = A->sparsity_control ;
+    bool no_hyper_hash = A->no_hyper_hash ;
+    int p_control = A->p_control ;
+    int j_control = A->j_control ;
+    int i_control = A->i_control ;
+    bool is_csc = A->is_csc ;
+
     uint64_t nentries_old, nentries_new ;
     int64_t nrows_old = GB_NROWS (A) ;
     int64_t ncols_old = GB_NCOLS (A) ;
@@ -127,7 +141,8 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
                 // bug fix for v10.5.2, must swap j and i, see GB_mex_test52: */
                 A->i_is_32, A->j_is_32,
                 data_arena, data_arena)) ;
-            GB_OK (GB_transpose_cast (T, type, by_col, A, false, Werk)) ;
+            GB_OK (GB_transpose_cast (T, type, by_col, A, false,
+                NULL, Werk)) ;
             // now T can be reshaped in-place to construct C
             in_place = true ;
         }
@@ -233,7 +248,7 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
 
         bool Cp_is_32, Cj_is_32,Ci_is_32 ;
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-            GxB_AUTO_SPARSITY, nvals, vlen_new, vdim_new, Werk) ;
+            GxB_AUTO_SPARSITY, nvals, vlen_new, vdim_new, A_pji_controls) ;
 
         //----------------------------------------------------------------------
         // allocate output and workspace
@@ -443,8 +458,23 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
     }
 
     //--------------------------------------------------------------------------
+    // restore the control settings
+    //--------------------------------------------------------------------------
+
+    C->hyper_switch = hyper_switch ;
+    C->bitmap_switch = bitmap_switch ;
+    C->sparsity_control = sparsity_control ;
+    C->no_hyper_hash = no_hyper_hash ;
+    C->p_control = p_control ;
+    C->j_control = (is_csc == C->is_csc) ? j_control : i_control ;
+    C->i_control = (is_csc == C->is_csc) ? i_control : j_control ;
+
+    //--------------------------------------------------------------------------
     // transpose C if needed, to change its format to match the format of A
     //--------------------------------------------------------------------------
+
+    // FIXME: if C needs to be transposed, swap I and J in the builder
+    // above, instead.
 
     ASSERT_MATRIX_OK (C, "C for reshape before transpose", GB0) ;
     ASSERT (C->is_csc == T_is_csc) ;
@@ -452,6 +482,7 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
     { 
         GB_OK (GB_transpose_in_place (C, A_is_csc, Werk)) ;
     }
+    ASSERT_MATRIX_OK (C, "C for reshape after transpose", GB0) ;
 
     //--------------------------------------------------------------------------
     // free workspace, conform C, and return results

@@ -71,6 +71,7 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
 (
     GrB_Matrix C,           // output matrix to modify
     const GrB_Matrix A,     // input matrix to copy
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -84,6 +85,7 @@ GrB_Info GB_subassign_25
     // input:
     const GrB_Matrix M,
     const GrB_Matrix A,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

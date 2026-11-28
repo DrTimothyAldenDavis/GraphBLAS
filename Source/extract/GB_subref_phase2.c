@@ -44,6 +44,7 @@ GrB_Info GB_subref_phase2               // count nnz in each C(:,j)
     const bool I_is_32,         // if true, I is 32-bit; else 64-bit
     const bool symbolic,
     const int data_arena,
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -164,7 +165,7 @@ GrB_Info GB_subref_phase2               // count nnz in each C(:,j)
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     ASSERT (p_Cp_is_32 != NULL) ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_AUTO_SPARSITY, cnz, nI, nJ, Werk) ;
+        GxB_AUTO_SPARSITY, cnz, nI, nJ, C_pji_controls) ;
 
     void *Cp = NULL ; uint64_t Cp_mem = mem ;
 

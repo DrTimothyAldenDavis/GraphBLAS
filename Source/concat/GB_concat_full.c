@@ -97,7 +97,8 @@ GrB_Info GB_concat_full             // concatenate into a full matrix
             { 
                 // T = (ctype) A', not in-place
                 GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
-                GB_OK (GB_transpose_cast (T, ctype, csc, A, false, Werk)) ;
+                GB_OK (GB_transpose_cast (T, ctype, csc, A, false,
+                    NULL, Werk)) ;
                 A = T ;
                 GB_MATRIX_WAIT (A) ;
             }

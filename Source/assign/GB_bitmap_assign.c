@@ -47,6 +47,7 @@ GrB_Info GB_bitmap_assign
     const void *scalar,         // input scalar, if A == NULL
     const GrB_Type scalar_type, // type of input scalar
     const int assign_kind,      // row assign, col assign, assign, or subassign
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -84,7 +85,7 @@ GrB_Info GB_bitmap_assign
                 ASSERT (!C_replace) ;
                 ASSERT (!Mask_comp) ;
                 GB_OK (GB_bitmap_assign_6_whole (C,
-                    A, scalar, scalar_type, Werk)) ;
+                    A, scalar, scalar_type, C_pji_controls, Werk)) ;
             }
             else
             { 

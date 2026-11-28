@@ -67,6 +67,7 @@ GrB_Info GB_emult_08_phase0     // find vectors in C for C=A.*B or C<M>=A.*B
     const GrB_Matrix A,
     const GrB_Matrix B,
     const int data_arena,       // arena for the C matrix data
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -170,7 +171,7 @@ GrB_Info GB_emult_08_phase0     // find vectors in C for C=A.*B or C<M>=A.*B
         cnz = GB_IMIN (cnz, mnz) ;
     }
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_AUTO_SPARSITY, cnz, A->vlen, A->vdim, Werk) ;
+        GxB_AUTO_SPARSITY, cnz, A->vlen, A->vdim, C_pji_controls) ;
 
     //--------------------------------------------------------------------------
     // determine if C is sparse or hypersparse, and find its hyperlist

@@ -18,8 +18,9 @@
 // C->user_name, C->user_name_mem, C->p_control, C->j_control, and
 // C->i_control are not modified by the transplant.
 
-// This method fully exploits CUDA, via GB_memcpy, GB_cast_matrix, and GB_dup.
-// FIXME: GB_XALLOC_MEMORY can use the CPU on a GPU arena; need GB_memset
+// This method fully exploits CUDA, via GB_memcpy, GB_cast_matrix, GB_cast_int,
+// and GB_dup.  FIXME: GB_XALLOC_MEMORY can use the CPU on a GPU arena; need
+// GB_memset instead.  Fix it in GB_xalloc_memory.
 
 #define GB_FREE_ALL                 \
 {                                   \
@@ -50,7 +51,8 @@ GrB_Info GB_transplant          // transplant one matrix into another
     ASSERT_MATRIX_OK (A, "A before transplant", GB0) ;
     ASSERT (GB_ZOMBIES_OK (A)) ;    // zombies in A transplanted into C
     ASSERT (GB_JUMBLED_OK (A)) ;    // if A is jumbled, then C is jumbled
-    ASSERT (GB_PENDING_OK (A)) ;    // pending tuples n A transplanted into C
+    ASSERT (GB_PENDING_OK (A)) ;    // pending tuples in A transplanted into C,
+                                    // unless the integer sizes must change
 
     // C is about to be cleared, any pending work is OK
     ASSERT (C != NULL) ;
@@ -69,7 +71,46 @@ GrB_Info GB_transplant          // transplant one matrix into another
     int64_t avlen = A->vlen ;
     const bool A_iso = A->iso ;
 
+    //--------------------------------------------------------------------------
+    // determine integer sizes of C
+    //--------------------------------------------------------------------------
+
+    int64_t anz = GB_nnz_held (A) ;
+    bool Ap_is_32 = A->p_is_32 ;
+    bool Aj_is_32 = A->j_is_32 ;
+    bool Ai_is_32 = A->i_is_32 ;
+    bool Cp_is_32, Cj_is_32, Ci_is_32 ;
+
+    // get the pji controls of C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+    GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
+        GB_sparsity (A), anz, avlen, avdim, C_pji_controls) ;
+
+    //--------------------------------------------------------------------------
+    // assmble pending tuples if integers are changing 
+    //--------------------------------------------------------------------------
+
+    if (GB_PENDING (A) && (Ci_is_32 != Ai_is_32 || Cj_is_32 != Aj_is_32))
+    { 
+        // A has pending tuples.  This method does not cast the integers in
+        // A->Pending, so assemble them now.
+        GB_MATRIX_WAIT (A) ;
+
+        // the sparsity of A may have changed, so recompute the properties
+        // of A and C
+        anz = GB_nnz_held (A) ;
+        Ap_is_32 = A->p_is_32 ;
+        Aj_is_32 = A->j_is_32 ;
+        Ai_is_32 = A->i_is_32 ;
+        GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
+            GB_sparsity (A), anz, avlen, avdim, C_pji_controls) ;
+    }
+
+    //--------------------------------------------------------------------------
     // determine if C should be constructed as a bitmap or full matrix
+    //--------------------------------------------------------------------------
+
     bool C_is_hyper = GB_IS_HYPERSPARSE (A) ;
     bool C_is_bitmap = GB_IS_BITMAP (A) ;
     bool C_is_full = GB_as_if_full (A) && !C_is_bitmap && !C_is_hyper ;
@@ -79,7 +120,7 @@ GrB_Info GB_transplant          // transplant one matrix into another
     //--------------------------------------------------------------------------
 
     int64_t anvals = A->nvals ;
-    int64_t anz = GB_nnz_held (A) ;
+    anz = GB_nnz_held (A) ;
     int64_t anvec = A->nvec ;
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
@@ -104,6 +145,10 @@ GrB_Info GB_transplant          // transplant one matrix into another
     GB_nvec_nonempty_set (C, GB_nvec_nonempty_get (A)) ;
     C->iso = A_iso ;
 
+    C->p_is_32 = Cp_is_32 ;
+    C->j_is_32 = Cj_is_32 ;
+    C->i_is_32 = Ci_is_32 ;
+
     // C is not shallow, and has no content yet
     ASSERT (!GB_is_shallow (C)) ;
     ASSERT (C->p == NULL) ;
@@ -113,20 +158,6 @@ GrB_Info GB_transplant          // transplant one matrix into another
     ASSERT (C->x == NULL) ;
     ASSERT (C->Y == NULL) ;
     ASSERT (C->Pending == NULL) ;
-
-    //--------------------------------------------------------------------------
-    // determine integer sizes of C
-    //--------------------------------------------------------------------------
-
-    bool p_is_32 = (C_is_full || C_is_bitmap) ? false : A->p_is_32 ;
-    bool j_is_32 = (C_is_full || C_is_bitmap) ? false : A->j_is_32 ;
-    bool i_is_32 = (C_is_full || C_is_bitmap) ? false : A->i_is_32 ;
-    size_t psize = p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-    size_t jsize = j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-    size_t isize = i_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-    C->p_is_32 = p_is_32 ;
-    C->j_is_32 = j_is_32 ;
-    C->i_is_32 = i_is_32 ;
 
     //--------------------------------------------------------------------------
     // transplant A->Y into C->Y
@@ -165,12 +196,9 @@ GrB_Info GB_transplant          // transplant one matrix into another
     // allocate new space for C->b, C->i, and C->x if A is shallow
     //--------------------------------------------------------------------------
 
-    // C->b is allocated only if A->b exists and is shallow.
-    // C->i is not allocated if C is full or bitmap.
-    // C->x is allocated if A->x is shallow, or if the type is changing
-
     bool allocate_Cb = (A->b_shallow) && (C_is_bitmap) ;
-    bool allocate_Ci = (A->i_shallow) && (!(C_is_full || C_is_bitmap)) ;
+    bool allocate_Ci = (A->i_shallow || Ai_is_32 != Ci_is_32)
+                    && (!(C_is_full || C_is_bitmap)) ;
     bool allocate_Cx = (A->x_shallow || C->type != A->type) ;
 
     // allocate new components if needed
@@ -187,8 +215,9 @@ GrB_Info GB_transplant          // transplant one matrix into another
     if (allocate_Ci)
     { 
         // allocate new C->i component
+        size_t cisize = Ci_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
         C->i_mem = mem ;
-        C->i = GB_MALLOC_MEMORY (anz, isize, &(C->i_mem)) ;
+        C->i = GB_MALLOC_MEMORY (anz, cisize, &(C->i_mem)) ;
         ok = ok && (C->i != NULL) ;
     }
 
@@ -260,18 +289,21 @@ GrB_Info GB_transplant          // transplant one matrix into another
         C->plen = -1 ;
         C->nvec = avdim ;
 
-        // free any non-shallow A->p and A->h content of A
-        GB_phy_free (A) ;
-
     }
-    else if (A->p_shallow || A->h_shallow)
+    else if (A->p_shallow || A->h_shallow
+          || Aj_is_32 != Cj_is_32
+          || Ap_is_32 != Cp_is_32)
     {
 
         //----------------------------------------------------------------------
-        // A->p or A->h are shallow copies another matrix; make a deep copy
+        // A->p or A->h are shallow copies or the wrong size; make a deep copy
         //----------------------------------------------------------------------
 
         int nth = GB_nthreads (anvec, chunk, nthreads_max) ;
+        GB_Type_code Cp_code = Cp_is_32 ? GB_UINT32_code : GB_UINT64_code ;
+        GB_Type_code Ap_code = Ap_is_32 ? GB_UINT32_code : GB_UINT64_code ;
+        size_t cpsize = Cp_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
+        size_t cjsize = Cj_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
 
         if (A->h != NULL)
         {
@@ -280,8 +312,8 @@ GrB_Info GB_transplant          // transplant one matrix into another
             C->nvec = anvec ;
             C->p_mem = mem ;
             C->h_mem = mem ;
-            C->p = GB_MALLOC_MEMORY (C->plen+1, psize, &(C->p_mem)) ;
-            C->h = GB_MALLOC_MEMORY (C->plen  , jsize, &(C->h_mem)) ;
+            C->p = GB_MALLOC_MEMORY (C->plen+1, cpsize, &(C->p_mem)) ;
+            C->h = GB_MALLOC_MEMORY (C->plen  , cjsize, &(C->h_mem)) ;
             if (C->p == NULL || C->h == NULL)
             { 
                 // out of memory
@@ -290,10 +322,19 @@ GrB_Info GB_transplant          // transplant one matrix into another
             }
 
             // copy A->p and A->h into the newly created C->p and C->h
+            GB_Type_code Cj_code = Cj_is_32 ? GB_UINT32_code : GB_UINT64_code ;
+            GB_Type_code Aj_code = Aj_is_32 ? GB_UINT32_code : GB_UINT64_code ;
+            GB_cast_int (C->p, Cp_code, GB_arena (C->p_mem),
+                         A->p, Ap_code, GB_arena (A->p_mem), anvec+1, nth) ;
+            GB_cast_int (C->h, Cj_code, GB_arena (C->h_mem),
+                         A->h, Aj_code, GB_arena (A->h_mem), anvec, nth) ;
+            /*
             GB_memcpy (C->p, GB_arena (C->p_mem),
                        A->p, GB_arena (A->p_mem), (anvec+1) * psize, nth) ;
             GB_memcpy (C->h, GB_arena (C->h_mem),
                        A->h, GB_arena (A->h_mem), anvec * jsize, nth) ;
+            */
+
         }
         else
         {
@@ -301,7 +342,7 @@ GrB_Info GB_transplant          // transplant one matrix into another
             C->plen = avdim ;
             C->nvec = avdim ;
             C->p_mem = mem ;
-            C->p = GB_MALLOC_MEMORY (C->plen+1, psize, &(C->p_mem)) ;
+            C->p = GB_MALLOC_MEMORY (C->plen+1, cpsize, &(C->p_mem)) ;
             if (C->p == NULL)
             { 
                 // out of memory
@@ -310,19 +351,20 @@ GrB_Info GB_transplant          // transplant one matrix into another
             }
 
             // copy A->p into the newly created C->p
+            GB_cast_int (C->p, Cp_code, GB_arena (C->p_mem),
+                         A->p, Ap_code, GB_arena (A->p_mem), avdim+1, nth) ;
+            /*
             GB_memcpy (C->p, GB_arena (C->p_mem),
                        A->p, GB_arena (A->p_mem), (avdim+1) * psize, nth) ;
+            */
         }
-
-        // free any non-shallow A->p and A->h content of A
-        GB_phy_free (A) ;
 
     }
     else
     { 
 
         //----------------------------------------------------------------------
-        // both A->p and A->h are not shallow: quick transplant into C
+        // both A->p and A->h not shallow and right size: quick transplant
         //----------------------------------------------------------------------
 
         // Quick transplant of A->p and A->h into C.  This works for both
@@ -333,15 +375,17 @@ GrB_Info GB_transplant          // transplant one matrix into another
         C->h = A->h ; C->h_mem = A->h_mem ;
         C->plen = A->plen ;
         C->nvec = anvec ;
+
+        A->p = NULL ;
+        A->h = NULL ;
+        A->p_shallow = false ;
+        A->h_shallow = false ;
+        C->p_shallow = false ;
+        C->h_shallow = false ;
     }
 
-    // A->p and A->h have been freed or removed from A
-    A->p = NULL ;
-    A->h = NULL ;
-    A->p_shallow = false ;
-    A->h_shallow = false ;
-    C->p_shallow = false ;
-    C->h_shallow = false ;
+    // free any remaining non-shallow A->p and A->h content of A
+    GB_phy_free (A) ;
 
     C->nvals = anvals ;
     C->magic = GB_MAGIC ;           // C is now initialized
@@ -362,18 +406,24 @@ GrB_Info GB_transplant          // transplant one matrix into another
         C->i = NULL ;
 
     }
-    else if (A->i_shallow)
+    else if (A->i_shallow || Ai_is_32 != Ci_is_32)
     { 
 
         //----------------------------------------------------------------------
-        // A->i is a shallow copy of another matrix, so we need a deep copy
+        // A->i is a shallow copy or wrong size: make a deep copy
         //----------------------------------------------------------------------
 
         // copy A->i into C->i
+        GB_Type_code Ci_code = Ci_is_32 ? GB_INT32_code : GB_INT64_code ;
+        GB_Type_code Ai_code = Ai_is_32 ? GB_INT32_code : GB_INT64_code ;
+        GB_cast_int (C->i, Ci_code, GB_arena (C->i_mem),
+                     A->i, Ai_code, GB_arena (A->i_mem), anz, nthreads) ;
+        /*
         GB_memcpy (C->i, GB_arena (C->i_mem),
                    A->i, GB_arena (A->i_mem), anz * isize, nthreads) ;
-        A->i = NULL ;
-        A->i_shallow = false ;
+        */
+        // A->i = NULL ;
+        // A->i_shallow = false ;
 
     }
     else

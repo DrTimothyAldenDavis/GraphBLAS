@@ -37,6 +37,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
     const GrB_Semiring semiring,    // semiring that defines C=A*D;
                                     // the monoid is not used
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -107,9 +108,10 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
 
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, Werk) ;
+        GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, C_pji_controls) ;
     GB_OK (GB_dup_worker (&C, C_iso, A, /* numeric: */ false, ztype,
-        Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena, Werk)) ;
+        Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+        header_arena, data_arena, Werk)) ;
     info = GrB_NO_VALUE ;
     ASSERT (C->type == ztype) ;
 

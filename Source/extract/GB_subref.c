@@ -104,6 +104,7 @@ GrB_Info GB_subref              // C = A(I,J): either symbolic or numeric
     const bool J_is_32,         // if true, I is 32-bit; else 64-bit
     const int64_t nj,           // length of J, or special
     const bool symbolic,        // if true, construct C as symbolic
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -214,7 +215,7 @@ GrB_Info GB_subref              // C = A(I,J): either symbolic or numeric
         &Ch, &Cj_is_32, &Ci_is_32, &Ch_mem, &Ap_start, &Ap_start_mem,
         &Ap_end, &Ap_end_mem, &Cnvec, &need_qsort, &Ikind, &nI, Icolon, &nJ,
         // original input:
-        A, I, I_is_32, ni, J, J_is_32, nj, data_arena, Werk)) ;
+        A, I, I_is_32, ni, J, J_is_32, nj, data_arena, C_pji_controls, Werk)) ;
 
     //--------------------------------------------------------------------------
     // phase1: split C=A(I,J) into tasks for phase2 and phase3
@@ -244,7 +245,7 @@ GrB_Info GB_subref              // C = A(I,J): either symbolic or numeric
         // computed by phase0:
         Ap_start, Ap_end, Cnvec, need_qsort, Ikind, nI, Icolon, nJ,
         // original input:
-        A, I, I_is_32, symbolic, data_arena, Werk)) ;
+        A, I, I_is_32, symbolic, data_arena, C_pji_controls, Werk)) ;
 
     //--------------------------------------------------------------------------
     // phase3: compute the entries (indices and values) in each vector of C

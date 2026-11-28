@@ -83,11 +83,11 @@ static double    Xlist [3] = { 1, 2, 3 } ;
 static const char *op_name [NOPS] =
 {
     "GrB_Matrix_build",
-    "GrB_Matrix_setElement into an empty matrix",
-    "GrB_Matrix_setElement into a non-empty matrix",
+    "GrB_Matrix_setElement into an empty",
+    "GrB_Matrix_setElement into a non-empty",
     "GrB_Matrix_removeElement",
     "GrB_Matrix_clear",
-    "GrB_Matrix_clear then GrB_Matrix_setElement",
+    "GrB_Matrix_clear then setElement",
     "GrB_mxm",
     "GrB_mxm with accum",
     "GrB_eWiseAdd",
@@ -109,10 +109,10 @@ static const char *op_name [NOPS] =
     "GxB_Matrix_build_Scalar",
     "GxB_SPARSITY_CONTROL: to bitmap and back",
     "GxB_FORMAT: change the format",
-    "GxB_unload_Matrix_into_Container and GxB_load_Matrix_from_Container",
-    "GxB_Matrix_unpack_CSC/CSR and GxB_Matrix_pack_CSC/CSR",
+    "GxB_unload_Matrix_into_Container & load",
+    "GxB_Matrix_unpack_CSC/CSR and pack",
     "GrB_Matrix_dup",
-    "GxB_Matrix_serialize and GxB_Matrix_deserialize",
+    "GxB_Matrix_serialize and deserialize",
 } ;
 
 //------------------------------------------------------------------------------
@@ -135,9 +135,9 @@ static void new_matrix
         GxB_FORMAT)) ;
     OK (GrB_Matrix_set_INT32 (A, hyper ? GxB_HYPERSPARSE : GxB_SPARSE,
         GxB_SPARSITY_CONTROL)) ;
+    OK (GrB_Matrix_set_INT32 (A, h, GxB_OFFSET_INTEGER_HINT)) ;
     OK (GrB_Matrix_set_INT32 (A, h, GxB_ROWINDEX_INTEGER_HINT)) ;
     OK (GrB_Matrix_set_INT32 (A, g, GxB_COLINDEX_INTEGER_HINT)) ;
-    OK (GrB_Matrix_set_INT32 (A, h, GxB_OFFSET_INTEGER_HINT)) ;
     (*A_handle) = A ;
 }
 
@@ -158,6 +158,7 @@ static void fill (GrB_Matrix A)
 
 static bool check_hints
 (
+    int k,
     GrB_Matrix A,
     int h,              // expected row index and offset hint
     int g,              // expected column index hint
@@ -171,13 +172,15 @@ static bool check_hints
     OK (GrB_Matrix_get_INT32 (A, &rh, GxB_ROWINDEX_INTEGER_HINT)) ;
     OK (GrB_Matrix_get_INT32 (A, &ch, GxB_COLINDEX_INTEGER_HINT)) ;
     OK (GrB_Matrix_get_INT32 (A, &ph, GxB_OFFSET_INTEGER_HINT)) ;
-    bool ok1 = (rh == h) && (ch == g) && (ph == h) ;
-    if (!ok1)
+    bool ok1 = (ph == h) && (rh == h) && (ch == g) ;
+//  if (!ok1)
     {
-        printf ("%d : %s: expected hints row %d col %d offset %d, got row %d "
-            "col %d offset %d\n", ok1, what, h, g, h, rh, ch, ph) ;
+        printf ("%s: %2d : %-40s: expected hints "
+            "[%2d,%2d,%2d], got [%2d,%2d,%2d]\n",
+            ok1 ? "ok  " : "FAIL", k, what,
+            h,  h,  g,
+            ph, rh, ch) ;
     }
-    // CHECK (ok1) ;
 
     if (!check_bits) return (ok1) ;
 
@@ -187,14 +190,16 @@ static bool check_hints
     OK (GrB_Matrix_get_INT32 (A, &rb, GxB_ROWINDEX_INTEGER_BITS)) ;
     OK (GrB_Matrix_get_INT32 (A, &cb, GxB_COLINDEX_INTEGER_BITS)) ;
     OK (GrB_Matrix_get_INT32 (A, &pb, GxB_OFFSET_INTEGER_BITS)) ;
-    bool ok2 = (rb == h) && (cb == g) && (pb == h) ;
-    if (!ok2)
+    bool ok2 = (pb == h) && (rb == h) && (cb == g) ;
+//  if (!ok2)
     {
-        printf ("%d : %s: expected integers of row %d col %d offset %d bits, "
-            "got row %d col %d offset %d\n", ok2, what, h, g, h, rb, cb, pb) ;
+        printf ("%s: %2d : %-40s: expected bits  "
+            "[%2d,%2d,%2d], got [%2d,%2d,%2d]\n",
+            ok2 ? "ok  " : "FAIL", k, what,
+            h,  h,  g,
+            pb, rb, cb) ;
     }
     return (ok1 && ok2) ;
-    // CHECK (ok) ;
 }
 
 //------------------------------------------------------------------------------
@@ -247,9 +252,14 @@ void mexFunction
     //--------------------------------------------------------------------------
 
     for (int h = 32 ; h <= 64 ; h += 32)
+    {
     for (int by_col = 0 ; by_col <= 1 ; by_col++)
+    {
     for (int hyper = 0 ; hyper <= 1 ; hyper++)
     {
+
+        printf ("\n=========================== h = %d, by_col = %d, "
+            "hyper = %d\n", h, by_col, hyper) ;
 
         // the global hints, and the column index hint of A, are g
         int g = (h == 32) ? 64 : 32 ;
@@ -446,7 +456,7 @@ void mexFunction
             // the integer sizes are not checked for GrB_Matrix_clear,
             // GxB_load_Matrix_from_Container, and GxB_Matrix_pack_*
             bool check_bits = !(k == 4 || k == 27 || k == 28) ;
-            npass += check_hints (R, h, g, check_bits, op_name [k]) ;
+            npass += check_hints (k, R, h, g, check_bits, op_name [k]) ;
             OK (GrB_Matrix_free (&A)) ;
             OK (GrB_Matrix_free (&C)) ;
             ntests++ ;
@@ -454,7 +464,7 @@ void mexFunction
 
         OK (GrB_Matrix_free (&B)) ;
         OK (GrB_Matrix_free (&S)) ;
-    }
+    } } }
 
     //--------------------------------------------------------------------------
     // finalize GraphBLAS
@@ -471,6 +481,6 @@ void mexFunction
     FREE_ALL ;
     GB_mx_put_global (true) ;
     printf ("\nGB_mex_test56:  %d / %d tests passed\n\n", npass, ntests) ;
-    // CHECK (npass == ntests) ;
-    if (npass != ntests) printf ("\n################# GB_mex_test56 FAILED\n") ;
+    CHECK (npass == ntests) ;
 }
+

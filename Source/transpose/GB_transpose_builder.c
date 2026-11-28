@@ -50,6 +50,7 @@ GrB_Info GB_transpose_builder       // T=A', T=(ctype)A' or T=op(A')
         const GrB_Scalar scalar,    // scalar to bind to binary operator
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -112,7 +113,7 @@ GrB_Info GB_transpose_builder       // T=A', T=(ctype)A' or T=op(A')
 
     // T is created using the requested integers of C.
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_HYPERSPARSE, anz, avdim, avlen, Werk) ;
+        GxB_HYPERSPARSE, anz, avdim, avlen, C_pji_controls) ;
 
     // initialize the header of T, with no content,
     // and initialize the type and dimension of T.

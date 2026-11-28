@@ -80,7 +80,7 @@ void mexFunction
 
     // C = A(I,J) or A(J,I)', no need to check dimensions of C; symbolic
     METHOD (GB_subref (C, false, true, A, I, I_is_32, ni, J, J_is_32, nj,
-        true, Werk)) ;
+        true, NULL, Werk)) ;
 
     // return C as a struct
     pargout [0] = GB_mx_Matrix_to_mxArray (&C, "C subref symbolic", true) ;

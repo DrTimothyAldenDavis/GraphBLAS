@@ -40,7 +40,7 @@ GrB_Info GB_cuda_emult
     const GrB_Matrix B,
     const GrB_BinaryOp op,      // operator that defines C=A+B
     const bool flipij,          // true if i and j are reversed in the op
-    GB_Werk Werk
+    const int C_pji_controls [3]
 )
 {
 
@@ -97,7 +97,7 @@ GrB_Info GB_cuda_emult
 
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_HYPERSPARSE, cnz, A->vlen, A->vdim, Werk) ;
+        GxB_HYPERSPARSE, cnz, A->vlen, A->vdim, C_pji_controls) ;
 
     // initialize the header of C, with no phybix content,
     // and initialize the type and dimension of C.

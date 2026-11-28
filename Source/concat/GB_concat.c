@@ -32,6 +32,11 @@ GrB_Info GB_concat                  // concatenate a 2D array of matrices
     //--------------------------------------------------------------------------
 
     ASSERT (C != NULL) ;
+
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int data_arena = C->data_arena ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -245,14 +250,14 @@ GrB_Info GB_concat                  // concatenate a 2D array of matrices
         // construct C as hypersparse
         GBURBLE ("(%shyper concat) ", C_iso ? "iso " : "") ;
         GB_OK (GB_concat_hyper (C, C_iso, cscalar,
-            cnz, Tiles, m, n, Tile_rows, Tile_cols, Werk)) ;
+            cnz, Tiles, m, n, Tile_rows, Tile_cols, C_pji_controls, Werk)) ;
     }
     else
     { 
         // construct C as sparse
         GBURBLE ("(%ssparse concat) ", C_iso ? "iso " : "") ;
         GB_OK (GB_concat_sparse (C, C_iso, cscalar,
-            cnz, Tiles, m, n, Tile_rows, Tile_cols, Werk)) ;
+            cnz, Tiles, m, n, Tile_rows, Tile_cols, C_pji_controls, Werk)) ;
     }
 
     //--------------------------------------------------------------------------

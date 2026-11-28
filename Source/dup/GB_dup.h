@@ -28,9 +28,10 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
                             // iso, only the first entry is copied, regardless
                             // of C_iso on input
     const GrB_Type ctype,   // type of C, if numeric is false
-    const bool Cp_is_32,
-    const bool Cj_is_32,
-    const bool Ci_is_32,
+    const bool Cp_is_32,    // type of C->p
+    const bool Cj_is_32,    // type of C->h and C->Y
+    const bool Ci_is_32,    // type of C->i
+    const bool copy_controls,   // if true, copy the controls from A to C
     const int header_arena,
     const int data_arena,
     GB_Werk Werk

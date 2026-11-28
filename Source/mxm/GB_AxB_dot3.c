@@ -44,6 +44,7 @@ GrB_Info GB_AxB_dot3                // C<M> = A'*B using dot product method
     const GrB_Matrix B,             // input matrix
     const GrB_Semiring semiring,    // semiring that defines C=A*B
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -180,7 +181,7 @@ GrB_Info GB_AxB_dot3                // C<M> = A'*B using dot product method
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new matrix
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        C_sparsity, cnz, cvlen, cvdim, Werk) ;
+        C_sparsity, cnz, cvlen, cvdim, C_pji_controls) ;
 
     // C is sparse or hypersparse, not full or bitmap
     GB_OK (GB_new (&C, // sparse or hyper (from M), existing header

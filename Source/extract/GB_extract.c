@@ -60,6 +60,10 @@ GrB_Info GB_extract                 // C<M> = accum (C, A(I,J))
     ASSERT_BINARYOP_OK_OR_NULL (accum, "accum for GB_Matrix_extract", GB0) ;
     ASSERT_MATRIX_OK (A, "A input for GB_Matrix_extract", GB0) ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int data_arena = C->data_arena ;
 
     // check domains and dimensions for C<M> = accum (C,T)
@@ -179,7 +183,7 @@ GrB_Info GB_extract                 // C<M> = accum (C, A(I,J))
 
     GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
     GB_OK (GB_subref (T, false, T_is_csc, A,
-        I, I_is_32, ni, J, J_is_32, nj, false, Werk)) ;
+        I, I_is_32, ni, J, J_is_32, nj, false, C_pji_controls, Werk)) ;
     ASSERT_MATRIX_OK (T, "T extracted", GB0) ;
     ASSERT (GB_JUMBLED_OK (T)) ;
 
@@ -188,6 +192,6 @@ GrB_Info GB_extract                 // C<M> = accum (C, A(I,J))
     //--------------------------------------------------------------------------
 
     return (GB_accum_mask (C, M, NULL, accum, &T, C_replace, Mask_comp,
-        Mask_struct, Werk)) ;
+        Mask_struct, C_pji_controls, Werk)) ;
 }
 

@@ -33,6 +33,7 @@ GrB_Info GB_AxB_saxpy3              // C = A*B using Gustavson+Hash
     bool *mask_applied,             // if true, then mask was applied
     int AxB_method,                 // Default, Gustavson, or Hash
     const int do_sort,              // if nonzero, try to sort in saxpy3
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

@@ -64,7 +64,7 @@ GrB_Info GB_I_inverse           // invert the I list for C=A(I,:)
     int64_t rnvals = nI ;
     bool Rp_is_32, Rj_is_32, Ri_is_32 ;
     GB_determine_pji_is_32 (&Rp_is_32, &Rj_is_32, &Ri_is_32,
-        GxB_HYPERSPARSE, rnvals, rvlen, rvdim, Werk) ;
+        GxB_HYPERSPARSE, rnvals, rvlen, rvdim, NULL) ;
 
     bool W_is_32 = (nI < INT32_MAX) ;
     size_t wsize = (W_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;

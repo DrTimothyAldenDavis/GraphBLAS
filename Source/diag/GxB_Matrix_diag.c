@@ -28,6 +28,10 @@ GrB_Info GxB_Matrix_diag        // build a diagonal matrix from a vector
     GB_WHERE2 (C, v, "GxB_Matrix_diag (C, v, k, desc)") ;
     GB_BURBLE_START ("GxB_Matrix_diag") ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     GrB_Type ctype = C->type ;
     GrB_Type vtype = v->type ;
     int64_t nrows = GB_NROWS (C) ;
@@ -55,7 +59,7 @@ GrB_Info GxB_Matrix_diag        // build a diagonal matrix from a vector
     // C = diag (v,k)
     //--------------------------------------------------------------------------
 
-    info = GB_Matrix_diag (C, (GrB_Matrix) v, k, Werk) ;
+    info = GB_Matrix_diag (C, (GrB_Matrix) v, k, C_pji_controls,Werk) ;
     GB_BURBLE_END ;
     return (info) ;
 }

@@ -37,6 +37,7 @@ GrB_Info GB_kroner                  // C = kron (A,B)
     bool A_is_pattern,              // true if values of A are not used
     const GrB_Matrix B,             // input matrix
     bool B_is_pattern,              // true if values of B are not used
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

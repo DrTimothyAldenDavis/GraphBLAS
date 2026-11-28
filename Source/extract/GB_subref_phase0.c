@@ -224,6 +224,7 @@ GrB_Info GB_subref_phase0
     const bool J_is_32,     // if true, I is 32-bit; else 64-bit
     const int64_t nj,       // length of J, or special
     const int data_arena,
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -332,7 +333,7 @@ GrB_Info GB_subref_phase0
     ASSERT (p_Cj_is_32 != NULL) ;
     ASSERT (p_Ci_is_32 != NULL) ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_AUTO_SPARSITY, 0, nI, nJ, Werk) ;
+        GxB_AUTO_SPARSITY, 0, nI, nJ, C_pji_controls) ;
 
     size_t cjsize = (Cj_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;
 

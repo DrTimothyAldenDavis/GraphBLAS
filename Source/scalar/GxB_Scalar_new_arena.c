@@ -42,6 +42,7 @@ GrB_Info GxB_Scalar_new_arena // create a new GrB_Scalar with no entries
     //--------------------------------------------------------------------------
 
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new scalar
+    // using the global pji control settings
     bool Sp_is_32, Sj_is_32, Si_is_32 ;
     GB_determine_pji_is_32 (&Sp_is_32, &Sj_is_32, &Si_is_32,
         GxB_SPARSE, 1, 1, 1, NULL) ;

@@ -43,6 +43,10 @@ GrB_Info GB_clear           // clear a matrix, type and dimensions unchanged
     ASSERT (A != NULL) ;
     ASSERT (A->magic == GB_MAGIC || A->magic == GB_MAGIC2) ;
 
+    // get the A_pji_controls for the input/output matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
     // zombies and pending tuples have no effect; about to delete them anyway
     ASSERT (GB_ZOMBIES_OK (A)) ;
     ASSERT (GB_JUMBLED_OK (A)) ;
@@ -86,7 +90,7 @@ GrB_Info GB_clear           // clear a matrix, type and dimensions unchanged
 
     // determine the p_is_32 and i_is_32 settings for the cleared matrix
     GB_determine_pji_is_32 (&(A->p_is_32), &(A->j_is_32), &(A->i_is_32),
-        GxB_AUTO_SPARSITY, 1, A->vlen, A->vdim, Werk) ;
+        GxB_AUTO_SPARSITY, 1, A->vlen, A->vdim, A_pji_controls) ;
 
     size_t apsize = (A->p_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;
     size_t ajsize = (A->j_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;

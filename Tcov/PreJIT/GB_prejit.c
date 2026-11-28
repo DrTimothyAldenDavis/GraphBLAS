@@ -20,13 +20,13 @@
 //------------------------------------------------------------------------------
 
 JIT_DOT2 (GB_jit__AxB_dot2__0004000bba0bbac7__plus_my_rdiv2)
-JIT_DOT2 (GB_jit__AxB_dot2__0004000bba0bbacf__plus_my_rdiv2)
-JIT_DOT2 (GB_jit__AxB_dot2__0004000bbb0bbbcd__plus_my_rdiv)
-JIT_DOT2 (GB_jit__AxB_dot2__0004015bbb0bbbcd)
-JIT_DOT2 (GB_jit__AxB_dot2__0004100bba0baacf__plus_my_rdiv2)
 JIT_DOT2 (GB_jit__AxB_dot2__0004100bba0babcd__plus_my_rdiv2)
-JIT_DOT2 (GB_jit__AxB_dot2__0004100bba0babcf__plus_my_rdiv2)
 JIT_DOT2 (GB_jit__AxB_dot2__0004100bba0bbac7__plus_my_rdiv2)
+JIT_DOT2 (GB_jit__AxB_dot2__0384000bba0bbacf__plus_my_rdiv2)
+JIT_DOT2 (GB_jit__AxB_dot2__0384000bbb0bbbcd__plus_my_rdiv)
+JIT_DOT2 (GB_jit__AxB_dot2__0384015bbb0bbbcd)
+JIT_DOT2 (GB_jit__AxB_dot2__0384100bba0baacf__plus_my_rdiv2)
+JIT_DOT2 (GB_jit__AxB_dot2__0384100bba0babcf__plus_my_rdiv2)
 JIT_UOP  (GB_jit__user_op__0__my_rdiv)
 
 
@@ -35,13 +35,13 @@ JIT_UOP  (GB_jit__user_op__0__my_rdiv)
 //------------------------------------------------------------------------------
 
 JIT_Q (GB_jit__AxB_dot2__0004000bba0bbac7__plus_my_rdiv2_query)
-JIT_Q (GB_jit__AxB_dot2__0004000bba0bbacf__plus_my_rdiv2_query)
-JIT_Q (GB_jit__AxB_dot2__0004000bbb0bbbcd__plus_my_rdiv_query)
-JIT_Q (GB_jit__AxB_dot2__0004015bbb0bbbcd_query)
-JIT_Q (GB_jit__AxB_dot2__0004100bba0baacf__plus_my_rdiv2_query)
 JIT_Q (GB_jit__AxB_dot2__0004100bba0babcd__plus_my_rdiv2_query)
-JIT_Q (GB_jit__AxB_dot2__0004100bba0babcf__plus_my_rdiv2_query)
 JIT_Q (GB_jit__AxB_dot2__0004100bba0bbac7__plus_my_rdiv2_query)
+JIT_Q (GB_jit__AxB_dot2__0384000bba0bbacf__plus_my_rdiv2_query)
+JIT_Q (GB_jit__AxB_dot2__0384000bbb0bbbcd__plus_my_rdiv_query)
+JIT_Q (GB_jit__AxB_dot2__0384015bbb0bbbcd_query)
+JIT_Q (GB_jit__AxB_dot2__0384100bba0baacf__plus_my_rdiv2_query)
+JIT_Q (GB_jit__AxB_dot2__0384100bba0babcf__plus_my_rdiv2_query)
 JIT_Q (GB_jit__user_op__0__my_rdiv_query)
 
 
@@ -53,13 +53,13 @@ JIT_Q (GB_jit__user_op__0__my_rdiv_query)
 static void *GB_prejit_kernels [9] =
 {
 GB_jit__AxB_dot2__0004000bba0bbac7__plus_my_rdiv2,
-GB_jit__AxB_dot2__0004000bba0bbacf__plus_my_rdiv2,
-GB_jit__AxB_dot2__0004000bbb0bbbcd__plus_my_rdiv,
-GB_jit__AxB_dot2__0004015bbb0bbbcd,
-GB_jit__AxB_dot2__0004100bba0baacf__plus_my_rdiv2,
 GB_jit__AxB_dot2__0004100bba0babcd__plus_my_rdiv2,
-GB_jit__AxB_dot2__0004100bba0babcf__plus_my_rdiv2,
 GB_jit__AxB_dot2__0004100bba0bbac7__plus_my_rdiv2,
+GB_jit__AxB_dot2__0384000bba0bbacf__plus_my_rdiv2,
+GB_jit__AxB_dot2__0384000bbb0bbbcd__plus_my_rdiv,
+GB_jit__AxB_dot2__0384015bbb0bbbcd,
+GB_jit__AxB_dot2__0384100bba0baacf__plus_my_rdiv2,
+GB_jit__AxB_dot2__0384100bba0babcf__plus_my_rdiv2,
 GB_jit__user_op__0__my_rdiv
 } ;
 #endif
@@ -72,13 +72,13 @@ GB_jit__user_op__0__my_rdiv
 static void *GB_prejit_queries [9] =
 {
 GB_jit__AxB_dot2__0004000bba0bbac7__plus_my_rdiv2_query,
-GB_jit__AxB_dot2__0004000bba0bbacf__plus_my_rdiv2_query,
-GB_jit__AxB_dot2__0004000bbb0bbbcd__plus_my_rdiv_query,
-GB_jit__AxB_dot2__0004015bbb0bbbcd_query,
-GB_jit__AxB_dot2__0004100bba0baacf__plus_my_rdiv2_query,
 GB_jit__AxB_dot2__0004100bba0babcd__plus_my_rdiv2_query,
-GB_jit__AxB_dot2__0004100bba0babcf__plus_my_rdiv2_query,
 GB_jit__AxB_dot2__0004100bba0bbac7__plus_my_rdiv2_query,
+GB_jit__AxB_dot2__0384000bba0bbacf__plus_my_rdiv2_query,
+GB_jit__AxB_dot2__0384000bbb0bbbcd__plus_my_rdiv_query,
+GB_jit__AxB_dot2__0384015bbb0bbbcd_query,
+GB_jit__AxB_dot2__0384100bba0baacf__plus_my_rdiv2_query,
+GB_jit__AxB_dot2__0384100bba0babcf__plus_my_rdiv2_query,
 GB_jit__user_op__0__my_rdiv_query
 } ;
 #endif
@@ -91,13 +91,13 @@ GB_jit__user_op__0__my_rdiv_query
 static char *GB_prejit_names [9] =
 {
 "GB_jit__AxB_dot2__0004000bba0bbac7__plus_my_rdiv2",
-"GB_jit__AxB_dot2__0004000bba0bbacf__plus_my_rdiv2",
-"GB_jit__AxB_dot2__0004000bbb0bbbcd__plus_my_rdiv",
-"GB_jit__AxB_dot2__0004015bbb0bbbcd",
-"GB_jit__AxB_dot2__0004100bba0baacf__plus_my_rdiv2",
 "GB_jit__AxB_dot2__0004100bba0babcd__plus_my_rdiv2",
-"GB_jit__AxB_dot2__0004100bba0babcf__plus_my_rdiv2",
 "GB_jit__AxB_dot2__0004100bba0bbac7__plus_my_rdiv2",
+"GB_jit__AxB_dot2__0384000bba0bbacf__plus_my_rdiv2",
+"GB_jit__AxB_dot2__0384000bbb0bbbcd__plus_my_rdiv",
+"GB_jit__AxB_dot2__0384015bbb0bbbcd",
+"GB_jit__AxB_dot2__0384100bba0baacf__plus_my_rdiv2",
+"GB_jit__AxB_dot2__0384100bba0babcf__plus_my_rdiv2",
 "GB_jit__user_op__0__my_rdiv"
 } ;
 #endif

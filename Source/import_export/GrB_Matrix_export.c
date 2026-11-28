@@ -137,7 +137,7 @@ static GrB_Info GB_export_worker  // export a matrix
             // T = A'
             GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (T, A->type, csc_requested, A, false,
-                Werk)) ;
+                NULL, Werk)) ;
         }
         else
         { 
@@ -145,9 +145,10 @@ static GrB_Info GB_export_worker  // export a matrix
             // T is allocated with its desired pji ints, which can differ from A
             bool Tp_is_32, Tj_is_32, Ti_is_32 ;
             GB_determine_pji_is_32 (&Tp_is_32, &Tj_is_32, &Ti_is_32,
-                GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, Werk) ;
+                GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, NULL) ;
             GB_OK (GB_dup_worker (&T, A->iso, A, /* numeric: */ true, A->type,
-                Tp_is_32, Tj_is_32, Ti_is_32, data_arena, data_arena, Werk)) ;
+                Tp_is_32, Tj_is_32, Ti_is_32, /* copy_controls: */ true,
+                data_arena, data_arena, Werk)) ;
         }
 
         switch (format)

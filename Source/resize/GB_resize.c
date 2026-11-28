@@ -40,6 +40,10 @@ GrB_Info GB_resize              // change the size of a matrix
 
     ASSERT (A != NULL) ;
 
+    // get the A_pji_controls for the input/output matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
     int data_arena = A->data_arena ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -350,7 +354,8 @@ GrB_Info GB_resize              // change the size of a matrix
             int64_t k = vlen_new - 1 ;
             GrB_Scalar scalar = GB_Scalar_wrap (&scalar_header, GrB_INT64, &k) ;
             GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
-            GB_OK (GB_selector (T, GrB_ROWLE, false, A, scalar, Werk)) ;
+            GB_OK (GB_selector (T, GrB_ROWLE, false, A, scalar,
+                A_pji_controls, Werk)) ;
             GB_OK (GB_transplant (A, A->type, &T, Werk)) ;
         }
 
@@ -372,7 +377,7 @@ GrB_Info GB_resize              // change the size of a matrix
 
         bool Ap_is_32_new, Aj_is_32_new, Ai_is_32_new ;
         GB_determine_pji_is_32 (&Ap_is_32_new, &Aj_is_32_new, &Ai_is_32_new,
-            GB_sparsity (A), A->nvals, A->vlen, A->vdim, Werk) ;
+            GB_sparsity (A), A->nvals, A->vlen, A->vdim, A_pji_controls) ;
 
         if (Ap_is_32_new != A->p_is_32 ||
             Aj_is_32_new != A->j_is_32 ||

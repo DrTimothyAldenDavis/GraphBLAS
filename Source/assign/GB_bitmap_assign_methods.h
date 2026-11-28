@@ -270,6 +270,7 @@ GrB_Info GB_bitmap_assign_6_whole   // C bitmap, no M, no accum
     const GrB_Matrix A,         // input matrix, not transposed
     const void *scalar,         // input scalar
     const GrB_Type scalar_type, // type of input scalar
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

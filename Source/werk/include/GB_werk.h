@@ -36,11 +36,6 @@ typedef struct
     uint64_t *logger_mem_handle ;   // memsize and arena of logger string
     int pwerk ;                     // top of Werk stack, initially zero
     int logger_arena ;
-
-    // integer control, combines C->[pji]_control and Global [pji]_control:
-    uint8_t p_control ;             // effective p_control for this method
-    uint8_t j_control ;             // effective j_control for this method
-    uint8_t i_control ;             // effective i_control for this method
 }
 GB_Werk_struct ;
 

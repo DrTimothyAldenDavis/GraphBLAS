@@ -1340,7 +1340,7 @@
     GB_OK (GB_add_phase0 (                                                  \
         &Znvec, &Zh, &Zh_mem, NULL, NULL, &Z_to_X, &Z_to_X_mem,             \
         &Z_to_S, &Z_to_S_mem, NULL, &Zp_is_32, &Zj_is_32, &Zi_is_32,        \
-        &Z_sparsity, NULL, X, S, data_arena, Werk)) ;                       \
+        &Z_sparsity, NULL, X, S, data_arena, NULL, Werk)) ;                 \
     GB_IPTR (Zh, Zj_is_32) ;                                                \
     GB_OK (GB_ewise_slice (                                                 \
         &TaskList, &TaskList_mem, &ntasks, &nthreads,                       \

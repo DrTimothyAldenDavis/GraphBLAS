@@ -130,6 +130,7 @@ GrB_Info GB_AxB_saxpy3              // C = A*B using Gustavson+Hash
     bool *mask_applied,             // if true, then mask was applied
     int AxB_method,                 // Default, Gustavson, or Hash
     const int do_sort,              // if nonzero, try to sort in saxpy3
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -228,7 +229,7 @@ GrB_Info GB_AxB_saxpy3              // C = A*B using Gustavson+Hash
     // GB_AxB_saxpy3_cumsum if nnz(C) > UINT32_MAX.
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        C_sparsity, cvlen, cvlen, cvdim, Werk) ;
+        C_sparsity, cvlen, cvlen, cvdim, C_pji_controls) ;
 
     GB_OK (GB_new (&C, // sparse or hyper, existing header
         ctype, cvlen, cvdim, GB_ph_malloc, true,

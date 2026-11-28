@@ -90,6 +90,7 @@ GrB_Info GB_subassigner             // C(I,J)<#M> = A or accum (C (I,J), A)
     const bool scalar_expansion,    // if true, expand scalar to A
     const void *scalar,             // scalar to be expanded
     const GrB_Type scalar_type,     // type code of scalar to expand
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -141,7 +142,7 @@ GrB_Info GB_subassigner             // C(I,J)<#M> = A or accum (C (I,J), A)
     //      C_replace   true or false
     //      accum       present or NULL
     //      A           scalar (x) or matrix (A)
-    //      S           constructed or not 
+    //      S           constructed or not
 
     // C(I,J)<(M,comp,repl)> ( = , += ) (A, scalar), (with or without S);
     // I and J can be anything for any of these methods (":", colon, or list).
@@ -241,7 +242,7 @@ GrB_Info GB_subassigner             // C(I,J)<#M> = A or accum (C (I,J), A)
                 I, I_is_32, ni, nI, Ikind, Icolon,
                 J, J_is_32, nj, nJ, Jkind, Jcolon,
                 M, Mask_comp, Mask_struct, accum, A, scalar, scalar_type,
-                GB_SUBASSIGN, Werk)) ;
+                GB_SUBASSIGN, C_pji_controls, Werk)) ;
         }
         break ;
 
@@ -280,7 +281,7 @@ GrB_Info GB_subassigner             // C(I,J)<#M> = A or accum (C (I,J), A)
 
             // Method 24: C = A
             GBURBLE ("Method 24: C = Z ") ;
-            GB_OK (GB_subassign_24 (C, A, Werk)) ;
+            GB_OK (GB_subassign_24 (C, A, C_pji_controls, Werk)) ;
         }
         break ;
 
@@ -335,7 +336,8 @@ GrB_Info GB_subassigner             // C(I,J)<#M> = A or accum (C (I,J), A)
         {
             // Method 05e: C(:,:)<M> = scalar ; no S; C empty, M structural
             GBURBLE ("Method 05e: (C empty)<M,struct> = scalar ") ;
-            GB_OK (GB_subassign_05e (C, M, scalar, scalar_type, Werk)) ;
+            GB_OK (GB_subassign_05e (C, M, scalar, scalar_type,
+                C_pji_controls, Werk)) ;
         }
         break ;
 
@@ -433,7 +435,7 @@ GrB_Info GB_subassigner             // C(I,J)<#M> = A or accum (C (I,J), A)
             // A is dense or full; remains unchanged
             // C is iso if A is so
             GB_BURBLE_DENSE (A, "Method 25: (C empty)<M> = (Z %s) ") ;
-            GB_OK (GB_subassign_25 (C, M, A, Werk)) ;
+            GB_OK (GB_subassign_25 (C, M, A, C_pji_controls, Werk)) ;
         }
         break ;
 

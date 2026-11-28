@@ -54,7 +54,7 @@ void mexFunction
         OK (GrB_wait (C, GrB_MATERIALIZE)) ;
         OK (GxB_print (C, 3)) ;
         bool Mask_struct = C->iso ;
-        OK (GB_mask (C, C, &Z, false, false, Mask_struct, Werk)) ;
+        OK (GB_mask (C, C, &Z, false, false, Mask_struct, NULL, Werk)) ;
         OK (GxB_print (C, 3)) ;
         GrB_free (&C) ;
     }

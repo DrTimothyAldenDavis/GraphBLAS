@@ -33,7 +33,7 @@ end
 % single thread
 s {1} = [1 1] ;
 
-% all pji_controls
+% all pji_ctrl
 o = 0:7 ;
 
 % clear the statement coverage counts
@@ -128,6 +128,7 @@ logstat ('test313'    ,t, J0   , F0   ) ; % select with nonzombie UDT
 logstat ('test312'    ,t, J0   , F0   ) ; % int hints with zombies, pending
 logstat ('test311'    ,t, J4   , F1   ) ; % reshape, large matrices
 logstat ('test310'    ,t, J4   , F1   , [0:3]) ; % reshape, use 0:3 pji control
+                                          % (see comments in test310.m). 
 logstat ('test309'    ,t, J40  , F11  ) ; % select with VALUE* typecast
 logstat ('test308'    ,t, J4   , F1   ) ; % resize, special case
 logstat ('test307'    ,t, J4   , F1   ) ; % arenas

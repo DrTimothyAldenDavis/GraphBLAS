@@ -45,6 +45,7 @@ GrB_Info GB_subassign_25
     // input:
     const GrB_Matrix M,
     const GrB_Matrix A,
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -108,9 +109,10 @@ GrB_Info GB_subassign_25
     GB_phybix_free (C) ;
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GB_sparsity (M), GB_nnz (M), M->vlen, M->vdim, Werk) ;
+        GB_sparsity (M), GB_nnz (M), M->vlen, M->vdim, C_pji_controls) ;
     GB_OK (GB_dup_worker (&C, C_iso, M, /* numeric: */ false, C->type,
-        Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena, Werk)) ;
+        Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+        header_arena, data_arena, Werk)) ;
     C->is_csc = C_is_csc ;
 
     //--------------------------------------------------------------------------

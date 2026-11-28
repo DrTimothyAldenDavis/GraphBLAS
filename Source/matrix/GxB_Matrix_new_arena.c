@@ -114,6 +114,7 @@ GrB_Info GxB_Matrix_new_arena // create a new matrix with no entries
     }
 
     // determine the p_is_32, j_is_32 and i_is_32 settings for the new matrix
+    // using the global pji control settings
     bool Ap_is_32, Aj_is_32, Ai_is_32 ;
     GB_determine_pji_is_32 (&Ap_is_32, &Aj_is_32, &Ai_is_32,
         GxB_AUTO_SPARSITY, 1, vlen, vdim, NULL) ;

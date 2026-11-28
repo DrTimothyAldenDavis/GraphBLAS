@@ -53,7 +53,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         const GrB_Scalar scalar,    // scalar to bind to binary operator
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
-    GB_Werk Werk
+    const int C_pji_controls [3]
 )
 {
 
@@ -143,7 +143,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
 
     // T is created using the requested integers of C.
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_HYPERSPARSE, anz, avdim, avlen, Werk) ;
+        GxB_HYPERSPARSE, anz, avdim, avlen, C_pji_controls) ;
 
     // initialize the header of T, with no content,
     // and initialize the type and dimension of T.
@@ -186,7 +186,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
     { 
         // Swork = op (A)
         info = GB_apply_op (Swork, data_arena, ctype, C_code_iso, op, scalar,
-            binop_bind1st, flipij, A, Werk) ;
+            binop_bind1st, flipij, A, NULL) ;
         ASSERT (info == GrB_SUCCESS) ;
         // GB_cuda_builder will not need to typecast Swork to T->x, and it may
         // choose to transplant it into T->x

@@ -136,6 +136,7 @@ static inline bool GB_allocate_result
 //      const GrB_Matrix A,         // first input matrix
 //      const GrB_Matrix B,         // second input matrix
 //      int data_arena,             // data arena to use
+//      int C_pji_controls [3],
 //      GB_Werk Werk
 //  )
 
@@ -256,7 +257,7 @@ GB_CALLBACK_ADD_PHASE0_PROTO (GB_add_phase0)
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new matrix
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_AUTO_SPARSITY, anz + bnz, A->vlen, A->vdim, Werk) ;
+        GxB_AUTO_SPARSITY, anz + bnz, A->vlen, A->vdim, C_pji_controls) ;
     (*p_Cp_is_32) = Cp_is_32 ;
     (*p_Cj_is_32) = Cj_is_32 ;
     (*p_Ci_is_32) = Ci_is_32 ;

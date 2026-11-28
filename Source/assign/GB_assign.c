@@ -77,6 +77,12 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
     void *J = NULL ;                // Rows, Cols, or J2
     bool I_is_32, J_is_32 ;
 
+    ASSERT_MATRIX_OK (C_in, "C_in for assign", GB0) ;
+
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C_in) ;
+
     int data_arena = C_in->data_arena ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -88,7 +94,6 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
     GrB_Type scalar_type = NULL ;
     int64_t ni, nj, nI, nJ, Icolon [3], Jcolon [3] ;
     int Ikind, Jkind ;
-    ASSERT_MATRIX_OK (C_in, "C_in for assign", GB0) ;
     int subassign_method ;
 
     GB_OK (GB_assign_prep (&C, &M, &A, &subassign_method,
@@ -100,7 +105,7 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
         A_in, A_transpose,
         Rows, Rows_is_32, nRows_in,
         Cols, Cols_is_32, nCols_in,
-        scalar_expansion, scalar, scalar_code, Werk)) ;
+        scalar_expansion, scalar, scalar_code, C_pji_controls, Werk)) ;
 
     ASSERT_MATRIX_OK (C, "initial C for assign", GB0) ;
     ASSERT_MATRIX_OK_OR_NULL (M, "initial M for assign", GB0) ;
@@ -172,7 +177,7 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
             I, I_is_32, ni, nI, Ikind, Icolon,
             J, J_is_32, nj, nJ, Jkind, Jcolon,
             M, Mask_comp, Mask_struct, accum, A, scalar, scalar_type,
-            assign_kind, Werk)) ;
+            assign_kind, C_pji_controls, Werk)) ;
 
     }
     else
@@ -204,7 +209,7 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
                 M, Mask_comp, Mask_struct, accum, A,
                 I, I_is_32, ni, nI, Ikind, Icolon,
                 J, J_is_32, nj, nJ, Jkind, Jcolon,
-                scalar_expansion, scalar, scalar_type, Werk)) ;
+                scalar_expansion, scalar, scalar_type, C_pji_controls, Werk)) ;
 
         }
         else
@@ -244,7 +249,7 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
             GB_OK (GB_subref (SubMask, Mask_struct, true, M,
                 I_SubMask, I_is_32, ni_SubMask,
                 J_SubMask, J_is_32, nj_SubMask,
-                false, Werk)) ;
+                false, NULL, Werk)) ;
 
             // GB_subref can return a jumbled result
             ASSERT (GB_JUMBLED_OK (SubMask)) ;
@@ -267,7 +272,7 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
                 SubMask, Mask_comp, Mask_struct, accum, A,
                 I, I_is_32, ni, nI, Ikind, Icolon,
                 J, J_is_32, nj, nJ, Jkind, Jcolon,
-                scalar_expansion, scalar, scalar_type, Werk)) ;
+                scalar_expansion, scalar, scalar_type, C_pji_controls, Werk)) ;
 
             GB_Matrix_free (&SubMask) ;
         }

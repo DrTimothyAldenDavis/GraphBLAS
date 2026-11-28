@@ -49,7 +49,10 @@ GrB_Info GB_cuda_memcpy
             ((double) n) / (1024*1024), dest_device, src_device) ;
 
         // FIXME: which GPU is being used here, if more than one?
+        // answer: use the dest_device to do the work.
+
         // should I use cudaMemcpyAsync, and a stream on the given device?
+        // answer: yes.
         cudaError_t result = cudaMemcpy (dest, src, n, cudaMemcpyDefault) ;
         info = (result == cudaSuccess) ? GrB_SUCCESS : GxB_GPU_ERROR ;
         GB_OK (info) ;

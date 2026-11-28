@@ -223,8 +223,25 @@ GrB_Info GB_import      // import/pack a matrix in any format
     // allocate/reuse the header of the matrix
     //--------------------------------------------------------------------------
 
+    //--------------------------------------------------------------------------
+    // save the controls of C
+    //--------------------------------------------------------------------------
+
+    int sparsity_control, p_control, j_control, i_control ;
+    float hyper_switch, bitmap_switch ;
+    bool no_hyper_hash ;
+
     if (packing)
     { 
+        // save the controls of the matrix A
+        sparsity_control = (*A)->sparsity_control ;
+        hyper_switch = (*A)->hyper_switch ;
+        bitmap_switch = (*A)->bitmap_switch ;
+        p_control = (*A)->p_control ;
+        j_control = (*A)->j_control ;
+        i_control = (*A)->i_control ;
+        no_hyper_hash = (*A)->no_hyper_hash ;
+
         // clear the content and reuse the header
         GB_phybix_free (*A) ;
     }
@@ -239,6 +256,18 @@ GrB_Info GB_import      // import/pack a matrix in any format
     { 
         // out of memory
         return (info) ;
+    }
+
+    if (packing)
+    { 
+        // restore the controls of the matrix A
+        (*A)->sparsity_control = sparsity_control ;
+        (*A)->hyper_switch = hyper_switch ;
+        (*A)->bitmap_switch = bitmap_switch ;
+        (*A)->p_control = p_control ;
+        (*A)->j_control = j_control ;
+        (*A)->i_control = i_control ;
+        (*A)->no_hyper_hash = no_hyper_hash ;
     }
 
     //--------------------------------------------------------------------------

@@ -54,6 +54,10 @@ GrB_Info GB_select          // C<M> = accum (C, select(A,k)) or select(A',k)
     ASSERT_MATRIX_OK (A, "A input for GB_select", GB0) ;
     ASSERT_SCALAR_OK (Thunk, "Thunk for GB_select", GB0) ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int data_arena = C->data_arena ;
 
     GrB_Matrix T = NULL ;
@@ -380,7 +384,7 @@ GrB_Info GB_select          // C<M> = accum (C, select(A,k)) or select(A',k)
         // get the integer sizes for the new empty matrix T
         bool Cp_is_32, Cj_is_32, Ci_is_32 ;
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-            GxB_SPARSE, 0, A->vlen, A->vdim, Werk) ;
+            GxB_SPARSE, 0, A->vlen, A->vdim, C_pji_controls) ;
 
         // T is an empty non-iso matrix
         GB_OK (GB_new (&T, // auto (sparse or hyper), existing header
@@ -391,7 +395,7 @@ GrB_Info GB_select          // C<M> = accum (C, select(A,k)) or select(A',k)
     else
     { 
         // T = select (A, Thunk)
-        GB_OK (GB_selector (T, op, flipij, A, Thunk2, Werk)) ;
+        GB_OK (GB_selector (T, op, flipij, A, Thunk2, C_pji_controls, Werk)) ;
     }
 
     T->is_csc = A_csc ;
@@ -402,6 +406,6 @@ GrB_Info GB_select          // C<M> = accum (C, select(A,k)) or select(A',k)
     //--------------------------------------------------------------------------
 
     return (GB_accum_mask (C, M, NULL, accum, &T, C_replace, Mask_comp,
-        Mask_struct, Werk)) ;
+        Mask_struct, C_pji_controls, Werk)) ;
 }
 

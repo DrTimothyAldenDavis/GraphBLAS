@@ -133,6 +133,7 @@ GrB_Info GB_accum_mask          // C<M> = accum (C,T)
     const bool C_replace,       // if true, clear C first
     const bool Mask_comp,       // if true, complement the mask
     const bool Mask_struct,     // if true, use the only structure of M
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -210,8 +211,8 @@ GrB_Info GB_accum_mask          // C<M> = accum (C,T)
             ASSERT (GB_JUMBLED_OK (M)) ;
             GB_OK (GB_matrix_header_new (&MT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (MT, GrB_BOOL, C->is_csc, M, Mask_struct,
-                Werk)) ;
-            // use the transpose mask
+                NULL, Werk)) ;
+            // use the transposed mask
             M = MT ;
             ASSERT (GB_JUMBLED_OK (M)) ;
             M_transposed = true ;
@@ -253,7 +254,7 @@ GrB_Info GB_accum_mask          // C<M> = accum (C,T)
         //----------------------------------------------------------------------
 
         info = GB_cuda_accum_mask (C, M, accum, Thandle, C_replace,
-            Mask_comp, Mask_struct, Werk) ;
+            Mask_comp, Mask_struct) ;
         if (info == GrB_SUCCESS)
         {
             // CUDA was successful
@@ -441,7 +442,8 @@ GrB_Info GB_accum_mask          // C<M> = accum (C,T)
             GB_OK (GB_matrix_header_new (&Z, data_arena, data_arena)) ;
             GB_OK (GB_add (Z, C->type, C->is_csc, (apply_mask) ? M : NULL,
                 Mask_struct, Mask_comp, &ignore, C, T, false, NULL, NULL,
-                accum, false, /* A_and_B_are_disjoint: */ false, Werk)) ;
+                accum, false, /* A_and_B_are_disjoint: */ false,
+                C_pji_controls, Werk)) ;
             GB_Matrix_free (Thandle) ;
         }
 
@@ -457,7 +459,8 @@ GrB_Info GB_accum_mask          // C<M> = accum (C,T)
         //----------------------------------------------------------------------
 
         ASSERT_MATRIX_OK (C, "C<M>=Z input", GB0) ;
-        GB_OK (GB_mask (C, M, &Z, C_replace, Mask_comp, Mask_struct, Werk)) ;
+        GB_OK (GB_mask (C, M, &Z, C_replace, Mask_comp, Mask_struct,
+            C_pji_controls, Werk)) ;
     }
 
     //--------------------------------------------------------------------------

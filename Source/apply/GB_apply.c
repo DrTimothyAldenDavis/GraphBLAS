@@ -52,6 +52,10 @@ GrB_Info GB_apply                   // C<M> = accum (C, op(A)) or op(A')
     ASSERT_MATRIX_OK (A, "A input for GB_apply", GB0) ;
     ASSERT_OP_OK (op_in, "op for GB_apply", GB0) ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int data_arena = C->data_arena ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -276,7 +280,7 @@ GrB_Info GB_apply                   // C<M> = accum (C, op(A)) or op(A')
         GBURBLE ("(transpose-op) ") ;
         GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
         info = GB_transpose (T, T_type, T_is_csc, A, op, scalar,
-            binop_bind1st, flipij, Werk) ;
+            binop_bind1st, flipij, C_pji_controls, Werk) ;
         ASSERT (GB_JUMBLED_OK (T)) ;
         // A positional op is applied to C after the transpose is computed,
         // using the T_is_csc format.  The ijflip is handled above.
@@ -335,8 +339,9 @@ GrB_Info GB_apply                   // C<M> = accum (C, op(A)) or op(A')
     // C<M> = accum (C,T): accumulate the results into C via the M
     //--------------------------------------------------------------------------
 
+    ASSERT_MATRIX_OK (C, "C for accum/mask; T=apply(A) output", GB0) ;
     ASSERT_MATRIX_OK (T, "T for accum/mask; T=apply(A) output", GB0) ;
     return (GB_accum_mask (C, M, NULL, accum, &T, C_replace, Mask_comp,
-        Mask_struct, Werk)) ;
+        Mask_struct, C_pji_controls, Werk)) ;
 }
 

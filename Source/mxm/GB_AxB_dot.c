@@ -59,6 +59,7 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
     bool *mask_applied,             // if true, mask was applied
     bool *done_in_place,            // if true, C_in was computed in-place
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -166,7 +167,7 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
         // matrix
         bool Cp_is_32, Cj_is_32, Ci_is_32 ;
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-            GxB_AUTO_SPARSITY, 1, A->vdim, B->vdim, Werk) ;
+            GxB_AUTO_SPARSITY, 1, A->vdim, B->vdim, C_pji_controls) ;
 
         GBURBLE ("(empty dot) ") ;
         if (C_in != NULL) return (GrB_SUCCESS) ;
@@ -216,7 +217,7 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
         { 
             // use the CPU
             info = (GB_AxB_dot3 (C, C_iso, cscalar, M, Mask_struct, A, B,
-                semiring, flipxy, Werk)) ;
+                semiring, flipxy, C_pji_controls, Werk)) ;
         }
         return (info) ;
     }
@@ -229,6 +230,6 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
     (*mask_applied) = (M != NULL) ; // mask applied if present
     (*done_in_place) = false ;      // TODO: allow dot2 to work in-place
     return (GB_AxB_dot2 (C, C_iso, cscalar, M, Mask_comp, Mask_struct,
-        false, A, B, semiring, flipxy, Werk)) ;
+        false, A, B, semiring, flipxy, C_pji_controls, Werk)) ;
 }
 

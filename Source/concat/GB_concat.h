@@ -62,6 +62,7 @@ GrB_Info GB_concat_hyper            // concatenate into a hypersparse matrix
     const uint64_t n,
     const int64_t *restrict Tile_rows,  // size m+1
     const int64_t *restrict Tile_cols,  // size n+1
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -76,6 +77,7 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
     const uint64_t n,
     const int64_t *restrict Tile_rows,  // size m+1
     const int64_t *restrict Tile_cols,  // size n+1
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

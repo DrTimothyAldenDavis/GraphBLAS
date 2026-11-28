@@ -73,6 +73,7 @@ GrB_Info GB_masker          // R = masker (C, M, Z)
     const bool Mask_struct, // if true, use the only structure of M
     const GrB_Matrix C,     // input C matrix
     const GrB_Matrix Z,     // input Z matrix
+    const int R_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -150,7 +151,7 @@ GrB_Info GB_masker          // R = masker (C, M, Z)
         // input/output to phase0:
         &R_sparsity,
         // original input:
-        M, C, Z, data_arena, Werk)) ;
+        M, C, Z, data_arena, R_pji_controls, Werk)) ;
 
     GBURBLE ("masker:(%s:%s%s%s%s%s=%s) ",
         GB_sparsity_char (R_sparsity),

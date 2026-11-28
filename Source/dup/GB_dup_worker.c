@@ -46,6 +46,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     const bool Cp_is_32,    // type of C->p
     const bool Cj_is_32,    // type of C->h and C->Y
     const bool Ci_is_32,    // type of C->i
+    const bool copy_controls,   // if true, copy the controls from A to C
     const int header_arena,
     const int data_arena,
     GB_Werk Werk
@@ -85,11 +86,40 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     int64_t anvec = A->nvec ;
     int64_t anvals = A->nvals ;
     int64_t anvec_nonempty = GB_nvec_nonempty_update (A) ;
-    int64_t A_nzombies = A->nzombies ;
-    bool A_jumbled = A->jumbled ;
-    int sparsity_control = A->sparsity_control ;
     GrB_Type atype = A->type ;
     GB_Pending A_Pending = A->Pending ;
+    int64_t vlen = A->vlen ;
+    int64_t vdim = A->vdim ;
+
+    // default controls for the output matrix C
+    int Cp_control = 0 ;
+    int Cj_control = 0 ;
+    int Ci_control = 0 ;
+    int C_sparsity_control = GxB_AUTO_SPARSITY ;
+    bool C_no_hyper_hash = false ;
+    float C_bitmap_switch = GB_Global_bitmap_switch_matrix_get (vlen, vdim) ;
+    float C_hyper_switch = GB_Global_hyper_switch_get ( ) ;
+
+    if (copy_controls)
+    { 
+        // copy the controls from A to C
+        Cp_control = A->p_control ;
+        Cj_control = A->j_control ;
+        Ci_control = A->i_control ;
+        C_sparsity_control = A->sparsity_control ;
+        C_no_hyper_hash = A->no_hyper_hash ;
+        C_bitmap_switch = A->bitmap_switch ;
+    }
+    else if (C != NULL)
+    { 
+        // save the C control settings, and restore them below 
+        Cp_control = C->p_control ;
+        Cj_control = C->j_control ;
+        Ci_control = C->i_control ;
+        C_sparsity_control = C->sparsity_control ;
+        C_no_hyper_hash = C->no_hyper_hash ;
+        C_bitmap_switch = C->bitmap_switch ;
+    }
 
     //--------------------------------------------------------------------------
     // copy the user_name of A, if present
@@ -111,7 +141,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     // NULL on input, or the existing header is used if (*Chandle) is not NULL
     // on input.
     GB_OK (GB_new_bix (Chandle, // can be new or existing header
-        numeric ? atype : ctype, A->vlen, A->vdim, GB_ph_malloc, A->is_csc,
+        numeric ? atype : ctype, vlen, vdim, GB_ph_malloc, A->is_csc,
         GB_sparsity (A), false, A->hyper_switch, A->plen, anz, true, C_iso,
         Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena)) ;
     C = (*Chandle) ;
@@ -146,7 +176,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         // create C->Y but just allocate C->Y->x
         GB_OK (GB_dup_worker (&(C->Y), /* Y is not iso: */ false, A->Y,
             /* numeric: */ false, cytype, C->j_is_32, C->j_is_32, C->j_is_32,
-            data_arena, data_arena, Werk)) ;
+            /* copy_controls: */ false, data_arena, data_arena, Werk)) ;
         // typecast A->Y->x into C->Y->x
         GB_OK (GB_cast_matrix (C->Y, A->Y)) ;
     }
@@ -158,9 +188,8 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     C->nvec = anvec ;
     GB_nvec_nonempty_set (C, anvec_nonempty) ;
     C->nvals = anvals ;
-    C->jumbled = A_jumbled ;        // C is jumbled if A is jumbled
-    C->nzombies = A_nzombies ;      // zombies can be duplicated
-    C->sparsity_control = sparsity_control ;
+    C->jumbled = A->jumbled ;       // C is jumbled if A is jumbled
+    C->nzombies = A->nzombies ;     // zombies can be duplicated
 
     size_t psize = A->p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
     size_t jsize = A->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
@@ -212,7 +241,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     { 
         GB_Pending C_Pending = C->Pending ;
         int64_t n = A_Pending->n ;
-        bool is_matrix = (A->vdim > 1) ;
+        bool is_matrix = (vdim > 1) ;
         size_t jsize = (A->j_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;
         size_t isize = (A->i_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;
         size_t xsize = A_Pending->size ;
@@ -248,6 +277,18 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     C->user_name = C_user_name ;
     C->user_name_mem = C_user_name_mem ;
     C_user_name = NULL ; C_user_name_mem = 0 ;
+
+    //--------------------------------------------------------------------------
+    // copy the controls
+    //--------------------------------------------------------------------------
+
+    C->p_control = Cp_control ;
+    C->j_control = Cj_control ;
+    C->i_control = Ci_control ;
+    C->sparsity_control = C_sparsity_control ;
+    C->no_hyper_hash = C_no_hyper_hash ;
+    C->bitmap_switch = C_bitmap_switch ;
+    C->hyper_switch = C_hyper_switch ;
 
     //--------------------------------------------------------------------------
     // return the result

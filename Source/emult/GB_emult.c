@@ -64,6 +64,7 @@ GrB_Info GB_emult           // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
     const GrB_Matrix B,     // input B matrix
     const GrB_BinaryOp op,  // op to perform C = op (A,B)
     const bool flipij,      // if true, i,j must be flipped
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -127,7 +128,7 @@ GrB_Info GB_emult           // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
         // Note: using GB_cuda_add_branch, for CUDA eWiseMult;
         // rename it GB_cuda_ewise_branch.
         info = GB_cuda_emult (C, ctype, C_is_csc, M, Mask_struct, Mask_comp,
-            A, B, op, flipij, Werk) ;
+            A, B, op, flipij, C_pji_controls) ;
         if (info == GrB_SUCCESS)
         {
             // CUDA handled the emult
@@ -211,7 +212,8 @@ GrB_Info GB_emult           // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
 
             return (GB_add (C, ctype, C_is_csc, M, Mask_struct,
                 Mask_comp, mask_applied, A, B, false, NULL, NULL,
-                op, flipij, /* A_and_B_are_disjoint: */ false, Werk)) ;
+                op, flipij, /* A_and_B_are_disjoint: */ false,
+                C_pji_controls, Werk)) ;
 
         case GB_EMULT_METHOD2 :  // A sparse/hyper, B bitmap/full
 
@@ -451,7 +453,8 @@ GrB_Info GB_emult           // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
         // input/output to phase0:
         &C_sparsity,
         // original input:
-        (apply_mask) ? M : NULL, Mask_comp, A, B, data_arena, Werk)) ;
+        (apply_mask) ? M : NULL, Mask_comp, A, B, data_arena,
+        C_pji_controls, Werk)) ;
 
     // C is still sparse or hypersparse, not bitmap or full
     ASSERT (C_sparsity == GxB_SPARSE || C_sparsity == GxB_HYPERSPARSE) ;

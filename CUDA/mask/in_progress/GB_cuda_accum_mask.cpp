@@ -33,7 +33,7 @@ static GrB_Info GB_cuda_R_mask_M  // S=R-M or S=R∩M where M is a mask matrix
     const bool Mask_struct,
     const int device,
     cudaStream_t stream,
-    GB_Werk Werk
+    const int C_pji_controls [3]
 )
 {
 
@@ -72,7 +72,7 @@ static GrB_Info GB_cuda_R_mask_M  // S=R-M or S=R∩M where M is a mask matrix
 
     bool Sp_is_32, Sj_is_32, Si_is_32 ;
     GB_determine_pji_is_32 (&Sp_is_32, &Sj_is_32, &Si_is_32,
-        GxB_HYPERSPARSE, rnz, R->vlen, R->vdim, Werk) ;
+        GxB_HYPERSPARSE, rnz, R->vlen, R->vdim, C_pji_controls) ;
 
     // initialize the header of S, with no phybix content,
     // and initialize the type and dimension of S.
@@ -174,7 +174,7 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
     const bool C_replace,       // if true, clear C first
     const bool Mask_comp,       // if true, complement the mask
     const bool Mask_struct,     // if true, use the only structure of M
-    GB_Werk Werk
+    const int C_pji_controls [3]
 )
 {
 
@@ -198,7 +198,7 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
 
     if (C_in_ignore)
     {
-        GB_OK (GB_clear (C, Werk)) ;
+        GB_OK (GB_clear (C, NULL)) ;
     }
     else
     {
@@ -250,7 +250,7 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
             // FIXME: need typecasting for C_out = T-M case below; others
             // must create S2 as T->type
             GB_OK (GB_cuda_R_mask_M (&S2, T, M, Mask_comp, Mask_struct,
-                device, stream, Werk)) ;
+                device, stream, C_pji_controls)) ;
         }
 
         if (C_replace)
@@ -265,10 +265,10 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
 
                 // S1 = (C - M) or (C ∩ M)
                 GB_OK (GB_cuda_R_mask_M (&S1, C, M, Mask_comp, Mask_struct,
-                    device, stream, Werk)) ;
+                    device, stream, C_pji_controls)) ;
                 // C_out = (ctype) (S1 + S2)
                 GB_OK (GB_cuda_A_plus_B (&C_out, C->type, S1, S2, accum,
-                    device, stream, Werk)) ;
+                    device, stream, C_pji_controls)) ;
 
             }
             else
@@ -300,7 +300,7 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
 
                 // C_out = (ctype) (C + S2)
                 GB_OK (GB_cuda_A_plus_B (&C_out, C->type, C, S2, accum,
-                    device, stream, Werk)) ;
+                    device, stream, C_pji_controls)) ;
 
             }
             else
@@ -314,12 +314,12 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
 
                 // S1 = (C ∩ M) or (C - M)
                 GB_OK (GB_cuda_R_mask_M (&S1, C, M, !Mask_comp, Mask_struct,
-                    device, stream, Werk)) ;
+                    device, stream, C_pji_controls)) ;
                 // C_out = (ctype) (S1 + S2), no operator; if op is NULL,
                 // the method should create the FIRST_ctype operator as a
                 // placeholder, which isn't actually used.
                 GB_OK (GB_cuda_A_plus_B (&C_out, C->type, S1, S2, NULL,
-                    device, stream, Werk)) ;
+                    device, stream, C_pji_controls)) ;
             }
         }
 
@@ -342,7 +342,7 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
 
             // C_out = (ctype) (C + T)
             GB_OK (GB_cuda_A_plus_B (&C_out, C->type, C, T, accum,
-                device, stream, Werk)) ;
+                device, stream, C_pji_controls)) ;
 
         }
         else

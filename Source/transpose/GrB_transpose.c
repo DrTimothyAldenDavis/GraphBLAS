@@ -36,6 +36,10 @@ GrB_Info GrB_transpose              // C<M> = accum(C,A') or accum(C,A)
     GB_RETURN_IF_FAULTY_OR_POSITIONAL (accum) ;
     GB_BURBLE_START ("GrB_transpose") ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int header_arena = GB_arena (C->header_mem) ;
     int data_arena = C->data_arena ;
 
@@ -98,7 +102,7 @@ GrB_Info GrB_transpose              // C<M> = accum(C,A') or accum(C,A)
             // If there is no accum operator, T is transplanted into Z and
             // typecasted into the C->type during the transpose.
             GB_OK (GB_transpose_cast (T, C->type, C_is_csc, A, false,
-                Werk)) ;
+                C_pji_controls, Werk)) ;
         }
         else
         { 
@@ -108,7 +112,7 @@ GrB_Info GrB_transpose              // C<M> = accum(C,A') or accum(C,A)
             // typecast of T (if any) must wait, and be done in call to GB_add
             // in GB_accum_mask.
             GB_OK (GB_transpose_cast (T, A->type, C_is_csc, A, false,
-                Werk)) ;
+                C_pji_controls, Werk)) ;
         }
 
         // no operator; typecasting done if accum is NULL
@@ -137,7 +141,7 @@ GrB_Info GrB_transpose              // C<M> = accum(C,A') or accum(C,A)
     //--------------------------------------------------------------------------
 
     info = GB_accum_mask (C, M, NULL, accum, &T, C_replace, Mask_comp, 
-        Mask_struct, Werk) ;
+        Mask_struct, C_pji_controls, Werk) ;
     if (info == GrB_SUCCESS)
     {
         ASSERT_MATRIX_OK (C, "final C for GrB_transpose", GB0) ;

@@ -39,6 +39,7 @@ GrB_Info GB_kroner                  // C = kron (A,B)
     bool A_is_pattern,              // true if values of A are not used
     const GrB_Matrix B_in,          // input matrix
     bool B_is_pattern,              // true if values of B are not used
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -165,7 +166,7 @@ GrB_Info GB_kroner                  // C = kron (A,B)
 
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        C_sparsity, cnzmax, (int64_t) cvlen, (int64_t) cvdim, Werk) ;
+        C_sparsity, cnzmax, (int64_t) cvlen, (int64_t) cvdim, C_pji_controls) ;
 
     GB_OK (GB_new_bix (&C, // full, sparse, or hyper; existing header
         ctype, (int64_t) cvlen, (int64_t) cvdim, GB_ph_malloc, C_is_csc,

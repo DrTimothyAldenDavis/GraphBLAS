@@ -2152,7 +2152,7 @@ void mexFunction
     OK (GB_matrix_header_new (&HugeMat, GB_ARENA_TEST, GB_ARENA_TEST)) ;
 
     OK (GB_AxB_dot2 (HugeMat, false, NULL, NULL, false, false,
-        false, HugeRow, HugeRow, GxB_PLUS_TIMES_FP64, false, Werk)) ;
+        false, HugeRow, HugeRow, GxB_PLUS_TIMES_FP64, false, NULL, Werk)) ;
 
     GxB_Matrix_fprint (HugeMat, "HugeMat", G3, ff) ;
     GrB_Matrix_free_(&HugeMat) ;

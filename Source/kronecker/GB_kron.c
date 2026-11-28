@@ -65,6 +65,10 @@ GrB_Info GB_kron                    // C<M> = accum (C, kron(A,B))
     ASSERT_MATRIX_OK (A, "A for GB_kron", GB0) ;
     ASSERT_MATRIX_OK (B, "B for GB_kron", GB0) ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     ASSERT (C != NULL) ;
     int data_arena = C->data_arena ;
 
@@ -134,7 +138,7 @@ GrB_Info GB_kron                    // C<M> = accum (C, kron(A,B))
         GBURBLE ("(A transpose) ") ;
         GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (AT, op->xtype, T_is_csc, A, A_is_pattern,
-            Werk)) ;
+            NULL, Werk)) ;
         ASSERT_MATRIX_OK (AT, "AT kron", GB0) ;
     }
 
@@ -144,7 +148,7 @@ GrB_Info GB_kron                    // C<M> = accum (C, kron(A,B))
         GBURBLE ("(B transpose) ") ;
         GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (BT, op->ytype, T_is_csc, B, B_is_pattern,
-            Werk)) ;
+            NULL, Werk)) ;
         ASSERT_MATRIX_OK (BT, "BT kron", GB0) ;
     }
 
@@ -155,7 +159,7 @@ GrB_Info GB_kron                    // C<M> = accum (C, kron(A,B))
     GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
     GB_OK (GB_kroner (T, T_is_csc, op, flipij,
         A_transpose ? AT : A, A_is_pattern,
-        B_transpose ? BT : B, B_is_pattern, Werk)) ;
+        B_transpose ? BT : B, B_is_pattern, C_pji_controls, Werk)) ;
 
     GB_FREE_WORKSPACE ;
     ASSERT_MATRIX_OK (T, "T = kron(A,B)", GB0) ;
@@ -165,6 +169,6 @@ GrB_Info GB_kron                    // C<M> = accum (C, kron(A,B))
     //--------------------------------------------------------------------------
 
     return (GB_accum_mask (C, M, NULL, accum, &T, C_replace, Mask_comp,
-        Mask_struct, Werk)) ;
+        Mask_struct, C_pji_controls, Werk)) ;
 }
 

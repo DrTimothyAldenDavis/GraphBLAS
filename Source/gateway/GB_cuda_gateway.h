@@ -197,7 +197,7 @@ GrB_Info GB_cuda_select_sparse
     const GrB_Matrix A,
     const GB_void *athunk,
     const GB_void *ythunk,
-    GB_Werk Werk
+    const int C_pji_controls [3]
 ) ;
 
 //------------------------------------------------------------------------------
@@ -360,7 +360,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         const GrB_Scalar scalar,    // scalar to bind to binary operator
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
-    GB_Werk Werk
+    const int C_pji_controls [3]
 ) ;
 
 //------------------------------------------------------------------------------
@@ -398,7 +398,7 @@ GrB_Info GB_cuda_add
     const bool flipij,          // true if i and j are reversed in the op
     const bool A_and_B_are_disjoint,    // true if A and B are known to be
                                         // disjoint (for GrB_wait only)
-    GB_Werk Werk
+    const int C_pji_controls [3]
 ) ;
 
 //------------------------------------------------------------------------------
@@ -419,7 +419,7 @@ GrB_Info GB_cuda_emult
     const GrB_Matrix B,
     const GrB_BinaryOp op,      // operator that defines C=A+B
     const bool flipij,          // true if i and j are reversed in the op
-    GB_Werk Werk
+    const int C_pji_controls [3]
 ) ;
 
 //------------------------------------------------------------------------------
@@ -445,7 +445,7 @@ GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
     const bool C_replace,       // if true, clear C first
     const bool Mask_comp,       // if true, complement the mask
     const bool Mask_struct,     // if true, use the only structure of M
-    GB_Werk Werk
+    const int C_pji_controls [3]
 ) ;
 
 #endif

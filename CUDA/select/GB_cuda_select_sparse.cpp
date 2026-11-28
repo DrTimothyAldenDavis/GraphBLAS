@@ -25,7 +25,7 @@ GrB_Info GB_cuda_select_sparse
     const GrB_Matrix A,         // A can be jumbled, in all cases
     const GB_void *athunk,
     const GB_void *ythunk,
-    GB_Werk Werk
+    const int C_pji_controls [3]
 )
 {
 
@@ -70,7 +70,7 @@ GrB_Info GB_cuda_select_sparse
     int csparsity = GxB_HYPERSPARSE ;
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        csparsity, anz, A->vlen, A->vdim, Werk) ;
+        csparsity, anz, A->vlen, A->vdim, C_pji_controls) ;
 
     // Initialize C to be a user-returnable hypersparse empty matrix.
     // If needed, we handle the hyper->sparse conversion below.
