@@ -202,6 +202,20 @@ GrB_Info GxB_Context_set_VOID
     size_t size
 )
 { 
+
+    //--------------------------------------------------------------------------
+    // check inputs
+    //--------------------------------------------------------------------------
+
+    GB_CHECK_INIT ;
+    GB_RETURN_IF_NULL_OR_FAULTY (Context) ;
+    GB_RETURN_IF_NULL (value) ;
+    ASSERT_CONTEXT_OK (Context, "context for set", GB0) ;
+
+    //--------------------------------------------------------------------------
+    // set the list of GPUs
+    //--------------------------------------------------------------------------
+
     if (field == GxB_CONTEXT_GPU_IDS)
     {
         int32_t ngpus = GB_Context_gpu_ids_get (Context, NULL) ;

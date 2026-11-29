@@ -15,7 +15,8 @@ bool GB_mx_xsame32  // true if arrays X and Y are the same (ignoring zombies)
     float *Y,   bool Y_iso,
     int8_t *Xb,     // bitmap of X and Y (NULL if no bitmap)
     int64_t len,    // length of X and Y
-    int64_t *I,     // row indices (for zombies), same length as X and Y
+    void *I,        // row indices (for zombies), same length as X and Y
+    bool I_is_32,   // true if I is 32-bit, false if 64-bit
     float eps       // error tolerance allowed (eps > 0)
 )
 {
@@ -23,6 +24,8 @@ bool GB_mx_xsame32  // true if arrays X and Y are the same (ignoring zombies)
     if (X == Y) return (true) ;
     if (X == NULL) return (false) ;
     if (Y == NULL) return (false) ;
+    int32_t *I32 = (int32_t *) ((I_is_32) ? I : NULL) ;
+    int64_t *I64 = (int64_t *) ((I_is_32) ? NULL : I) ;
     for (int64_t i = 0 ; i < len ; i++)
     {
         if (Xb != NULL && Xb [i] == 0)
@@ -31,7 +34,7 @@ bool GB_mx_xsame32  // true if arrays X and Y are the same (ignoring zombies)
             continue ;
         }
         // check X [i] and Y [i], but ignore zombies
-        if (I == NULL || I [i] >= 0)
+        if (I == NULL || ((I_is_32) ? I32 [i] : I64 [i]) >= 0)
         {
             float xi = X [X_iso ? 0 : i] ;
             float yi = Y [Y_iso ? 0 : i] ;

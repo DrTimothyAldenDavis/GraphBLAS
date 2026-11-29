@@ -3644,6 +3644,7 @@
 #define GxB_ISNE_UINT64 GxM_ISNE_UINT64
 #define GxB_ISNE_UINT8 GxM_ISNE_UINT8
 #define GxB_Iterator_free GxM_Iterator_free
+#define GxB_Iterator_new_arena GxM_Iterator_new_arena
 #define GxB_Iterator_new GxM_Iterator_new
 #define GxB_kron GxM_kron
 #define GxB_LAND_BOOL GxM_LAND_BOOL

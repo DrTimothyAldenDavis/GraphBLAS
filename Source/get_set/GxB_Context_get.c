@@ -251,9 +251,24 @@ GrB_Info GxB_Context_get_VOID
     int field
 )
 { 
+
+    //--------------------------------------------------------------------------
+    // check inputs
+    //--------------------------------------------------------------------------
+
+    GB_CHECK_INIT ;
+    GB_RETURN_IF_NULL_OR_FAULTY (Context) ;
+    GB_RETURN_IF_NULL (value) ;
+    ASSERT_CONTEXT_OK (Context, "context for get", GB0) ;
+
+    //--------------------------------------------------------------------------
+    // get the list of GPUs
+    //--------------------------------------------------------------------------
+
     if (field == GxB_CONTEXT_GPU_IDS)
-    {
-        return (GB_Context_gpu_ids_get (Context, (int32_t *) value)) ;
+    { 
+        GB_Context_gpu_ids_get (Context, (int32_t *) value) ;
+        return (GrB_SUCCESS) ;
     }
     else
     { 

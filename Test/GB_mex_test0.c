@@ -4842,21 +4842,23 @@ void mexFunction
     // malloc wrappers
     //--------------------------------------------------------------------------
 
-    size_t nbytes ;
+    uint64_t mem = 99 ;
     pp = (GB_void *) &x ;
-    pp = GB_malloc_memory (UINT64_MAX, 1, &nbytes) ;
+    pp = GB_malloc_memory (UINT64_MAX, 1, &mem) ;
     CHECK (pp == NULL) ;
-    CHECK (nbytes == 0) ;
+    CHECK (mem == 0) ;
 
+    mem = 98 ;
     pp = (GB_void *) &x ;
-    pp = GB_calloc_memory (UINT64_MAX, 1, &nbytes) ;
+    pp = GB_calloc_memory (UINT64_MAX, 1, &mem) ;
     CHECK (pp == NULL) ;
-    CHECK (nbytes == 0) ;
+    CHECK (mem == 0) ;
 
+    mem = 97 ;
     ok = true ;
-    pp = GB_realloc_memory (UINT64_MAX, 1, NULL, &nbytes, &ok) ;
+    pp = GB_realloc_memory (UINT64_MAX, 1, NULL, &mem, &ok) ;
     CHECK (!ok) ;
-    CHECK (nbytes == 0) ;
+    CHECK (mem == 0) ;
 
     s = 1 ;
     ok = GB_Size_t_multiply (&s, UINT64_MAX, 0) ;

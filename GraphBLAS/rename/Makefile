@@ -29,6 +29,7 @@ go:
 	echo "#define GB_complex GM_complex" >> temp2.h
 	echo "#define GB_complexf GM_complexf" >> temp2.h
 	echo "#define GxB_Iterator_new GxM_Iterator_new" >> temp2.h
+	echo "#define GxB_Iterator_new_arena GxM_Iterator_new_arena" >> temp2.h
 	echo "#define GxB_Iterator_free GxM_Iterator_free" >> temp2.h
 	sort temp2.h > GB_rename.h
 	rm temp.h temp2.h lib.txt
@@ -43,6 +44,7 @@ mac:
 	grep " _GB_"  lib.txt | grep -v Iterator >> temp.h
 	awk -f rename.awk < temp.h > temp2.h
 	echo "#define GxB_Iterator_new GxM_Iterator_new" >> temp2.h
+	echo "#define GxB_Iterator_new_arena GxM_Iterator_new_arena" >> temp2.h
 	echo "#define GxB_Iterator_free GxM_Iterator_free" >> temp2.h
 	sort temp2.h > GB_rename.h
 	rm temp.h lib.txt

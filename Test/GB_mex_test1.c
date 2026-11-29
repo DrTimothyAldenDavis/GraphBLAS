@@ -665,19 +665,21 @@ void mexFunction
     // tests with memory tracking off
     //--------------------------------------------------------------------------
 
-    size_t nbytes ;
+    uint64_t mem = 0 ;
     GB_Global_malloc_tracking_set (false) ;
-    GB_void *p = GB_malloc_memory (4, sizeof (int64_t), &nbytes) ;
+    GB_void *p = GB_malloc_memory (4, sizeof (int64_t), &mem) ;
     CHECK (p != NULL) ;
-    GB_free_memory ((void **) &p, nbytes) ;
+    GB_free_memory ((void **) &p, mem) ;
     CHECK (p == NULL) ;
-    p = GB_calloc_memory (4, sizeof (int64_t), &nbytes) ;
+    mem = 0 ;
+    p = GB_calloc_memory (4, sizeof (int64_t), &mem) ;
     CHECK (p != NULL) ;
     bool ok = true ;
-    p = GB_realloc_memory (6, sizeof (int64_t), p, &nbytes, &ok) ;
+    mem = 0 ;
+    p = GB_realloc_memory (6, sizeof (int64_t), p, &mem, &ok) ;
     CHECK (p != NULL) ;
     CHECK (ok) ;
-    GB_free_memory ((void **) &p, nbytes) ;
+    GB_free_memory ((void **) &p, mem) ;
     CHECK (p == NULL) ;
 
     GB_Global_malloc_tracking_set (true) ;

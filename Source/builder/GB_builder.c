@@ -557,8 +557,9 @@ GrB_Info GB_builder                 // build a matrix from tuples
             {
                 kbad [tid] = -1 ;
                 int64_t kstart = tstart_slice [tid] ;
-                int64_t kend  = tstart_slice [tid+1] ;
-                int64_t ilast = GB_I_WORK (kstart - 1) ;
+                int64_t kend   = tstart_slice [tid+1] ;
+                int64_t ilast  = (kstart == 0) ? (-1) :
+                                 GB_IGET (I_input, kstart-1) ;
 
                 for (int64_t k = kstart ; k < kend ; k++)
                 {

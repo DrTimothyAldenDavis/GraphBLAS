@@ -78,7 +78,7 @@ void mexFunction
     chunk = 0 ;
     OK (GxB_Context_get_FP64 (Context, GxB_CHUNK, &chunk)) ;
     CHECK (chunk == 4096) ;
-    OK (GxB_Context_set (Context, GxB_CHUNK, -1)) ;
+    OK (GxB_Context_set (Context, GxB_CHUNK, (double) -1)) ;
     OK (GxB_Context_get (Context, GxB_CHUNK, &chunk)) ;
     OK (chunk == GB_CHUNK_DEFAULT) ;
     OK (GxB_Context_engage (GxB_CONTEXT_WORLD)) ;
