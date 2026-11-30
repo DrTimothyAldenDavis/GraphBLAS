@@ -109,6 +109,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         C_sparsity_control = A->sparsity_control ;
         C_no_hyper_hash = A->no_hyper_hash ;
         C_bitmap_switch = A->bitmap_switch ;
+        C_hyper_switch = A->hyper_switch ;
         // copy the name from A
         if (A->user_name != NULL)
         {
@@ -126,6 +127,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         C_sparsity_control = C->sparsity_control ;
         C_no_hyper_hash = C->no_hyper_hash ;
         C_bitmap_switch = C->bitmap_switch ;
+        C_hyper_switch = C->hyper_switch ;
         // save the existing name of C
         C_user_name = C->user_name ;
         C_user_name_mem = C->user_name_mem ;
@@ -143,7 +145,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     // on input.
     GB_OK (GB_new_bix (Chandle, // can be new or existing header
         numeric ? atype : ctype, vlen, vdim, GB_ph_malloc, A->is_csc,
-        GB_sparsity (A), false, A->hyper_switch, A->plen, anz, true, C_iso,
+        GB_sparsity (A), false, C_hyper_switch, A->plen, anz, true, C_iso,
         Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena)) ;
     C = (*Chandle) ;
 
