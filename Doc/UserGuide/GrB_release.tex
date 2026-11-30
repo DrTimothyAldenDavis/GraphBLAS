@@ -8,7 +8,9 @@
 \item Dec FIXME, 2026, version 10.6.0
 
     \begin{itemize}
-    \tem (94) performance fix: use dot method for \verb'C<M>=A*B' or
+    \item (95) performance fix: incorrect estimates for work needed for dot2
+        method; affected parallelism employed.  Caught by Erik Welch.
+    \item (94) performance fix: use dot method for \verb'C<M>=A*B' or
         \verb'C<M>+=A*B' when M is sparse/hypersparse, and both A and B are
         bitmap/full.  Caught by Erik Welch.
     \item (93) bug fix: calloc/malloc/realloc could fail on 32-bit platforms.

@@ -210,13 +210,13 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     double work ;
     if (A_bitmap_or_full && !B_bitmap_or_full)
     { 
-        // A is bitmap/full, B is sparse/hyper; only B is scanned
-        work = bnz ;
+        // A is bitmap/full, B is sparse/hyper.
+        work = bnz * ((double) cvlen) ;
     }
     else if (!A_bitmap_or_full && B_bitmap_or_full)
     {
-        // A is sparse/hyper, B is bitmap/full; only A is scanned
-        work = anz ;
+        // A is sparse/hyper, B is bitmap/full.
+        work = anz * ((double) cvdim) ;
     }
     else if (A_bitmap_or_full && B_bitmap_or_full)
     { 
