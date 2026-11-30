@@ -38,6 +38,12 @@ GrB_Info GxB_BinaryOp_new_IndexOp_arena
         return (GrB_DOMAIN_MISMATCH) ;
     }
 
+    if (GB_nnz ((GrB_Matrix) theta) != 1)
+    { 
+        // the scalar theta must have an entry present
+        return (GrB_EMPTY_OBJECT) ;
+    }
+
     //--------------------------------------------------------------------------
     // allocate the binary op
     //--------------------------------------------------------------------------
