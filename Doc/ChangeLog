@@ -1,5 +1,7 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * (89) bug fix: setting the name of a built-in positional index unary op
+        resulted in a segfault.  Caught and fixed by Erik Welch.
     * (88) bug fix: constructing a new binary op from an index binary op
         now requires a theta scalar with an entry.  Caught by Erik Welch.
     * (87) bug fix: GrB_mxm with a zero inner dimension could fail.
