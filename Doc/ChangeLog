@@ -1,5 +1,7 @@
 Dec 2, 2026, version 10.6.0
 
+    * (83) bug fix: assign of C<M>+=A and a full mask could segfault if M is
+        full.  Caught and fixed by Erik Welch.
     * (82) bug fix: GxB*pack* and GxB*import* with secure enabled would freed
         its input arrays and GxB*pack* would also free the user's input matrix,
         leaving a dangling handle).  Caught by Erik Welch.
