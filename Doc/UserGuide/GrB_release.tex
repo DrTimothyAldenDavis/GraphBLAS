@@ -5,9 +5,17 @@
 
 \begin{itemize}
 
-\item Dec 2, 2026, version 10.6.0
+\item Dec FIXME, 2026, version 10.6.0
 
     \begin{itemize}
+    \item (84) bug fix: a mangled blob could cause a segfault in
+        \verb'GxB_deserialize' and \verb'GxB_Serialized_get'.
+        Caught and fixed by Erik Welch.
+    \item (83) bug fix: assign of \verb'C<M>+=A' and could segfault if M is
+        full.  Caught and fixed by Erik Welch.
+    \item (82) bug fix: GxB*pack* and GxB*import* with secure enabled would
+        freed its input arrays and GxB*pack* would also free the user's input
+        matrix, leaving a dangling handle).  Caught by Erik Welch.
     \item (81) bug fix: handle double quotes in \verb'GB_C_LINK_FLAGS' in JIT
         configuration.  Caught and fixed by Elvis Dukaj.
     \item (80) bug fix: preserve integer hints in apply, assign, and other
