@@ -32,22 +32,27 @@ void     GB_Context_chunk_set (GxB_Context Context, double chunk) ;
 int32_t GB_Context_gpu_ids_get          // return # of GPUs to use
 (
     GxB_Context Context,
-    int32_t gpu_ids [GxB_NARENAS_GPU]      // list of GPU ids to use
+    int32_t gpu_ids [GxB_NARENAS_GPU]   // list of GPU ids to use
 ) ;
 
 int32_t GB_Context_gpu_ids              // return # of GPUs to use
 (
-    int32_t gpu_ids [GxB_NARENAS_GPU]      // list of GPU ids to use
+    int32_t gpu_ids [GxB_NARENAS_GPU]   // list of GPU ids to use
 ) ;
 
 GrB_Info GB_Context_gpu_ids_set
 (
     GxB_Context Context,
-    int32_t gpu_ids [GxB_NARENAS_GPU],     // list of GPU ids to use
+    int32_t gpu_ids [GxB_NARENAS_GPU],  // list of GPU ids to use
     int32_t ngpus                       // # of GPUs to use
 ) ;
 
 void GB_Context_disable (void) ;        // disable all Context methods
+
+GrB_Info GB_Context_engaged
+(
+    GxB_Context *Context_handle         // returns currently engaged Context
+) ;
 
 #endif
 

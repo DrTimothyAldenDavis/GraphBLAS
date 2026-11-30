@@ -4535,6 +4535,11 @@ GrB_Info GxB_Context_disengage      // disengage a Context
 (
     GxB_Context Context             // Context to disengage
 ) ;
+
+GrB_Info GxB_Context_engaged        // return engaged Context
+(
+    GxB_Context *Context_handle     // current Context of calling thread
+) ;
 #endif
 
 //==============================================================================

@@ -1,5 +1,7 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * GxB_Context_engaged: new method added to return the currently
+        engaged Context of the calling user thread.
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.

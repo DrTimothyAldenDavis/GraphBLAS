@@ -250,6 +250,7 @@
 #define GB_Context_disabled GM_Context_disabled
 #define GB_Context_disable GM_Context_disable
 #define GB_Context_disengage GM_Context_disengage
+#define GB_Context_engaged GM_Context_engaged
 #define GB_Context_engage GM_Context_engage
 #define GB_Context_gpu_ids_get GM_Context_gpu_ids_get
 #define GB_Context_gpu_ids GM_Context_gpu_ids
@@ -459,6 +460,8 @@
 #define GB_Global_mode_set GM_Global_mode_set
 #define GB_Global_nmalloc_clear GM_Global_nmalloc_clear
 #define GB_Global_nmalloc_get GM_Global_nmalloc_get
+#define GB_Global_nthreads_default_get GM_Global_nthreads_default_get
+#define GB_Global_nthreads_default_set GM_Global_nthreads_default_set
 #define GB_Global_p_control_get GM_Global_p_control_get
 #define GB_Global_p_control_set GM_Global_p_control_set
 #define GB_Global_printf_get GM_Global_printf_get
@@ -3349,6 +3352,7 @@
 #define GxB_Container_new_arena GxM_Container_new_arena
 #define GxB_Container_new GxM_Container_new
 #define GxB_Context_disengage GxM_Context_disengage
+#define GxB_Context_engaged GxM_Context_engaged
 #define GxB_Context_engage GxM_Context_engage
 #define GxB_Context_error GxM_Context_error
 #define GxB_Context_fprint GxM_Context_fprint

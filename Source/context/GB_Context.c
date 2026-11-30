@@ -266,7 +266,7 @@ void GB_Context_chunk_set
 int32_t GB_Context_gpu_ids_get          // return # of GPUs to use
 (
     GxB_Context Context,
-    int32_t gpu_ids [GxB_NARENAS_GPU]      // list of GPU ids to use
+    int32_t gpu_ids [GxB_NARENAS_GPU]   // list of GPU ids to use
 )
 {
     if (GB_Context_disabled)
@@ -305,7 +305,7 @@ int32_t GB_Context_gpu_ids_get          // return # of GPUs to use
 // GB_Context_gpu_ids: get list of GPUs from the current Context
 int32_t GB_Context_gpu_ids              // return # of GPUs to use
 (
-    int32_t gpu_ids [GxB_NARENAS_GPU]      // list of GPU ids to use
+    int32_t gpu_ids [GxB_NARENAS_GPU]   // list of GPU ids to use
 )
 {
     // FUTURE: use this in all CUDA kernels
@@ -324,7 +324,7 @@ int32_t GB_Context_gpu_ids              // return # of GPUs to use
 GrB_Info GB_Context_gpu_ids_set
 (
     GxB_Context Context,
-    int32_t gpu_ids [GxB_NARENAS_GPU],     // list of GPU ids to use
+    int32_t gpu_ids [GxB_NARENAS_GPU],  // list of GPU ids to use
     int32_t ngpus                       // # of GPUs to use (if <0 use all)
 )
 {
@@ -531,6 +531,45 @@ GrB_Info GB_Context_header_arena_set
     else
     { 
         Context->header_arena = header_arena ;
+    }
+    return (GrB_SUCCESS) ;
+}
+
+//------------------------------------------------------------------------------
+// get the current Context of a thread
+//------------------------------------------------------------------------------
+
+GrB_Info GB_Context_engaged
+(
+    GxB_Context *Context_handle     // returns currently engaged Context
+)
+{
+
+    //--------------------------------------------------------------------------
+    // check inputs
+    //--------------------------------------------------------------------------
+
+    GB_RETURN_IF_NULL (Context_handle) ;
+
+    //--------------------------------------------------------------------------
+    // get the currently engaged Context
+    //--------------------------------------------------------------------------
+
+    if (GB_Context_disabled)
+    {
+        // no thread-local-storage can be used; use global context
+        (*Context_handle) = GxB_CONTEXT_WORLD ;
+    }
+    else if (GB_CONTEXT_THREAD == NULL ||
+             GB_CONTEXT_THREAD == GxB_CONTEXT_WORLD)
+    { 
+        // this thread is relying on the global context
+        (*Context_handle) = GxB_CONTEXT_WORLD ;
+    }
+    else
+    { 
+        // this thread has its own context engaged
+        (*Context_handle) = GB_CONTEXT_THREAD ;
     }
     return (GrB_SUCCESS) ;
 }
