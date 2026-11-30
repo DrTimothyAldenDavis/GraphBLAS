@@ -8,6 +8,8 @@
 \item Dec FIXME, 2026, version 10.6.0
 
     \begin{itemize}
+    \item (93) bug fix: calloc/malloc/realloc could fail on 32-bit platforms.
+        Caught by Erik Welch.
     \item (92) bug fix: \verb'GxB_Vector_load' fail on integer overflow.
         Caught and fixed by Erik Welch.
     \item (91) bug fix: setting number of threads to 0 (or negative) did not

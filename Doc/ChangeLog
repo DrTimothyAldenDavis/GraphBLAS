@@ -1,5 +1,7 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * (93) bug fix: calloc/malloc/realloc could fail on 32-bit platforms.
+        Caught by Erik Welch.
     * (92) bug fix: GxB_Vector_load could fail on integer overflow.
         Caught and fixed by Erik Welch.
     * (91) bug fix: setting number of threads to 0 (or negative) did not

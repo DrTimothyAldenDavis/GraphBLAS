@@ -85,7 +85,7 @@ void *GB_realloc_memory     // pointer to reallocated block of memory, or
          && GB_uint64_multiply (&oldsize, nitems_old, size_of_item) ;
 
     if (!(*ok) || (((uint64_t) nitems_new) > GB_NMAX)
-               || (((uint64_t) size_of_item) > GB_NMAX))
+               || (((uint64_t) size_of_item) > GB_NMAX) || newsize > SIZE_MAX)
     { 
         // overflow
         (*ok) = false ;

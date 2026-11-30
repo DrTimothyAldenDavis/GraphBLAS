@@ -101,7 +101,7 @@ GB_CALLBACK_CALLOC_MEMORY_PROTO (GB_calloc_memory)
     size_of_item = GB_IMAX (1, size_of_item) ;
 
     bool ok = GB_uint64_multiply (&memsize, nitems, size_of_item) ;
-    if (!ok || nitems > GB_NMAX || size_of_item > GB_NMAX)
+    if (!ok || nitems > GB_NMAX || size_of_item > GB_NMAX || memsize > SIZE_MAX)
     { 
         // overflow
         (*mem) = GB_mem (arena, 0) ;
