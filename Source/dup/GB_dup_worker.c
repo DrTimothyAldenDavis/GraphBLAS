@@ -109,6 +109,13 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         C_sparsity_control = A->sparsity_control ;
         C_no_hyper_hash = A->no_hyper_hash ;
         C_bitmap_switch = A->bitmap_switch ;
+        // copy the name from A
+        if (A->user_name != NULL)
+        {
+            C_user_name_mem = mem ;
+            GB_OK (GB_user_name_set (&C_user_name, &C_user_name_mem,
+                A->user_name, false, header_arena)) ;
+        }
     }
     else if (C != NULL)
     { 
@@ -119,17 +126,11 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         C_sparsity_control = C->sparsity_control ;
         C_no_hyper_hash = C->no_hyper_hash ;
         C_bitmap_switch = C->bitmap_switch ;
-    }
-
-    //--------------------------------------------------------------------------
-    // copy the user_name of A, if present
-    //--------------------------------------------------------------------------
-
-    C_user_name_mem = mem ;
-    if (A->user_name != NULL)
-    { 
-        GB_OK (GB_user_name_set (&C_user_name, &C_user_name_mem,
-            A->user_name, false, header_arena)) ;
+        // save the existing name of C
+        C_user_name = C->user_name ;
+        C_user_name_mem = C->user_name_mem ;
+        C->user_name = NULL ;
+        C->user_name_mem = 0 ;
     }
 
     //--------------------------------------------------------------------------
@@ -271,7 +272,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     C->magic = GB_MAGIC ;
 
     //--------------------------------------------------------------------------
-    // copy the user_name of A into C, if present
+    // set the user_name of C
     //--------------------------------------------------------------------------
 
     C->user_name = C_user_name ;

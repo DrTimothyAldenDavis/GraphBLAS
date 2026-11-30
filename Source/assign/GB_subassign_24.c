@@ -20,9 +20,13 @@
 // A can be jumbled, in which case C is also jumbled.
 // A can have any sparsity structure (sparse, hyper, bitmap, or full).
 
+#define GB_FREE_ALL                                     \
+{                                                       \
+    GB_phybix_free (C) ;                                \
+}
+
 #include "pending/GB_Pending.h"
 #include "assign/GB_subassign_dense.h"
-#define GB_FREE_ALL ;
 
 GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
 (
@@ -68,18 +72,6 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
     const bool C_iso = A->iso ; // C is iso if A is iso
 
     //--------------------------------------------------------------------------
-    // save the controls of C
-    //--------------------------------------------------------------------------
-
-    int C_sparsity_control = C->sparsity_control ;
-    float C_hyper_switch = C->hyper_switch ;
-    float C_bitmap_switch = C->bitmap_switch ;
-    int p_control = C->p_control ;
-    int j_control = C->j_control ;
-    int i_control = C->i_control ;
-    bool no_hyper_hash = C->no_hyper_hash ;
-
-    //--------------------------------------------------------------------------
     // C = A
     //--------------------------------------------------------------------------
 
@@ -119,7 +111,9 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
         // copy the pattern from A to C
         //----------------------------------------------------------------------
 
-        // clear prior content of C, but keep the CSR/CSC format and its type.
+        // clear prior content of C, but keep the CSR/CSC format and its type,
+        // and all its controls including its name.
+
         // C is allocated with its desired pji integers; can differ from A.
 
         bool C_is_csc = C->is_csc ;
@@ -146,18 +140,6 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
     }
 
     GB_OK (GB_cast_matrix (C, A)) ;
-
-    //--------------------------------------------------------------------------
-    // restore the controls of C
-    //--------------------------------------------------------------------------
-
-    C->sparsity_control = C_sparsity_control ;
-    C->hyper_switch = C_hyper_switch ;
-    C->bitmap_switch = C_bitmap_switch ;
-    C->p_control = p_control ;
-    C->j_control = j_control ;
-    C->i_control = i_control ;
-    C->no_hyper_hash = no_hyper_hash ;
 
     //--------------------------------------------------------------------------
     // return the result
