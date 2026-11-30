@@ -1582,9 +1582,8 @@ GrB_Info GB_builder                 // build a matrix from tuples
 
                     #include "builder/template/GB_bld_template.c"
                 }
+                info = GrB_SUCCESS ;
             }
-
-            info = GrB_SUCCESS ;
         }
     }
 
