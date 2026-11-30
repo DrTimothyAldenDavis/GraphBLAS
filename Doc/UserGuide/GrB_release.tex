@@ -8,6 +8,9 @@
 \item Dec FIXME, 2026, version 10.6.0
 
     \begin{itemize}
+    \item (91) bug fix: setting number of threads to 0 (or negative) did not
+        restore original default number of threads, as was documented.
+        Caught and fixed by Erik Welch.
     \item (90) bug fix: handling of \verb'C<M>+=A*B' in \verb'GrB_mxm'
         when A and B have an inner dimension of zero returned the wrong result.
         Caught and fixed by Erik Welch.

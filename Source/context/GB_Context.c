@@ -175,7 +175,12 @@ void GB_Context_nthreads_max_set
         // no thread-local-storage can be used; use a single thread
         return ;
     }
-    nthreads_max = GB_IMAX (1, nthreads_max) ;
+    if (nthreads_max < 1)
+    { 
+        // zero (GrB_DEFAULT) or negative: use the default set by GrB_init,
+        // as GB_Context_chunk_set does for chunk
+        nthreads_max = GB_Global_nthreads_default_get ( ) ;
+    }
     if (Context == NULL || Context == GxB_CONTEXT_WORLD)
     { 
         GB_ATOMIC_WRITE

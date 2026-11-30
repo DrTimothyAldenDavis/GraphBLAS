@@ -1,5 +1,8 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * (91) bug fix: setting number of threads to 0 (or negative) did not
+        restore original default number of threads, as was documented.
+        Caught and fixed by Erik Welch.
     * (90) bug fix: handling of C<M>+=A*B in GrB_mxm when A and B have an
         inner dimension of zero returned the wrong result.
         Caught and fixed by Erik Welch.

@@ -27,6 +27,9 @@ bool     GB_Global_cpu_features_rvv_1_0 (void) ;
 void     GB_Global_mode_set (int mode) ;
 int      GB_Global_mode_get (void) ;
 
+void     GB_Global_nthreads_default_set (int nthreads_default) ;
+int      GB_Global_nthreads_default_get (void) ;
+
 void     GB_Global_sort_set (int sort) ;
 int      GB_Global_sort_get (void) ;
 
