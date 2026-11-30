@@ -195,23 +195,23 @@ GrB_Info GB_import      // import/pack a matrix in any format
         default: ;
     }
 
-    // check the size of Ax
+    // check the size of Ax.  Ax and (*Ax) are non-NULL if Ax_memsize > 0
+    // (checked above), and are ignored if Ax_memsize is zero.
     if (iso)
     {
-        // A is iso: Ax must be non-NULL and large enough to hold a single entry
+        // A is iso: Ax must be large enough to hold a single entry
         GBURBLE ("(iso import) ") ;
-        if (*Ax == NULL || Ax_memsize < type->size)
+        if (Ax_memsize < type->size)
         { 
             return (GrB_INVALID_VALUE) ;
         }
     }
     else
     {
-        // A is non-iso: Ax_memsize must be zero (and Ax must then be NULL),
-        // or Ax must be large enough to hold Ax_nvals_for_non_iso entries.
-        // Ax_memsize is in bytes, so compare the # of entries it can hold.
-        if (!((Ax_memsize == 0 && *Ax == NULL) ||
-              (Ax_memsize / type->size >= Ax_nvals_for_non_iso && *Ax != NULL)))
+        // A is non-iso: Ax must be large enough to hold Ax_nvals_for_non_iso
+        // entries.  Ax_memsize is in bytes, so compare the # of entries it can
+        // hold.  Ax_memsize can be zero only if A has no entries.
+        if (Ax_memsize / type->size < Ax_nvals_for_non_iso)
         { 
             return (GrB_INVALID_VALUE) ;
         }
