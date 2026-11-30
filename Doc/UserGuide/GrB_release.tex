@@ -8,6 +8,8 @@
 \item Dec FIXME, 2026, version 10.6.0
 
     \begin{itemize}
+    \item (87) bug fix: \verb'GrB_mxm' with a zero inner dimension could fail.
+        Caught and fixed by Erik Welch.
     \item (86) bug fix: \verb'GrB_build' with a typecast can silently fail if
         JIT'd.  Caught and fixed by Erik Welch.
     \item (85) bug fix: GxB import/pack could segfault if Ax is NULL on input.

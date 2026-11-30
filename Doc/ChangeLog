@@ -1,5 +1,7 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * (87) bug fix: GrB_mxm with a zero inner dimension could fail.
+        Caught and fixed by Erik Welch.
     * (86) bug fix: GrB_build with a typecast can silently fail if JIT'd.
         Caught and fixed by Erik Welch.
     * (85) bug fix: GxB import/pack could segfault if Ax is NULL on input.

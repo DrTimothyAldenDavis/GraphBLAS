@@ -105,8 +105,11 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
 
     if (C_iso)
     {
-        // revise the method if A and B are both iso and full
-        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B))
+        // revise the method if A and B are both iso and full.  If the inner
+        // dimension is zero, C has no entries (see the empty case below), and
+        // A and B are as-if-full only because they have no positions.
+        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B)
+            && A->vlen > 0)
         {
 
             //------------------------------------------------------------------

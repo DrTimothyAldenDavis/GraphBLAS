@@ -83,8 +83,11 @@ GrB_Info GB_AxB_saxpy               // C = A*B using Gustavson/Hash/Bitmap
     bool C_iso = GB_AxB_iso (cscalar, A, B, A->vdim, semiring, flipxy, false) ;
     if (C_iso)
     {
-        // revise the method if A and B are both iso and as-if-full
-        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B))
+        // revise the method if A and B are both iso and as-if-full.  If the
+        // inner dimension is zero, C has no entries, and A and B are
+        // as-if-full only because they have no positions.
+        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B)
+            && A->vdim > 0)
         { 
             saxpy_method = GB_SAXPY_METHOD_ISO_FULL ;
             C_sparsity = GxB_FULL ;
