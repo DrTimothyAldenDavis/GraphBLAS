@@ -1,9 +1,12 @@
 Dec 2, 2026, version 10.6.0
 
+    * (82) bug fix: GxB*pack* and GxB*import* with secure enabled would freed
+        its input arrays and GxB*pack* would also free the user's input matrix,
+        leaving a dangling handle).  Caught by Erik Welch.
     * (81) bug fix: handle double quotes in GB_C_LINK_FLAGS in JIT
         configuration.  Caught and fixed by Elvis Dukaj.
-    * (80) bug fix: preserve integer hints in apply, assign, and other methods.
-        Caught by Gabe Gomez, FalkorDB.
+    * (80) bug fix: preserve integer hints and user names in apply, assign,
+        and other methods.  Caught by Gabe Gomez, FalkorDB, and Erik Welch.
     * (79) bug fix: JIT'ing the CPU kernel for GrB_select did not check
         if the matrix type can be JIT'd.
         See issue #480.  Caught and fixed by Mikhail Svirukov.

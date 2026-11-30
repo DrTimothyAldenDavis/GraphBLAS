@@ -21,8 +21,6 @@
 
 #include "import_export/GB_export.h"
 
-#define GB_FREE_ALL GB_Matrix_free (A) ;
-
 GrB_Info GB_import      // import/pack a matrix in any format
 (
     bool packing,       // pack if true, create and import false
@@ -230,6 +228,8 @@ GrB_Info GB_import      // import/pack a matrix in any format
     int sparsity_control, p_control, j_control, i_control ;
     float hyper_switch, bitmap_switch ;
     bool no_hyper_hash ;
+    char *user_name = NULL ;
+    uint64_t user_name_mem = 0 ;
 
     if (packing)
     { 
@@ -241,7 +241,8 @@ GrB_Info GB_import      // import/pack a matrix in any format
         j_control = (*A)->j_control ;
         i_control = (*A)->i_control ;
         no_hyper_hash = (*A)->no_hyper_hash ;
-
+        user_name = (*A)->user_name ;
+        user_name_mem = (*A)->user_name_mem ;
         // clear the content and reuse the header
         GB_phybix_free (*A) ;
     }
@@ -255,6 +256,7 @@ GrB_Info GB_import      // import/pack a matrix in any format
     if (info != GrB_SUCCESS)
     { 
         // out of memory
+        GB_FREE_MEMORY (&user_name, user_name_mem) ;
         return (info) ;
     }
 
@@ -268,6 +270,8 @@ GrB_Info GB_import      // import/pack a matrix in any format
         (*A)->j_control = j_control ;
         (*A)->i_control = i_control ;
         (*A)->no_hyper_hash = no_hyper_hash ;
+        (*A)->user_name = user_name ;
+        (*A)->user_name_mem = user_name_mem ;
     }
 
     //--------------------------------------------------------------------------
@@ -405,7 +409,31 @@ GrB_Info GB_import      // import/pack a matrix in any format
         // arrays, far higher than the O(1) time for the fast import.  However,
         // this check is essential if the input data is not trusted.
         GBURBLE ("(secure import) ") ;
-        GB_OK (GB_matvec_check (*A, "secure import", GxB_SILENT, NULL, "")) ;
+        info = GB_matvec_check (*A, "secure import", GxB_SILENT, NULL, "") ;
+        if (info != GrB_SUCCESS)
+        {
+            // secure import/pack failed: restore the user's arrays
+            if (Ap != NULL) { (*Ap) = (*A)->p ; (*A)->p = NULL ; }
+            if (Ah != NULL) { (*Ah) = (*A)->h ; (*A)->h = NULL ; }
+            if (Ai != NULL) { (*Ai) = (*A)->i ; (*A)->i = NULL ; }
+            if (Ab != NULL) { (*Ab) = (*A)->b ; (*A)->b = NULL ; }
+            if (Ax != NULL) { (*Ax) = (*A)->x ; (*A)->x = NULL ; }
+            if (!packing)
+            {
+                // for import methods: free the matrix handle as well
+                GB_Matrix_free (A) ;
+            }
+            if (add_to_memtable)
+            {
+                // remove the user arrays from the debug memtable
+                if (Ap != NULL) GB_Global_memtable_remove (*Ap) ;
+                if (Ah != NULL) GB_Global_memtable_remove (*Ah) ;
+                if (Ai != NULL) GB_Global_memtable_remove (*Ai) ;
+                if (Ab != NULL) GB_Global_memtable_remove (*Ab) ;
+                if (Ax != NULL) GB_Global_memtable_remove (*Ax) ;
+            }
+            return (info) ;
+        }
     }
 
     //--------------------------------------------------------------------------
