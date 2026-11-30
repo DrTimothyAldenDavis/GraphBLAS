@@ -1,5 +1,8 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
+        for bool, fp32, fp64, int32, uint32, uint32, and uint64,
+        and LOR_FIRST and LOR_SECOND for bool.
     * (95) performance fix: incorrect estimates for work needed for dot2
         method; affected parallelism employed.  Caught by Erik Welch.
     * (94) performance fix: use dot method for C<M>=A*B or C<M>+=A*B when

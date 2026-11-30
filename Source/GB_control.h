@@ -875,8 +875,8 @@
 // #define GxB_NO_LOR_LAND_BOOL         1
    #define GxB_NO_LOR_LOR_BOOL          1
    #define GxB_NO_LOR_LXOR_BOOL         1
-   #define GxB_NO_LOR_FIRST_BOOL        1
-   #define GxB_NO_LOR_SECOND_BOOL       1
+// #define GxB_NO_LOR_FIRST_BOOL        1
+// #define GxB_NO_LOR_SECOND_BOOL       1
 
    #define GxB_NO_LOR_EQ_FP32           1
    #define GxB_NO_LOR_EQ_FP64           1
@@ -1828,31 +1828,31 @@
 //      ANY:   FIRST, SECOND, PAIR (with bool, 10 real types)
 
 // used in GrB_reduce to vector
-   #define GxB_NO_ANY_FIRST_BOOL        1
-   #define GxB_NO_ANY_FIRST_FP32        1
-   #define GxB_NO_ANY_FIRST_FP64        1
+// #define GxB_NO_ANY_FIRST_BOOL        1
+// #define GxB_NO_ANY_FIRST_FP32        1
+// #define GxB_NO_ANY_FIRST_FP64        1
    #define GxB_NO_ANY_FIRST_INT16       1
-   #define GxB_NO_ANY_FIRST_INT32       1
-   #define GxB_NO_ANY_FIRST_INT64       1
+// #define GxB_NO_ANY_FIRST_INT32       1
+// #define GxB_NO_ANY_FIRST_INT64       1
    #define GxB_NO_ANY_FIRST_INT8        1
    #define GxB_NO_ANY_FIRST_UINT16      1
-   #define GxB_NO_ANY_FIRST_UINT32      1
-   #define GxB_NO_ANY_FIRST_UINT64      1
+// #define GxB_NO_ANY_FIRST_UINT32      1
+// #define GxB_NO_ANY_FIRST_UINT64      1
    #define GxB_NO_ANY_FIRST_UINT8       1
    #define GxB_NO_ANY_FIRST_FC32        1
    #define GxB_NO_ANY_FIRST_FC64        1
 
 // used in GrB_reduce to vector
-   #define GxB_NO_ANY_SECOND_BOOL       1
-   #define GxB_NO_ANY_SECOND_FP32       1
-   #define GxB_NO_ANY_SECOND_FP64       1
+// #define GxB_NO_ANY_SECOND_BOOL       1
+// #define GxB_NO_ANY_SECOND_FP32       1
+// #define GxB_NO_ANY_SECOND_FP64       1
    #define GxB_NO_ANY_SECOND_INT16      1
-   #define GxB_NO_ANY_SECOND_INT32      1
-   #define GxB_NO_ANY_SECOND_INT64      1
+// #define GxB_NO_ANY_SECOND_INT32      1
+// #define GxB_NO_ANY_SECOND_INT64      1
    #define GxB_NO_ANY_SECOND_INT8       1
    #define GxB_NO_ANY_SECOND_UINT16     1
-   #define GxB_NO_ANY_SECOND_UINT32     1
-   #define GxB_NO_ANY_SECOND_UINT64     1
+// #define GxB_NO_ANY_SECOND_UINT32     1
+// #define GxB_NO_ANY_SECOND_UINT64     1
    #define GxB_NO_ANY_SECOND_UINT8      1
    #define GxB_NO_ANY_SECOND_FC32       1
    #define GxB_NO_ANY_SECOND_FC64       1
