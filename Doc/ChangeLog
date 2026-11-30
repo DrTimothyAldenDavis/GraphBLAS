@@ -1,5 +1,8 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * (90) bug fix: handling of C<M>+=A*B in GrB_mxm when A and B have an
+        inner dimension of zero returned the wrong result.
+        Caught and fixed by Erik Welch.
     * (89) bug fix: setting the name of a built-in positional index unary op
         resulted in a segfault.  Caught and fixed by Erik Welch.
     * (88) bug fix: constructing a new binary op from an index binary op

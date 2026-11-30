@@ -173,7 +173,13 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
             GxB_AUTO_SPARSITY, 1, A->vdim, B->vdim, C_pji_controls) ;
 
         GBURBLE ("(empty dot) ") ;
-        if (C_in != NULL) return (GrB_SUCCESS) ;
+        if (C_in != NULL)
+        { 
+            // C_in += A'*B, or C_in<M> += A'*B with C_replace false: A'*B
+            // has no entries, so C_in is already the result, in place.
+            (*done_in_place) = true ;
+            return (GrB_SUCCESS) ;
+        }
         return (GB_new (&C, // auto sparsity, existing header
             ztype, A->vdim, B->vdim, GB_ph_calloc, true, GxB_AUTO_SPARSITY,
             GB_Global_hyper_switch_get ( ), 1, Cp_is_32, Cj_is_32, Ci_is_32,
