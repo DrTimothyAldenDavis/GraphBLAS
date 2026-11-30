@@ -801,6 +801,15 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                     axb_method = GB_USE_DOT ;
                 }
             }
+            else if (M != NULL && !Mask_comp
+                && (GB_IS_SPARSE (M) || GB_IS_HYPERSPARSE (M))
+                && (GB_IS_BITMAP (A) || GB_IS_FULL (A))
+                && (GB_IS_BITMAP (B) || GB_IS_FULL (B)))
+            { 
+                // use GB_AxB_dot for C<M>=A*B when M is sparse/hypersparse
+                // and not complemented, and A and B are bitmap/full.
+                axb_method = GB_USE_DOT ;
+            }
             else
             { 
                 // otherwise, always use GB_AxB_saxpy

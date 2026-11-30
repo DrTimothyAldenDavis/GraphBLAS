@@ -1,5 +1,8 @@
 Dec FIXME, 2026, version 10.6.0
 
+    * (94) performance fix: use dot method for C<M>=A*B or C<M>+=A*B when
+        M is sparse/hypersparse, and both A and B are bitmap/full.
+        Caught by Erik Welch.
     * (93) bug fix: calloc/malloc/realloc could fail on 32-bit platforms.
         Caught by Erik Welch.
     * (92) bug fix: GxB_Vector_load could fail on integer overflow.
