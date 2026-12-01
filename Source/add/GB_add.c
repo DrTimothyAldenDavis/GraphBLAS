@@ -137,11 +137,13 @@ GrB_Info GB_add             // C=A+B, C<M>=A+B, or C<!M>=A+B
     //--------------------------------------------------------------------------
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (GB_cuda_add_branch (C, ctype, M, Mask_struct, Mask_comp, A, B, op))
+    int device ;
+    if (GB_cuda_add_branch (&device, C, ctype, M, Mask_struct, Mask_comp,
+        A, B, op))
     {
         info = GB_cuda_add (C, ctype, C_is_csc, M, Mask_struct, Mask_comp,
             A, B, is_eWiseUnion, alpha, beta, op, flipij,
-            A_and_B_are_disjoint, C_pji_controls) ;
+            A_and_B_are_disjoint, C_pji_controls, device) ;
         if (info == GrB_SUCCESS)
         {
             // CUDA handled the add

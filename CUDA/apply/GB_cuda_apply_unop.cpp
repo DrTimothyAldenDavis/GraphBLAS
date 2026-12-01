@@ -30,21 +30,22 @@ GrB_Info GB_cuda_apply_unop
     const GB_Operator op,
     const bool flipij,
     const GrB_Matrix A,
-    const GB_void *ythunk
+    const GB_void *ythunk,
+    const int device
 )
 {
 
     GrB_Info info ;
     GB_void *ythunk_cuda = nullptr ;
-    int device = Cx_arena - GxB_NARENAS ;
     uint64_t ythunk_cuda_mem = GB_mem (Cx_arena, 0) ;
     cudaStream_t stream = nullptr ;
 
-    GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
-    GB_OK (GB_wait_arenas (A)) ;
-
     GrB_Index anz = GB_nnz_held (A) ;
     if (anz == 0) return (GrB_SUCCESS) ;
+
+    CUDA_OK (cudaSetDevice (device)) ;
+    GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
+    GB_OK (GB_wait_arenas (A)) ;
 
     // fixme: make this a CUDA helper function
     if (ythunk != NULL && op != NULL && op->ytype != NULL)
@@ -75,6 +76,6 @@ GrB_Info GB_cuda_apply_unop
 
     GB_FREE_WORKSPACE ;
     GB_OK (GB_cuda_stream_pool_release (&stream)) ;
-    return GrB_SUCCESS ;
+    return (GrB_SUCCESS) ;
 }
 

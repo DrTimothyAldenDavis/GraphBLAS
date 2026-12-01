@@ -216,9 +216,10 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
         info = GrB_NO_VALUE ;
 
         #if defined ( GRAPHBLAS_HAS_CUDA )
-        if (GB_cuda_mxm_branch (C, NULL, D, B, semiring))
+        int device ;
+        if (GB_cuda_mxm_branch (&device, C, NULL, D, B, semiring))
         {
-            info = GB_cuda_rowscale (C, D, B, semiring, flipxy) ;
+            info = GB_cuda_rowscale (C, D, B, semiring, flipxy, device) ;
         }
         #endif
 

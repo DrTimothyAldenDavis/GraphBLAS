@@ -226,9 +226,10 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
         info = GrB_NO_VALUE ;
 
         #if defined ( GRAPHBLAS_HAS_CUDA )
-        if (GB_cuda_mxm_branch (C, NULL, A, D, semiring))
+        int device ;
+        if (GB_cuda_mxm_branch (&device, C, NULL, A, D, semiring))
         {
-            info = GB_cuda_colscale (C, A, D, semiring, flipxy) ;
+            info = GB_cuda_colscale (C, A, D, semiring, flipxy, device) ;
             if (info == GrB_SUCCESS)
             {
                 // CUDA succeeded

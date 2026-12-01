@@ -214,11 +214,12 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
 
         info = GrB_NO_VALUE ;
         #if defined ( GRAPHBLAS_HAS_CUDA )
+        int device = -1 ;
         if (!C_iso &&   // fixme for CUDA, remove and create C iso on output
-            (A->vlen > 0) && GB_cuda_mxm_branch (C, M, A, B, semiring))
+            (A->vlen > 0) && GB_cuda_mxm_branch (&device, C, M, A, B, semiring))
         {
             info = (GB_cuda_AxB_dot3 (C, M, Mask_struct, A, B, semiring,
-                flipxy)) ;
+                flipxy, device)) ;
         }
         #endif
 

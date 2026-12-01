@@ -13,12 +13,15 @@
 
 bool GB_cuda_reduce_to_scalar_branch    // return true to use the GPU
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Monoid monoid,        // monoid to do the reduction
     const GrB_Matrix A              // input matrix
 )
 {
-//  printf ("HACK: turn off cuda reduce\n") ; return (false) ;
 
+    (*device) = -1 ;
     if (GB_ngpus_to_use (1) == 0) return (false) ;
 
     int data_arena = A->data_arena ;
@@ -36,6 +39,7 @@ bool GB_cuda_reduce_to_scalar_branch    // return true to use the GPU
         && GB_cuda_type_branch (monoid->op->ztype)
         && GB_shallow_arenas_ok (A) ;       // shallow data on same GPU
 
+    (*device) = use_cuda ? dev : -1 ;
     return (use_cuda) ;
 }
 

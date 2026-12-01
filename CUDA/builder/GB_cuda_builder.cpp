@@ -126,7 +126,8 @@ GrB_Info GB_cuda_builder            // build a matrix from tuples
     bool Tj_is_32,      // true if T->h is built as 32 bit, false if 64
     bool Ti_is_32,      // true if T->i is built as 32 bit, false if 64
     bool known_no_duplicates,   // true if tuples known to have no duplicates
-    bool known_sorted           // true if tuples known to be sorted on input
+    bool known_sorted,          // true if tuples known to be sorted on input
+    const int device            // device to use
 )
 {
 
@@ -141,8 +142,6 @@ GrB_Info GB_cuda_builder            // build a matrix from tuples
     ASSERT (X != NULL) ;
     ASSERT (ttype != NULL) ;
     ASSERT (xtype != NULL) ;
-
-    int device = data_arena - GxB_NARENAS ;
 
     //--------------------------------------------------------------------------
     // construct the SECOND operator if dup is NULL
@@ -162,6 +161,7 @@ GrB_Info GB_cuda_builder            // build a matrix from tuples
     // get CUDA stream and geometry
     //--------------------------------------------------------------------------
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
 
     // determine the geometry of the CUDA kernel launches

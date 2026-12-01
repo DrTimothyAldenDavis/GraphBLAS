@@ -47,7 +47,8 @@ GrB_Info GB_cuda_add
     const bool flipij,          // true if i and j are reversed in the op
     const bool A_and_B_are_disjoint,    // true if A and B are known to be
                                         // disjoint (for GrB_wait only)
-    const int C_pji_controls [3]
+    const int C_pji_controls [3],
+    const int device            // device to use
 )
 {
 
@@ -63,13 +64,13 @@ GrB_Info GB_cuda_add
     GrB_Matrix A2 = NULL, B2 = NULL ;
 
     int data_arena = C->data_arena ;
-    int device = data_arena - GxB_NARENAS ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
     GB_void *alpha_scalar = NULL ; uint64_t alpha_scalar_mem = mem ;
     GB_void *beta_scalar  = NULL ; uint64_t beta_scalar_mem  = mem ;
     void *theta           = NULL ; uint64_t theta_mem        = mem ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
     GB_OK (GB_wait_arenas (A)) ;
     GB_OK (GB_wait_arenas (B)) ;

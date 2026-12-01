@@ -201,15 +201,16 @@ GrB_Info GB_selector
     info = GrB_NO_VALUE ;
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
+    int device = -1 ;
     if ((GB_IS_SPARSE (A) || GB_IS_HYPERSPARSE (A))
-        && GB_cuda_select_branch (A, op))
+        && GB_cuda_select_branch (&device, A, op))
     {
         // It is possible for non-sparse matrices to use the sparse kernel; see
         // the use_select_bitmap test above (the DIAG operator). The CUDA
         // select_sparse kernel will not work in this case, so make this go to
         // the CPU.
         info = GB_cuda_select_sparse (C, C_iso, op, flipij, A, athunk, ythunk,
-            C_pji_controls) ;
+            C_pji_controls, device) ;
     }
     #endif
 

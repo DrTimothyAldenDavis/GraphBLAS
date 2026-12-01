@@ -62,11 +62,13 @@ GrB_Info GB_cast_array          // typecast an array
     //--------------------------------------------------------------------------
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
+    int device ;
     GrB_Type ctype = GB_code_type (ccode, A->type) ;
-    if (GB_cuda_apply_branch (Cx_arena, ctype, NULL, A))
+    if (GB_cuda_apply_branch (&device, Cx_arena, ctype, NULL, A))
     {
         GB_Operator op = GB_unop_identity (ctype, NULL) ;
-        info = GB_cuda_apply_unop (Cx, Cx_arena, ctype, op, false, A, NULL) ;
+        info = GB_cuda_apply_unop (Cx, Cx_arena, ctype, op, false, A, NULL,
+            device) ;
         if (info != GrB_NO_VALUE)
         {
             // CUDA was successful, or tried and failed

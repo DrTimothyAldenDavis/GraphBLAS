@@ -53,7 +53,8 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         const GrB_Scalar scalar,    // scalar to bind to binary operator
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
-    const int C_pji_controls [3]
+    const int C_pji_controls [3],
+    const int device            // device to use
 )
 {
 
@@ -66,8 +67,6 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
     ASSERT (Thandle != NULL) ;
     GrB_Matrix T = (*Thandle) ;     // just the header of T is given on input
     ASSERT (T != NULL) ;
-
-    int device = data_arena - GxB_NARENAS ;
 
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -93,6 +92,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
 
     size_t csize = ctype->size ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
     GB_OK (GB_wait_arenas (A)) ;
 
@@ -104,8 +104,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
     size_t key_size = 2 * ((Key_is_32) ? sizeof (uint32_t) : sizeof (uint64_t));
 
     // allocate iwork of size anz
-    Key_input = (GB_void *) GB_MALLOC_MEMORY (anz+1, key_size,
-        &Key_input_mem) ;
+    Key_input = (GB_void *) GB_MALLOC_MEMORY (anz+1, key_size, &Key_input_mem) ;
     if (Key_input == NULL)
     { 
         // out of memory
@@ -156,9 +155,9 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
 
     GB_void *X = NULL ;
 
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
     // construct Swork if necessary
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
 
     if (op != NULL && !C_iso)
     { 
@@ -203,9 +202,9 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         stype = atype ;
     }
 
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
     // build the matrix: T = (ctype) A' or op ((xtype) A')
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
 
     GB_OK (GB_cuda_builder (
         Thandle,    // create T using an existing header
@@ -228,12 +227,13 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         true,       // J_is_32: not used
         Cp_is_32, Cj_is_32, Ci_is_32, // integer sizes for T 
         true,       // tuples known to have no duplicates
-        false       // tuples are not sorted on input
+        false,      // tuples are not sorted on input
+        device      // device to use
     )) ;
 
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
     // return result
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
 
     GB_FREE_WORKSPACE ;
     ASSERT (!GB_JUMBLED (*Thandle)) ;

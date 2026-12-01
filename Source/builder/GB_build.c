@@ -278,7 +278,8 @@ GrB_Info GB_build               // build matrix
 
     info = GrB_NO_VALUE ;
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (GB_cuda_builder_branch (C, dup2, xtype, I, J, X, nvals))
+    int device ;
+    if (GB_cuda_builder_branch (&device, C, dup2, xtype, I, J, X, nvals))
     {
         // Build the matrix on the GPU.
         // TODO: should be able to construct T with C->type
@@ -304,8 +305,8 @@ GrB_Info GB_build               // build matrix
             C->is_csc ? J_is_32 : I_is_32,  // if true, J is 32-bit; else 64-bit
             Tp_is_32, Tj_is_32, Ti_is_32,   // integer sizes to create T
             false,      // tuples not known to have no duplicates priori
-            false       // tuples not known to be sorted a priori
-            ) ;
+            false,      // tuples not known to be sorted a priori
+            device) ;
         if (!(info == GrB_NO_VALUE || info == GrB_SUCCESS))
         {
             // out-of-memory, JIT error, or other error occurred

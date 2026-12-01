@@ -755,11 +755,13 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
 
         info = GrB_NO_VALUE ;
         #if defined ( GRAPHBLAS_HAS_CUDA )
-        if (GB_cuda_transpose_branch (data_arena, ctype, A, op, scalar))
+        int device ;
+        if (GB_cuda_transpose_branch (&device, data_arena, ctype, A, op,
+            scalar))
         {
             info = GB_cuda_transpose (&T, data_arena, ctype, C_is_csc, C_iso,
                 C_code_iso, A, in_place, op, scalar, binop_bind1st, flipij,
-                C_pji_controls) ;
+                C_pji_controls, device) ;
             if (!(info == GrB_NO_VALUE || info == GrB_SUCCESS))
             {
                 // out-of-memory, JIT error, or other error occurred

@@ -123,12 +123,14 @@ GrB_Info GB_emult           // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
     //--------------------------------------------------------------------------
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (GB_cuda_add_branch (C, ctype, M, Mask_struct, Mask_comp, A, B, op))
+    int device ;
+    if (GB_cuda_add_branch (&device, C, ctype, M, Mask_struct, Mask_comp,
+        A, B, op))
     {
         // Note: using GB_cuda_add_branch, for CUDA eWiseMult;
         // rename it GB_cuda_ewise_branch.
         info = GB_cuda_emult (C, ctype, C_is_csc, M, Mask_struct, Mask_comp,
-            A, B, op, flipij, C_pji_controls) ;
+            A, B, op, flipij, C_pji_controls, device) ;
         if (info == GrB_SUCCESS)
         {
             // CUDA handled the emult

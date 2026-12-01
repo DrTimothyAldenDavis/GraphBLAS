@@ -21,7 +21,8 @@ GrB_Info GB_cuda_select_bitmap
     const GrB_Matrix A,
     const bool flipij,
     const GB_void *ythunk,
-    const GrB_IndexUnaryOp op
+    const GrB_IndexUnaryOp op,
+    const int device
 )
 {
     GrB_Info info ;
@@ -30,8 +31,8 @@ GrB_Info GB_cuda_select_bitmap
     GBURBLE ("(select bitmap on cuda) ") ;
 
     int data_arena = C->data_arena ;
-    int device = data_arena - GxB_NARENAS ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
 
     GB_OK (GB_wait_arenas (C)) ;
@@ -51,5 +52,6 @@ GrB_Info GB_cuda_select_bitmap
         flipij, ythunk, op, device, stream, gridsz)) ;
 
     GB_OK (GB_cuda_stream_pool_release (&stream)) ;
-    return GrB_SUCCESS ;
+    return (GrB_SUCCESS) ;
 }
+

@@ -21,15 +21,16 @@ GrB_Info GB_cuda_colscale
     const GrB_Matrix A,
     const GrB_Matrix D,
     const GrB_Semiring semiring,
-    const bool flipxy
+    const bool flipxy,
+    const int device
 )
 {
     GrB_Info info ;
     cudaStream_t stream = nullptr ;
 
     int data_arena = C->data_arena ;
-    int device = data_arena - GxB_NARENAS ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
 
     GB_OK (GB_wait_arenas (C)) ;
@@ -49,8 +50,8 @@ GrB_Info GB_cuda_colscale
 
     GB_OK (GB_cuda_colscale_jit (C, A, D, semiring->multiply,
         flipxy, device, stream, gridsz)) ;
-    
+
     GB_OK (GB_cuda_stream_pool_release (&stream)) ;
-    return GrB_SUCCESS ; 
+    return (GrB_SUCCESS) ;
 }
 

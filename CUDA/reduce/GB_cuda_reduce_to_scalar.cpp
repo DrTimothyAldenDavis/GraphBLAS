@@ -39,7 +39,8 @@ GrB_Info GB_cuda_reduce_to_scalar
                                 // NULL if result is in s.
     // input:
     const GrB_Monoid monoid,
-    const GrB_Matrix A
+    const GrB_Matrix A,
+    const int device
 )
 {
 
@@ -51,7 +52,6 @@ GrB_Info GB_cuda_reduce_to_scalar
     cudaStream_t stream = nullptr ;
 
     int data_arena = A->data_arena ;
-    int device = data_arena - GxB_NARENAS ;
 
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -67,8 +67,8 @@ GrB_Info GB_cuda_reduce_to_scalar
     // initializations
     //--------------------------------------------------------------------------
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
-
     GB_OK (GB_wait_arenas (A)) ;
 
     //--------------------------------------------------------------------------

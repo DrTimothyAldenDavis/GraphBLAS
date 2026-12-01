@@ -11,15 +11,17 @@
 
 bool GB_cuda_apply_branch   // true if on the GPU
 (
-    // input
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const int Cx_arena,     // arena of output array Cx
     const GrB_Type ctype,   // type of output array Cx
     const GB_Operator op,
     const GrB_Matrix A
 )
 {
-//  printf ("HACK: turn off cuda apply\n") ; return (false) ;
 
+    (*device) = -1 ;
     if (GB_ngpus_to_use (1) == 0) return (false) ;
 
     int data_arena = A->data_arena ;
@@ -44,6 +46,7 @@ bool GB_cuda_apply_branch   // true if on the GPU
             && GB_cuda_type_branch (op->ztype)  ;
     }
 
+    (*device) = use_cuda ? dev : -1 ;
     return (use_cuda) ;
 }
 

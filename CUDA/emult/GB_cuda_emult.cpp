@@ -40,7 +40,8 @@ GrB_Info GB_cuda_emult
     const GrB_Matrix B,
     const GrB_BinaryOp op,      // operator that defines C=A+B
     const bool flipij,          // true if i and j are reversed in the op
-    const int C_pji_controls [3]
+    const int C_pji_controls [3],
+    const int device            // device to use
 )
 {
 
@@ -53,11 +54,11 @@ GrB_Info GB_cuda_emult
     GrB_Matrix A2 = NULL, B2 = NULL ;
 
     int data_arena = C->data_arena ;
-    int device = data_arena - GxB_NARENAS ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
     void *theta = NULL ; uint64_t theta_mem        = mem ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
     GB_OK (GB_wait_arenas (A)) ;
     GB_OK (GB_wait_arenas (B)) ;

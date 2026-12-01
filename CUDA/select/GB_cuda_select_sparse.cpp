@@ -25,7 +25,8 @@ GrB_Info GB_cuda_select_sparse
     const GrB_Matrix A,         // A can be jumbled, in all cases
     const GB_void *athunk,
     const GB_void *ythunk,
-    const int C_pji_controls [3]
+    const int C_pji_controls [3],
+    const int device
 )
 {
 
@@ -39,7 +40,6 @@ GrB_Info GB_cuda_select_sparse
     ASSERT (A != NULL) ;
 
     int data_arena = C->data_arena ;
-    int device = data_arena - GxB_NARENAS ;
 
     GBURBLE ("(select sparse on cuda) ") ;
 
@@ -47,6 +47,7 @@ GrB_Info GB_cuda_select_sparse
     // initializations
     //--------------------------------------------------------------------------
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
 
     GB_OK (GB_wait_arenas (C)) ;
@@ -115,6 +116,6 @@ GrB_Info GB_cuda_select_sparse
     //--------------------------------------------------------------------------
 
     ASSERT_MATRIX_OK (C, "C output of cuda_select_sparse", GB0) ;
-    return GrB_SUCCESS ;
+    return (GrB_SUCCESS) ;
 }
 

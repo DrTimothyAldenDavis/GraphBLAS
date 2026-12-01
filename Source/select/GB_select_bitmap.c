@@ -100,9 +100,10 @@ GrB_Info GB_select_bitmap
     info = GrB_NO_VALUE ;
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (GB_cuda_select_branch (A, op))
+    int device ;
+    if (GB_cuda_select_branch (&device, A, op))
     {
-        info = GB_cuda_select_bitmap (C, A, flipij, ythunk, op) ;
+        info = GB_cuda_select_bitmap (C, A, flipij, ythunk, op, device) ;
     }
     #endif
 

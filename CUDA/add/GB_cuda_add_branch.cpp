@@ -19,6 +19,9 @@
 
 bool GB_cuda_add_branch 
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix C,     // output matrix, empty header with just data arena
     const GrB_Type ctype,   // type of C
     const GrB_Matrix M,     // input mask matrix
@@ -30,6 +33,7 @@ bool GB_cuda_add_branch
 )
 {
 
+    (*device) = -1 ;
     if (GB_ngpus_to_use (1) == 0) return (false) ;
 
     int data_arena = C->data_arena ;
@@ -80,6 +84,7 @@ bool GB_cuda_add_branch
         && GB_shallow_arenas_ok (M) ;
     }
 
+    (*device) = use_cuda ? dev : -1 ;
     return (use_cuda) ;
 }
 
