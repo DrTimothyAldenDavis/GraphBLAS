@@ -12,7 +12,8 @@
 // CPU arena, while arenas 8 and higher denote a GPU arena.  The destination
 // arena is always a GPU (arenas 8 and higher).
 
-#include "memory/GB_cuda_memory.hpp"
+#include "GB_cuda.hpp"
+// #include "memory/GB_cuda_memory.hpp"
 
 #undef  GB_FREE_ALL
 #define GB_FREE_ALL                                         \
@@ -37,26 +38,26 @@ GrB_Info GB_cuda_memcpy
     cudaStream_t stream = nullptr ;
 
     if (n == 0) return (GrB_SUCCESS) ;
+    if (dest_device < 0) return (GrB_INVALID_VALUE) ;
 
-    if (src_device >= 0)
+//  if (src_device >= 0)
     {
 
         //----------------------------------------------------------------------
         // both src and dest are on a GPU (perhaps different ones)
         //----------------------------------------------------------------------
 
-        GBURBLE ("(cudaMemcpy: %.3f MB, dest device: %d, source device: %d) ",
-            ((double) n) / (1024*1024), dest_device, src_device) ;
+        GBURBLE ("(cudaMemcpyAsync: %.3f MB, dest device: %d, source device: "
+            "%d) ", ((double) n) / (1024*1024), dest_device, src_device) ;
 
-        // FIXME: which GPU is being used here, if more than one?
-        // answer: use the dest_device to do the work.
+        GB_OK (GB_cuda_stream_pool_acquire (dest_device, &stream)) ;
+        CUDA_OK (cudaSetDevice (dest_device)) ;
+        CUDA_OK (cudaMemcpyAsync (dest, src, n, cudaMemcpyDefault, stream)) ;
+        CUDA_OK (cudaStreamSynchronize (stream)) ;
+        GB_OK (GB_cuda_stream_pool_release (&stream)) ;
 
-        // should I use cudaMemcpyAsync, and a stream on the given device?
-        // answer: yes.
-        cudaError_t result = cudaMemcpy (dest, src, n, cudaMemcpyDefault) ;
-        info = (result == cudaSuccess) ? GrB_SUCCESS : GxB_GPU_ERROR ;
-        GB_OK (info) ;
     }
+    #if 0
     else
     {
 
@@ -79,8 +80,9 @@ GrB_Info GB_cuda_memcpy
             dest_device, stream, gridsz)) ;
         GB_OK (GB_cuda_stream_pool_release (&stream)) ;
     }
+    #endif
 
     GB_FREE_ALL ;
-    return GrB_SUCCESS ;
+    return (GrB_SUCCESS) ;
 }
 

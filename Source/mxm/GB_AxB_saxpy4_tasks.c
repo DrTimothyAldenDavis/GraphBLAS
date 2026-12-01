@@ -55,7 +55,7 @@ void GB_AxB_saxpy4_tasks
         GBURBLE ("(coarse, threads: 1) ") ;
 
     }
-    else if (nthreads <= 2 * bvdim)
+    else if (nthreads <= bvdim)
     { 
 
         //----------------------------------------------------------------------

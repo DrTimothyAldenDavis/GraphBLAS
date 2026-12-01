@@ -9,7 +9,8 @@
 
 // The destination arena is always a GPU (arenas 8 and higher).
 
-#include "memory/GB_cuda_memory.hpp"
+#include "GB_cuda.hpp"
+// #include "memory/GB_cuda_memory.hpp"
 
 #undef  GB_FREE_ALL
 #define GB_FREE_ALL                                         \
