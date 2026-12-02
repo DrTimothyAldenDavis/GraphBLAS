@@ -58,6 +58,7 @@
 #include "callback/GB_callbacks.h"
 #include "helper/GB_factory.h"
 #include "matrix/GB_matrix.h"
+#include "phybix/GB_phybix.h"
 
 #endif
 
