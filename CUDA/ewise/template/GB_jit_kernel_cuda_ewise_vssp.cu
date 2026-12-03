@@ -662,7 +662,7 @@ __global__ void GB_cuda_ewise_vssp_zphase
             }
             else
             {
-                Ci [p] = (GB_Ci_TYPE) (~iA) ;   // zombie: GB_ZOMBIE(i) = ~i
+                Ci [p] = (GB_Ci_TYPE) GB_ZOMBIE (iA) ;   // a miss -> zombie
                 my_z++ ;
             }
         }
