@@ -727,6 +727,9 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
 
     // A+B: keep the async-malloc pool resident across calls, so per-call device
     // scratch is a pool hit, not a driver cudaMalloc/cudaFree round-trip.
+    // Implication: one call's peak scratch (~6-10 bytes per entry of C, plus a
+    // few percent of |A|+|B|) then stays reserved on the device between calls,
+    // returned to the OS only by cudaMemPoolTrimTo or at process exit.
     {
         cudaMemPool_t mpool ;
         if (cudaDeviceGetDefaultMemPool (&mpool, device) == cudaSuccess)
