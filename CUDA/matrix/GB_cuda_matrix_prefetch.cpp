@@ -35,6 +35,8 @@ GrB_Info GB_cuda_matrix_prefetch
     cudaMemLocation loc ;
     if (device == cudaCpuDeviceId)
     {
+        // host destination: for a host location the id selects the NUMA node,
+        // which we do not distinguish here, so node 0 is used.
         loc.type = cudaMemLocationTypeHost ;
         loc.id   = 0 ;
     }
