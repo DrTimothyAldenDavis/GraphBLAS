@@ -18,6 +18,7 @@
 #include "context/GB_Context.h"
 #include "global/GB_Global.h"
 #include "pji_control/GB_determine_pji_is_32.h"
+#include "pji_control/GB_pji_controls.h"
 #include "print/GB_printf.h"
 #include "ok/GB_assert_library.h"
 #if defined ( GRAPHBLAS_HAS_CUDA )

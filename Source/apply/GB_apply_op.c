@@ -56,6 +56,9 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
     ASSERT (!GB_ZOMBIES (A)) ;
 
     uint64_t mem = GB_mem (Cx_arena, 0) ;
+    #if defined ( GRAPHBLAS_HAS_CUDA )
+    int device ;
+    #endif
 
     GB_WERK_DECLARE (A_ek_slicing, int64_t, mem) ;
     ASSERT (GB_IMPLIES (op != NULL, ctype == op->ztype)) ;
@@ -187,10 +190,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
         //----------------------------------------------------------------------
 
         #if defined ( GRAPHBLAS_HAS_CUDA )
-        if (GB_cuda_apply_branch (Cx_arena, ctype, op, A))
+        if (GB_cuda_apply_branch (&device, Cx_arena, ctype, op, A))
         {
             info = GB_cuda_apply_unop (Cx, Cx_arena, ctype, op, flipij, A,
-                (GB_void *) &thunk) ;
+                (GB_void *) &thunk, device) ;
         }
         #endif
 
@@ -413,10 +416,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
         //----------------------------------------------------------------------
 
         #if defined ( GRAPHBLAS_HAS_CUDA )
-        if (GB_cuda_apply_branch (Cx_arena, ctype, op, A))
+        if (GB_cuda_apply_branch (&device, Cx_arena, ctype, op, A))
         {
             info = GB_cuda_apply_unop (Cx, Cx_arena, ctype, op, flipij, A,
-                NULL) ;
+                NULL, device) ;
         }
         #endif
 
@@ -558,10 +561,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
             //------------------------------------------------------------------
 
             #if defined ( GRAPHBLAS_HAS_CUDA )
-            if (GB_cuda_apply_branch (Cx_arena, ctype, op, A))
+            if (GB_cuda_apply_branch (&device, Cx_arena, ctype, op, A))
             {
                 info = GB_cuda_apply_binop (Cx, Cx_arena, ctype,
-                    (GrB_BinaryOp) op, A, scalarx, true) ;
+                    (GrB_BinaryOp) op, A, scalarx, true, device) ;
             }
             #endif
 
@@ -624,10 +627,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
             //------------------------------------------------------------------
 
             #if defined ( GRAPHBLAS_HAS_CUDA )
-            if (GB_cuda_apply_branch (Cx_arena, ctype, op, A))
+            if (GB_cuda_apply_branch (&device, Cx_arena, ctype, op, A))
             {
                 info = GB_cuda_apply_binop (Cx, Cx_arena, ctype,
-                    (GrB_BinaryOp) op, A, scalarx, false) ;
+                    (GrB_BinaryOp) op, A, scalarx, false, device) ;
             }
             #endif
 
@@ -761,10 +764,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
         //----------------------------------------------------------------------
 
         #if defined ( GRAPHBLAS_HAS_CUDA )
-        if (GB_cuda_apply_branch (Cx_arena, ctype, op, A))
+        if (GB_cuda_apply_branch (&device, Cx_arena, ctype, op, A))
         {
             info = GB_cuda_apply_unop (Cx, Cx_arena, ctype, op, flipij, A,
-                ythunk) ;
+                ythunk, device) ;
         }
         #endif
 

@@ -72,7 +72,7 @@ void mexFunction
 
     // C = A(I,J), numeric not symbolic
     METHOD (GB_subref (C, C->iso, true, A, I, I_is_32, ni, J, J_is_32, nj,
-        false, Werk)) ;
+        false, NULL, Werk)) ;
 
     // return C
     pargout [0] = GB_mx_Matrix_to_mxArray (&C, "C subref result", false) ;

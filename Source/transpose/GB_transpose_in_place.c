@@ -48,6 +48,10 @@ GrB_Info GB_transpose_in_place  // A=A', to change A->is_csc
         A->j_control = A->i_control ;
         A->i_control = j_control ;
 
+        // get the A_pji_controls for the modified matrix A
+        int AT_pji_controls [3] ;
+        GB_pji_controls (AT_pji_controls, A) ;
+
         //----------------------------------------------------------------------
         // in-place A = A', with the new csc setting
         //----------------------------------------------------------------------
@@ -57,7 +61,7 @@ GrB_Info GB_transpose_in_place  // A=A', to change A->is_csc
             /* new requested format: */ new_csc,
             /* in-place transpose: */ A,
             /* no operator: */ NULL, NULL, false, false,
-            Werk)) ;
+            AT_pji_controls, Werk)) ;
 
         ASSERT_MATRIX_OK (A, "A with new csc format", GB0) ;
         ASSERT (A->is_csc == new_csc) ;

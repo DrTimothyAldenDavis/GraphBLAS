@@ -40,7 +40,7 @@ GrB_Info GxB_Matrix_diag_arena    // build a diagonal matrix from a vector
 
     uint64_t n = v->vlen + GB_IABS (k) ;
     GB_OK (GxB_Matrix_new_arena (C, v->type, n, n, header_arena, data_arena)) ;
-    GB_OK (GB_Matrix_diag (*C, (GrB_Matrix) v, k, Werk)) ;
+    GB_OK (GB_Matrix_diag (*C, (GrB_Matrix) v, k, NULL, Werk)) ;
 
     GB_BURBLE_END ;
     return (GrB_SUCCESS) ;

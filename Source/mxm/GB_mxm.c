@@ -51,6 +51,10 @@ GrB_Info GB_mxm                     // C<M> = A*B
 
     ASSERT (C != NULL) ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int data_arena = C->data_arena ;
 
     GrB_Matrix MT = NULL, T = NULL ;
@@ -147,14 +151,14 @@ GrB_Info GB_mxm                     // C<M> = A*B
     GB_OK (GB_AxB_meta (T, C, C_replace, C->is_csc, MT, &M_transposed, M,
         Mask_comp, Mask_struct, accum, A, B, semiring, A_transpose,
         B_transpose, flipxy, &mask_applied, &done_in_place, AxB_method,
-        do_sort, Werk)) ;
+        do_sort, C_pji_controls, Werk)) ;
 
     if (done_in_place)
     { 
         // C has been computed in-place; no more work to do
         GB_FREE_ALL ;
         GB_OK (GB_conform (C, Werk)) ;
-        ASSERT_MATRIX_OK (C, "C from GB_mxm (in-place), final", GB0) ;
+        ASSERT_MATRIX_OK (C, "C from GB_mxm in-place, final", GB0) ;
         GB_OK (GB_valid_matrix (C)) ;
         return (info) ;
     }
@@ -196,7 +200,7 @@ GrB_Info GB_mxm                     // C<M> = A*B
         }
         GB_OK (GB_transplant_conform (C, C->type, &T, Werk)) ;
         // C may be returned with zombies and jumbled, but no pending tuples
-        ASSERT_MATRIX_OK (C, "C from GB_mxm (transplanted)", GB0) ;
+        ASSERT_MATRIX_OK (C, "C from GB_mxm transplanted", GB0) ;
         ASSERT (GB_ZOMBIES_OK (C)) ;
         ASSERT (GB_JUMBLED_OK (C)) ;
         ASSERT (!GB_PENDING (C)) ;
@@ -208,13 +212,13 @@ GrB_Info GB_mxm                     // C<M> = A*B
         // C<M> = accum (C,T)
         // GB_accum_mask also conforms C to its desired hypersparsity.
         info = GB_accum_mask (C, M, (M_transposed) ? MT : NULL, accum, &T,
-            C_replace, Mask_comp, Mask_struct, Werk) ;
+            C_replace, Mask_comp, Mask_struct, C_pji_controls, Werk) ;
         GB_Matrix_free (&MT) ;
         #ifdef GB_DEBUG
         if (info == GrB_SUCCESS)
         {
             // C may be returned jumbled, with zombies and pending tuples
-            ASSERT_MATRIX_OK (C, "Final C from GB_mxm (accum_mask)", GB0) ;
+            ASSERT_MATRIX_OK (C, "Final C from GB_mxm accum_mask", GB0) ;
             ASSERT (GB_ZOMBIES_OK (C)) ;
             ASSERT (GB_JUMBLED_OK (C)) ;
             ASSERT (GB_PENDING_OK (C)) ;

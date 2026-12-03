@@ -41,7 +41,8 @@ GrB_Info GB_cuda_AxB_dot3           // C<M> = A'*B using dot product method
     const GrB_Matrix A,             // input matrix
     const GrB_Matrix B,             // input matrix
     const GrB_Semiring semiring,    // semiring that defines C=A*B
-    const bool flipxy               // if true, do z=fmult(b,a) vs fmult(a,b)
+    const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int device
 )
 {
 
@@ -82,11 +83,11 @@ GrB_Info GB_cuda_AxB_dot3           // C<M> = A'*B using dot product method
     //--------------------------------------------------------------------------
 
     int data_arena = C->data_arena ;
-    int device = data_arena - GxB_NARENAS ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
     void *theta = NULL ; uint64_t theta_mem = mem ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
 
     int number_of_sms = GB_Global_gpu_sm_get (device) ;

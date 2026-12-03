@@ -59,6 +59,7 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
     bool *mask_applied,             // if true, mask was applied
     bool *done_in_place,            // if true, C_in was computed in-place
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -104,8 +105,11 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
 
     if (C_iso)
     {
-        // revise the method if A and B are both iso and full
-        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B))
+        // revise the method if A and B are both iso and full.  If the inner
+        // dimension is zero, C has no entries (see the empty case below), and
+        // A and B are as-if-full only because they have no positions.
+        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B)
+            && A->vlen > 0)
         {
 
             //------------------------------------------------------------------
@@ -166,10 +170,16 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
         // matrix
         bool Cp_is_32, Cj_is_32, Ci_is_32 ;
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-            GxB_AUTO_SPARSITY, 1, A->vdim, B->vdim, Werk) ;
+            GxB_AUTO_SPARSITY, 1, A->vdim, B->vdim, C_pji_controls) ;
 
         GBURBLE ("(empty dot) ") ;
-        if (C_in != NULL) return (GrB_SUCCESS) ;
+        if (C_in != NULL)
+        { 
+            // C_in += A'*B, or C_in<M> += A'*B with C_replace false: A'*B
+            // has no entries, so C_in is already the result, in place.
+            (*done_in_place) = true ;
+            return (GrB_SUCCESS) ;
+        }
         return (GB_new (&C, // auto sparsity, existing header
             ztype, A->vdim, B->vdim, GB_ph_calloc, true, GxB_AUTO_SPARSITY,
             GB_Global_hyper_switch_get ( ), 1, Cp_is_32, Cj_is_32, Ci_is_32,
@@ -204,11 +214,12 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
 
         info = GrB_NO_VALUE ;
         #if defined ( GRAPHBLAS_HAS_CUDA )
+        int device = -1 ;
         if (!C_iso &&   // fixme for CUDA, remove and create C iso on output
-            (A->vlen > 0) && GB_cuda_mxm_branch (C, M, A, B, semiring))
+            (A->vlen > 0) && GB_cuda_mxm_branch (&device, C, M, A, B, semiring))
         {
             info = (GB_cuda_AxB_dot3 (C, M, Mask_struct, A, B, semiring,
-                flipxy)) ;
+                flipxy, device)) ;
         }
         #endif
 
@@ -216,7 +227,7 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
         { 
             // use the CPU
             info = (GB_AxB_dot3 (C, C_iso, cscalar, M, Mask_struct, A, B,
-                semiring, flipxy, Werk)) ;
+                semiring, flipxy, C_pji_controls, Werk)) ;
         }
         return (info) ;
     }
@@ -229,6 +240,6 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
     (*mask_applied) = (M != NULL) ; // mask applied if present
     (*done_in_place) = false ;      // TODO: allow dot2 to work in-place
     return (GB_AxB_dot2 (C, C_iso, cscalar, M, Mask_comp, Mask_struct,
-        false, A, B, semiring, flipxy, Werk)) ;
+        false, A, B, semiring, flipxy, C_pji_controls, Werk)) ;
 }
 

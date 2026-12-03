@@ -58,7 +58,7 @@ void mexFunction
     // more tests
     //==========================================================================
 
-    GxB_Context Context = NULL ;
+    GxB_Context Context = NULL, Current_Context = NULL ;
     METHOD (GxB_Context_new (&Context)) ;
     OK (GxB_Context_set (Context, GxB_NTHREADS, 5)) ;
     OK (GxB_Context_set_String (Context, "my context", GrB_NAME)) ;
@@ -67,7 +67,14 @@ void mexFunction
     OK (GxB_Context_get (GxB_CONTEXT_WORLD, GxB_NTHREADS, &nth)) ;
     printf ("nth %d nthreads %d\n", nth, nthreads) ;
     CHECK (nth == nthreads) ;
+
+    OK (GxB_Context_engaged (&Current_Context)) ;
+    CHECK (Current_Context == GxB_CONTEXT_WORLD) ;
+
     OK (GxB_Context_engage (Context)) ;
+    OK (GxB_Context_engaged (&Current_Context)) ;
+    CHECK (Current_Context == Context) ;
+
     OK (GxB_Context_get (Context, GxB_NTHREADS, &nth)) ;
     CHECK (nth == 5) ;
     double chunk = 4096 ;
@@ -78,7 +85,7 @@ void mexFunction
     chunk = 0 ;
     OK (GxB_Context_get_FP64 (Context, GxB_CHUNK, &chunk)) ;
     CHECK (chunk == 4096) ;
-    OK (GxB_Context_set (Context, GxB_CHUNK, -1)) ;
+    OK (GxB_Context_set (Context, GxB_CHUNK, (double) -1)) ;
     OK (GxB_Context_get (Context, GxB_CHUNK, &chunk)) ;
     OK (chunk == GB_CHUNK_DEFAULT) ;
     OK (GxB_Context_engage (GxB_CONTEXT_WORLD)) ;
@@ -103,8 +110,12 @@ void mexFunction
     OK (GxB_Context_disengage (NULL)) ;
     GrB_free (&Context) ;
 
+    OK (GxB_Context_engaged (&Current_Context)) ;
+    CHECK (Current_Context == GxB_CONTEXT_WORLD) ;
+
     expected = GrB_NULL_POINTER ;
     ERR (GxB_Context_fprint (Context, "context", 3, stdout)) ;
+    ERR (GxB_Context_engaged (NULL)) ;
 
     //==========================================================================
     // context_demo continued

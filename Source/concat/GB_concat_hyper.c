@@ -29,6 +29,7 @@ GrB_Info GB_concat_hyper            // concatenate into a hypersparse matrix
     const uint64_t n,
     const int64_t *restrict Tile_rows,  // size m+1
     const int64_t *restrict Tile_cols,  // size n+1
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -56,7 +57,7 @@ GrB_Info GB_concat_hyper            // concatenate into a hypersparse matrix
 
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_HYPERSPARSE, cnz, cvlen, cvdim, Werk) ;
+        GxB_HYPERSPARSE, cnz, cvlen, cvdim, C_pji_controls) ;
 
     float hyper_switch = C->hyper_switch ;
     float bitmap_switch = C->bitmap_switch ;
@@ -205,6 +206,7 @@ GrB_Info GB_concat_hyper            // concatenate into a hypersparse matrix
         true,                   // is_matrix: unused
         NULL, NULL,             // original I,J tuples
         S_input,                // cscalar if C is iso, or NULL
+        -1,                     // S_input arena (FIXME: should be known)
         C_iso,                  // true if C is iso
         cnz,                    // # of tuples
         NULL,                   // no duplicates, so dup is NUL

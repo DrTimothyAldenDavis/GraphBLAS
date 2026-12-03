@@ -33,6 +33,7 @@ GrB_Info GB_select_value_iso
     int64_t ithunk,
     const GB_void *restrict athunk,
     const GB_void *restrict ythunk,
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -88,7 +89,7 @@ GrB_Info GB_select_value_iso
         // determine the p_is_32, j_is_32, and i_is_32 settings for C
         bool Cp_is_32, Cj_is_32, Ci_is_32 ;
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-            GxB_AUTO_SPARSITY, 0, A->vlen, A->vdim, Werk) ;
+            GxB_AUTO_SPARSITY, 0, A->vlen, A->vdim, C_pji_controls) ;
 
         return (GB_new (&C, // existing header
             A->type, A->vlen, A->vdim, GB_ph_calloc, true,

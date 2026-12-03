@@ -19,6 +19,9 @@
 
 // The p/j/i integers can differ from A.
 
+// This method fully exploits CUDA, via the CUDA kernels for GB_memcpy,
+// GB_cast_int, and GB_cast_matrix.
+
 #define GB_FREE_ALL                                     \
     GB_FREE_MEMORY (&C_user_name, C_user_name_mem) ;    \
     GB_phybix_free (C) ;                                \
@@ -43,6 +46,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     const bool Cp_is_32,    // type of C->p
     const bool Cj_is_32,    // type of C->h and C->Y
     const bool Ci_is_32,    // type of C->i
+    const bool copy_controls,   // if true, copy the controls from A to C
     const int header_arena,
     const int data_arena,
     GB_Werk Werk
@@ -82,21 +86,53 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     int64_t anvec = A->nvec ;
     int64_t anvals = A->nvals ;
     int64_t anvec_nonempty = GB_nvec_nonempty_update (A) ;
-    int64_t A_nzombies = A->nzombies ;
-    bool A_jumbled = A->jumbled ;
-    int sparsity_control = A->sparsity_control ;
     GrB_Type atype = A->type ;
     GB_Pending A_Pending = A->Pending ;
+    int64_t vlen = A->vlen ;
+    int64_t vdim = A->vdim ;
 
-    //--------------------------------------------------------------------------
-    // copy the user_name of A, if present
-    //--------------------------------------------------------------------------
+    // default controls for the output matrix C
+    int Cp_control = 0 ;
+    int Cj_control = 0 ;
+    int Ci_control = 0 ;
+    int C_sparsity_control = GxB_AUTO_SPARSITY ;
+    bool C_no_hyper_hash = false ;
+    float C_bitmap_switch = GB_Global_bitmap_switch_matrix_get (vlen, vdim) ;
+    float C_hyper_switch = GB_Global_hyper_switch_get ( ) ;
 
-    C_user_name_mem = mem ;
-    if (A->user_name != NULL)
+    if (copy_controls)
     { 
-        GB_OK (GB_user_name_set (&C_user_name, &C_user_name_mem,
-            A->user_name, false, header_arena)) ;
+        // copy the controls from A to C
+        Cp_control = A->p_control ;
+        Cj_control = A->j_control ;
+        Ci_control = A->i_control ;
+        C_sparsity_control = A->sparsity_control ;
+        C_no_hyper_hash = A->no_hyper_hash ;
+        C_bitmap_switch = A->bitmap_switch ;
+        C_hyper_switch = A->hyper_switch ;
+        // copy the name from A
+        if (A->user_name != NULL)
+        {
+            C_user_name_mem = mem ;
+            GB_OK (GB_user_name_set (&C_user_name, &C_user_name_mem,
+                A->user_name, false, header_arena)) ;
+        }
+    }
+    else if (C != NULL)
+    { 
+        // save the C control settings, and restore them below 
+        Cp_control = C->p_control ;
+        Cj_control = C->j_control ;
+        Ci_control = C->i_control ;
+        C_sparsity_control = C->sparsity_control ;
+        C_no_hyper_hash = C->no_hyper_hash ;
+        C_bitmap_switch = C->bitmap_switch ;
+        C_hyper_switch = C->hyper_switch ;
+        // save the existing name of C
+        C_user_name = C->user_name ;
+        C_user_name_mem = C->user_name_mem ;
+        C->user_name = NULL ;
+        C->user_name_mem = 0 ;
     }
 
     //--------------------------------------------------------------------------
@@ -108,8 +144,8 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     // NULL on input, or the existing header is used if (*Chandle) is not NULL
     // on input.
     GB_OK (GB_new_bix (Chandle, // can be new or existing header
-        numeric ? atype : ctype, A->vlen, A->vdim, GB_ph_malloc, A->is_csc,
-        GB_sparsity (A), false, A->hyper_switch, A->plen, anz, true, C_iso,
+        numeric ? atype : ctype, vlen, vdim, GB_ph_malloc, A->is_csc,
+        GB_sparsity (A), false, C_hyper_switch, A->plen, anz, true, C_iso,
         Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena)) ;
     C = (*Chandle) ;
 
@@ -143,7 +179,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         // create C->Y but just allocate C->Y->x
         GB_OK (GB_dup_worker (&(C->Y), /* Y is not iso: */ false, A->Y,
             /* numeric: */ false, cytype, C->j_is_32, C->j_is_32, C->j_is_32,
-            data_arena, data_arena, Werk)) ;
+            /* copy_controls: */ false, data_arena, data_arena, Werk)) ;
         // typecast A->Y->x into C->Y->x
         GB_OK (GB_cast_matrix (C->Y, A->Y)) ;
     }
@@ -155,9 +191,8 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     C->nvec = anvec ;
     GB_nvec_nonempty_set (C, anvec_nonempty) ;
     C->nvals = anvals ;
-    C->jumbled = A_jumbled ;        // C is jumbled if A is jumbled
-    C->nzombies = A_nzombies ;      // zombies can be duplicated
-    C->sparsity_control = sparsity_control ;
+    C->jumbled = A->jumbled ;       // C is jumbled if A is jumbled
+    C->nzombies = A->nzombies ;     // zombies can be duplicated
 
     size_t psize = A->p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
     size_t jsize = A->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
@@ -172,25 +207,33 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
 
     if (A->p != NULL)
     { 
-        GB_cast_int (C->p, cpcode, A->p, apcode, anvec+1, nthreads_max) ;
+        GB_cast_int (C->p, cpcode, GB_arena (C->p_mem),
+                     A->p, apcode, GB_arena (A->p_mem),
+                     anvec+1, nthreads_max) ;
     }
     if (A->h != NULL)
     { 
-        GB_cast_int (C->h, cjcode, A->h, ajcode, anvec, nthreads_max) ;
+        GB_cast_int (C->h, cjcode, GB_arena (C->h_mem),
+                     A->h, ajcode, GB_arena (A->h_mem),
+                     anvec, nthreads_max) ;
     }
     if (A->b != NULL)
     { 
-        GB_memcpy (C->b, A->b, anz * sizeof (int8_t), nthreads_max) ;
+        GB_memcpy (C->b, GB_arena (C->b_mem), A->b, GB_arena (A->b_mem),
+            anz * sizeof (int8_t), nthreads_max) ;
     }
     if (A->i != NULL)
     { 
-        GB_cast_int (C->i, cicode, A->i, aicode, anz, nthreads_max) ;
+        GB_cast_int (C->i, cicode, GB_arena (C->i_mem),
+                     A->i, aicode, GB_arena (A->i_mem),
+                     anz, nthreads_max) ;
     }
     if (numeric)
     { 
         ASSERT (C_iso == A->iso) ;
         ASSERT (C->type == A->type) ;
-        GB_memcpy (C->x, A->x, (A->iso ? 1:anz) * atype->size, nthreads_max) ;
+        GB_memcpy (C->x, GB_arena (C->x_mem), A->x, GB_arena (A->x_mem),
+            (A->iso ? 1:anz) * atype->size, nthreads_max) ;
     }
 
     //--------------------------------------------------------------------------
@@ -201,20 +244,24 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     { 
         GB_Pending C_Pending = C->Pending ;
         int64_t n = A_Pending->n ;
-        bool is_matrix = (A->vdim > 1) ;
+        bool is_matrix = (vdim > 1) ;
         size_t jsize = (A->j_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;
         size_t isize = (A->i_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;
         size_t xsize = A_Pending->size ;
-        GB_cast_int (C_Pending->i, cicode, A_Pending->i, aicode, n,
-            nthreads_max) ;
+        GB_cast_int (C_Pending->i, cicode, GB_arena (C_Pending->i_mem),
+                     A_Pending->i, aicode, GB_arena (A_Pending->i_mem),
+                     n, nthreads_max) ;
         if (is_matrix)
         { 
-            GB_cast_int (C_Pending->j, cjcode, A_Pending->j, ajcode, n,
-                nthreads_max) ;
+            GB_cast_int (C_Pending->j, cjcode, GB_arena (C_Pending->j_mem),
+                         A_Pending->j, ajcode, GB_arena (A_Pending->j_mem),
+                         n, nthreads_max) ;
         }
         if (!A->iso)
         { 
-            GB_memcpy (C_Pending->x, A_Pending->x, n * xsize, nthreads_max) ;
+            GB_memcpy (C_Pending->x, GB_arena (C_Pending->x_mem),
+                A_Pending->x, GB_arena (A_Pending->x_mem),
+                n * xsize, nthreads_max) ;
         }
         C_Pending->n = n ;
         C_Pending->sorted = A_Pending->sorted ;
@@ -227,12 +274,24 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     C->magic = GB_MAGIC ;
 
     //--------------------------------------------------------------------------
-    // copy the user_name of A into C, if present
+    // set the user_name of C
     //--------------------------------------------------------------------------
 
     C->user_name = C_user_name ;
     C->user_name_mem = C_user_name_mem ;
     C_user_name = NULL ; C_user_name_mem = 0 ;
+
+    //--------------------------------------------------------------------------
+    // copy the controls
+    //--------------------------------------------------------------------------
+
+    C->p_control = Cp_control ;
+    C->j_control = Cj_control ;
+    C->i_control = Ci_control ;
+    C->sparsity_control = C_sparsity_control ;
+    C->no_hyper_hash = C_no_hyper_hash ;
+    C->bitmap_switch = C_bitmap_switch ;
+    C->hyper_switch = C_hyper_switch ;
 
     //--------------------------------------------------------------------------
     // return the result

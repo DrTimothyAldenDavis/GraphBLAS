@@ -38,6 +38,7 @@ GrB_Info GB_select_sparse
     const int64_t ithunk,           // input scalar, cast to int64_t
     const GB_void *restrict athunk, // same input scalar, but cast to A->type
     const GB_void *restrict ythunk, // same input scalar, but cast to op->ytype
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -99,7 +100,7 @@ GrB_Info GB_select_sparse
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new matrix
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        csparsity, anz, A->vlen, A->vdim, Werk) ;
+        csparsity, anz, A->vlen, A->vdim, C_pji_controls) ;
 
     GB_OK (GB_new (&C, // sparse or hyper (from A), existing header
         A->type, A->vlen, A->vdim, GB_ph_calloc, A->is_csc,
@@ -125,7 +126,9 @@ GrB_Info GB_select_sparse
     if (A_is_hyper)
     { 
         // C->h is a deep copy of A->h
-        GB_cast_int (C->h, cjcode, A->h, ajcode, A->nvec, nthreads_max) ;
+        GB_cast_int (C->h, cjcode, GB_arena (C->h_mem),
+                     A->h, ajcode, GB_arena (A->h_mem),
+                     A->nvec, nthreads_max) ;
     }
 
     C->nvec = A->nvec ;

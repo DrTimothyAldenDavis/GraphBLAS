@@ -31,6 +31,7 @@ GrB_Info GB_AxB_saxpy               // C = A*B using Gustavson/Hash/Bitmap
     bool *done_in_place,            // if true, C was computed in-place 
     const int AxB_method,
     const int do_sort,              // if nonzero, try to sort in saxpy3
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -82,8 +83,11 @@ GrB_Info GB_AxB_saxpy               // C = A*B using Gustavson/Hash/Bitmap
     bool C_iso = GB_AxB_iso (cscalar, A, B, A->vdim, semiring, flipxy, false) ;
     if (C_iso)
     {
-        // revise the method if A and B are both iso and as-if-full
-        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B))
+        // revise the method if A and B are both iso and as-if-full.  If the
+        // inner dimension is zero, C has no entries, and A and B are
+        // as-if-full only because they have no positions.
+        if (A->iso && GB_as_if_full (A) && B->iso && GB_as_if_full (B)
+            && A->vdim > 0)
         { 
             saxpy_method = GB_SAXPY_METHOD_ISO_FULL ;
             C_sparsity = GxB_FULL ;
@@ -213,7 +217,7 @@ GrB_Info GB_AxB_saxpy               // C = A*B using Gustavson/Hash/Bitmap
         ASSERT (C_sparsity == GxB_HYPERSPARSE || C_sparsity == GxB_SPARSE) ;
         info = GB_AxB_saxpy3 (C, C_iso, cscalar, C_sparsity, M, Mask_comp,
             Mask_struct, A, B, semiring, flipxy, mask_applied, AxB_method,
-            do_sort, Werk) ;
+            do_sort, C_pji_controls, Werk) ;
 
         if (info == GrB_NO_VALUE)
         { 
@@ -227,7 +231,7 @@ GrB_Info GB_AxB_saxpy               // C = A*B using Gustavson/Hash/Bitmap
             ASSERT (M != NULL) ;
             info = GB_AxB_saxpy (C, NULL, NULL, false, false, NULL, A, B,
                 semiring, flipxy, mask_applied, done_in_place, AxB_method,
-                do_sort, Werk) ;
+                do_sort, C_pji_controls, Werk) ;
         }
 
     }
@@ -249,7 +253,7 @@ GrB_Info GB_AxB_saxpy               // C = A*B using Gustavson/Hash/Bitmap
             GB_MATRIX_WAIT (A) ;
             GB_MATRIX_WAIT (B) ;
             info = GB_AxB_dot2 (C, C_iso, cscalar, M, Mask_comp, Mask_struct,
-                true, A, B, semiring, flipxy, Werk) ;
+                true, A, B, semiring, flipxy, C_pji_controls, Werk) ;
         }
         else
         { 

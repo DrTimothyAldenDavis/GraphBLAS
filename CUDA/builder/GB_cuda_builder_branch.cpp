@@ -13,17 +13,20 @@
 
 bool GB_cuda_builder_branch
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix C,
     const GrB_BinaryOp dup,
     const GrB_Type xtype,
-    const void *I,
+    const void *I,          // FIXME: need the arena of I, J, X
     const void *J,
     const void *X,
     const uint64_t nvals
 )
 {
-//  printf ("HACK: turn off cuda builder\n") ; return (false) ;
 
+    (*device) = -1 ;
     if (GB_ngpus_to_use (1) == 0) return (false) ;
 
     int data_arena = C->data_arena ;
@@ -50,6 +53,7 @@ bool GB_cuda_builder_branch
             && GB_cuda_type_branch (dup->ztype) ;
     }
 
+    (*device) = use_cuda ? dev : -1 ;
     return (use_cuda) ;
 }
 

@@ -55,7 +55,7 @@ GrB_BinaryOp My_rdiv = NULL ;
 "{\n"                                                           \
 "    // escape this quote: \"\n"                                \
 "    /* escape this backslash \\ */\n"                          \
-"    /* revised for GrB 10.1.0 */\n"                            \
+"    /* revised for GrB 10.6.0 */\n"                            \
 "    (*z) = (*y) / (*x) ;\n"                                    \
 "}"
 
@@ -112,6 +112,7 @@ GrB_Info axb (GB_Werk Werk, bool cprint)
         &ignore2,   // done_in_place
         AxB_method,
         true,       // do the sort
+        NULL,
         Werk) ;
 
     GrB_Matrix_free_(&MT) ;

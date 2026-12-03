@@ -37,6 +37,7 @@ typedef struct
 
     int mode ;                  // GrB_NONBLOCKING or GrB_BLOCKING
     bool init_called ;          // true if GrB_init already called
+    int nthreads_default ;      // omp_get_max_threads ( ) at GrB_init
 
     //--------------------------------------------------------------------------
     // hypersparsity and CSR/CSC format control
@@ -180,6 +181,9 @@ static GB_Global_struct GB_Global =
     // initialization flag
     .init_called = false,       // GrB_init has not yet been called
 
+    // default # of threads, set by GrB_init
+    .nthreads_default = 1,
+
     // min dimension                    density
     #define GB_BITMAP_SWITCH_1          ((float) 0.04)
     #define GB_BITMAP_SWITCH_2          ((float) 0.05)
@@ -285,6 +289,23 @@ void GB_Global_mode_set (int mode)
 int GB_Global_mode_get (void)
 { 
     return (GB_Global.mode) ;
+}
+
+//------------------------------------------------------------------------------
+// nthreads_default
+//------------------------------------------------------------------------------
+
+// GrB_init sets this to omp_get_max_threads ( ).  Setting GxB_NTHREADS to
+// zero (GrB_DEFAULT) or less, globally or in a Context, restores it.
+
+void GB_Global_nthreads_default_set (int nthreads_default)
+{ 
+    GB_Global.nthreads_default = GB_IMAX (1, nthreads_default) ;
+}
+
+int GB_Global_nthreads_default_get (void)
+{ 
+    return (GB_Global.nthreads_default) ;
 }
 
 //------------------------------------------------------------------------------

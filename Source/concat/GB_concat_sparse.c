@@ -40,6 +40,7 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
     const uint64_t n,
     const int64_t *restrict Tile_rows,  // size m+1
     const int64_t *restrict Tile_cols,  // size n+1
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -70,6 +71,10 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
     float hyper_switch = C->hyper_switch ;
     float bitmap_switch = C->bitmap_switch ;
     int sparsity_control = C->sparsity_control ;
+    bool no_hyper_hash = C->no_hyper_hash ;
+    int p_control = C->p_control ;
+    int j_control = C->j_control ;
+    int i_control = C->i_control ;
 
     // free all content of C and reallocate it
     GB_phybix_free (C) ;
@@ -77,16 +82,20 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new matrix
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_SPARSE, cnz, cvlen, cvdim, Werk) ;
+        GxB_SPARSE, cnz, cvlen, cvdim, C_pji_controls) ;
 
     GB_OK (GB_new_bix (&C, // existing header
         ctype, cvlen, cvdim, GB_ph_malloc, csc, GxB_SPARSE, false,
         hyper_switch, cvdim, cnz, true, C_iso, Cp_is_32, Cj_is_32, Ci_is_32,
         header_arena, data_arena)) ;
 
-    // restore the settings of C
+    // restore the control settings of C
     C->bitmap_switch = bitmap_switch ;
     C->sparsity_control = sparsity_control ;
+    C->no_hyper_hash = no_hyper_hash ;
+    C->p_control = p_control ;
+    C->j_control = j_control ;
+    C->i_control = i_control ;
 
     GB_Cp_DECLARE (Cp, ) ; GB_Cp_PTR (Cp, C) ;
     GB_Ci_DECLARE (Ci, ) ; GB_Ci_PTR (Ci, C) ;
@@ -152,7 +161,8 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
                 { 
                     GB_TILE (S, outer, inner) = T ;
                 }
-                GB_OK (GB_transpose_cast (T, ctype, csc, A, false, Werk)) ;
+                GB_OK (GB_transpose_cast (T, ctype, csc, A, false,
+                    NULL, Werk)) ;
                 A = T ;
                 GB_MATRIX_WAIT (A) ;
                 ASSERT_MATRIX_OK (A, "T=A' for concat sparse", GB0) ;

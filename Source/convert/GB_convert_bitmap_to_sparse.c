@@ -37,6 +37,10 @@ GrB_Info GB_convert_bitmap_to_sparse    // convert matrix from bitmap to sparse
     ASSERT (!GB_JUMBLED (A)) ;      // bitmap is never jumbled
     ASSERT (!GB_ZOMBIES (A)) ;      // bitmap never has zomies
 
+    // get the A_pji_controls for the input/output matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
     int data_arena = A->data_arena ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -56,7 +60,7 @@ GrB_Info GB_convert_bitmap_to_sparse    // convert matrix from bitmap to sparse
 
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_AUTO_SPARSITY, anzmax, A->vlen, avdim, Werk) ;
+        GxB_AUTO_SPARSITY, anzmax, A->vlen, avdim, A_pji_controls) ;
 
     size_t psize = Cp_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
     size_t isize = Ci_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;

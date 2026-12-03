@@ -118,6 +118,9 @@ bool GB_cuda_type_branch            // return true if the type is OK on GPU
 
 bool GB_cuda_reduce_to_scalar_branch    // return true to use the GPU
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Monoid monoid,        // monoid to do the reduction
     const GrB_Matrix A              // input matrix
 ) ;
@@ -131,7 +134,8 @@ GrB_Info GB_cuda_reduce_to_scalar
                                 // NULL if result is in s.
     // input:
     const GrB_Monoid monoid,
-    const GrB_Matrix A
+    const GrB_Matrix A,
+    const int device            // device to use
 ) ;
 
 //------------------------------------------------------------------------------
@@ -140,7 +144,9 @@ GrB_Info GB_cuda_reduce_to_scalar
 
 bool GB_cuda_apply_branch   // true if on the GPU
 (
-    // input
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const int Cx_arena,     // arena of output array Cx
     const GrB_Type ctype,   // type of output array Cx
     const GB_Operator op,
@@ -155,7 +161,8 @@ GrB_Info GB_cuda_apply_unop
     const GB_Operator op,
     const bool flipij,
     const GrB_Matrix A,
-    const GB_void *ythunk
+    const GB_void *ythunk,
+    const int device            // device to use
 ) ;
 
 GrB_Info GB_cuda_apply_binop
@@ -166,7 +173,8 @@ GrB_Info GB_cuda_apply_binop
     const GrB_BinaryOp op,
     const GrB_Matrix A,
     const GB_void *scalarx,
-    const bool bind1st
+    const bool bind1st,
+    const int device            // device to use
 ) ;
 
 //------------------------------------------------------------------------------
@@ -175,6 +183,9 @@ GrB_Info GB_cuda_apply_binop
 
 bool GB_cuda_select_branch
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix A,
     const GrB_IndexUnaryOp op
 ) ;
@@ -185,7 +196,8 @@ GrB_Info GB_cuda_select_bitmap
     const GrB_Matrix A,
     const bool flipij,
     const GB_void *ythunk,
-    const GrB_IndexUnaryOp op
+    const GrB_IndexUnaryOp op,
+    const int device            // device to use
 ) ;
 
 GrB_Info GB_cuda_select_sparse
@@ -197,7 +209,8 @@ GrB_Info GB_cuda_select_sparse
     const GrB_Matrix A,
     const GB_void *athunk,
     const GB_void *ythunk,
-    GB_Werk Werk
+    const int C_pji_controls [3],
+    const int device            // device to use
 ) ;
 
 //------------------------------------------------------------------------------
@@ -210,7 +223,8 @@ GrB_Info GB_cuda_rowscale
     const GrB_Matrix D,
     const GrB_Matrix B,
     const GrB_Semiring semiring,
-    const bool flipxy
+    const bool flipxy,
+    const int device            // device to use
 ) ;
 
 GrB_Info GB_cuda_colscale
@@ -219,7 +233,8 @@ GrB_Info GB_cuda_colscale
     const GrB_Matrix A,
     const GrB_Matrix D,
     const GrB_Semiring semiring,
-    const bool flipxy
+    const bool flipxy,
+    const int device            // device to use
 ) ;
 
 GrB_Info GB_cuda_AxB_dot3           // C<M> = A'*B using dot product method
@@ -230,11 +245,15 @@ GrB_Info GB_cuda_AxB_dot3           // C<M> = A'*B using dot product method
     const GrB_Matrix A,             // input matrix
     const GrB_Matrix B,             // input matrix
     const GrB_Semiring semiring,    // semiring that defines C=A*B
-    const bool flipxy               // if true, do z=fmult(b,a) vs fmult(a,b)
+    const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int device            // device to use
 ) ;
 
 bool GB_cuda_mxm_branch 
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix C,             // output matrix
     const GrB_Matrix M,             // mask matrix
     const GrB_Matrix A,             // input matrix
@@ -253,11 +272,36 @@ bool GB_cuda_pointer_ok
 ) ;
 
 //------------------------------------------------------------------------------
+// memcpy with the CUDA JIT, and memset (a wrapper for cudaMemset)
+//------------------------------------------------------------------------------
+
+GrB_Info GB_cuda_memcpy
+(
+    void *dest,                 // destination
+    const int dest_arena,       // destination arena, or -1 if not known
+    const void *src,            // source
+    const int src_arena,        // src arena, or -1 if not known
+    size_t n,                   // # of bytes to copy
+    const GB_Operator op        // GrB_IDENTITY_UINT8
+) ;
+
+GrB_Info GB_cuda_memset
+(
+    void *dest,                 // destination
+    const int dest_arena,       // destination arena, or -1 if not known
+    const int c,                // value to to set
+    size_t n                    // # of bytes to set
+) ;
+
+//------------------------------------------------------------------------------
 // builder
 //------------------------------------------------------------------------------
 
 bool GB_cuda_builder_branch
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix C,
     const GrB_BinaryOp dup,
     const GrB_Type xtype,
@@ -296,7 +340,8 @@ GrB_Info GB_cuda_builder            // build a matrix from tuples
     bool Tj_is_32,      // true if T->h is built as 32 bit, false if 64
     bool Ti_is_32,      // true if T->i is built as 32 bit, false if 64
     bool known_no_duplicates,   // true if tuples known to have no duplicates
-    bool known_sorted           // true if tuples known to be sorted on input
+    bool known_sorted,          // true if tuples known to be sorted on input
+    const int device            // device to use
 ) ;
 
 static inline bool GB_cuda_builder_key_is_32
@@ -316,6 +361,9 @@ static inline bool GB_cuda_builder_key_is_32
 
 bool GB_cuda_transpose_branch
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const int C_arena,              // arena of header and data of C
     const GrB_Type ctype,
     const GrB_Matrix A,
@@ -338,7 +386,8 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         const GrB_Scalar scalar,    // scalar to bind to binary operator
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
-    GB_Werk Werk
+    const int C_pji_controls [3],
+    const int device            // device to use
 ) ;
 
 //------------------------------------------------------------------------------
@@ -347,6 +396,9 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
 
 bool GB_cuda_add_branch 
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix C,     // output matrix, empty header with just data arena
     const GrB_Type ctype,   // type of C
     const GrB_Matrix M,     // input mask matrix
@@ -376,7 +428,8 @@ GrB_Info GB_cuda_add
     const bool flipij,          // true if i and j are reversed in the op
     const bool A_and_B_are_disjoint,    // true if A and B are known to be
                                         // disjoint (for GrB_wait only)
-    GB_Werk Werk
+    const int C_pji_controls [3],
+    const int device            // device to use
 ) ;
 
 //------------------------------------------------------------------------------
@@ -390,11 +443,45 @@ GrB_Info GB_cuda_emult
     // inputs:
     const GrB_Type ctype,       // type of C
     const bool C_is_csc,        // true if C is held by column, false if by row
+    const GrB_Matrix M,         // input mask matrix
+    const bool Mask_struct,     // if true, mask is structural
+    const bool Mask_comp,       // if true, mask is complemented
     const GrB_Matrix A,
     const GrB_Matrix B,
     const GrB_BinaryOp op,      // operator that defines C=A+B
     const bool flipij,          // true if i and j are reversed in the op
-    GB_Werk Werk
+    const int C_pji_controls [3],
+    const int device            // device to use
+) ;
+
+//------------------------------------------------------------------------------
+// CUDA accum/mask
+//------------------------------------------------------------------------------
+
+bool GB_cuda_accum_mask_branch  // true if CUDA is to be used
+(
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
+    const GrB_Matrix C,         // input/output matrix for results
+    const GrB_Matrix M,         // optional mask for C, unused if NULL
+    const GrB_BinaryOp accum,   // optional accum for Z=accum(C,results)
+    const GrB_Matrix T,         // results of computation, freed when done
+    const bool C_replace,       // if true, clear C first
+    const bool Mask_struct      // if true, use the only structure of M
+) ;
+
+GrB_Info GB_cuda_accum_mask     // C<M> = accum (C,T) using CUDA
+(
+    GrB_Matrix C,               // input/output matrix for results
+    const GrB_Matrix M,         // optional mask for C, unused if NULL
+    const GrB_BinaryOp accum,   // optional accum for Z=accum(C,results)
+    GrB_Matrix *Thandle,        // results of computation, freed when done
+    const bool C_replace,       // if true, clear C first
+    const bool Mask_comp,       // if true, complement the mask
+    const bool Mask_struct,     // if true, use the only structure of M
+    const int C_pji_controls [3],
+    const int device            // device to use
 ) ;
 
 #endif

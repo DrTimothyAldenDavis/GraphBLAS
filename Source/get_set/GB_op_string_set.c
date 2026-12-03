@@ -23,9 +23,12 @@ GrB_Info GB_op_string_set
         (opcode == GB_USER_binop_code) ||
         (opcode == GB_USER_idxbinop_code) ;
 
+    // Built-in ops can have NULL types: the positional IndexUnaryOps have no
+    // xtype, and GxB_IGNORE_DUP has none at all.  GB_op_or_type_string_set
+    // rejects every built-in op, but jitable is computed before it is called.
     bool jitable =
-        (op->ztype->hash != UINT64_MAX) &&
-        (op->xtype->hash != UINT64_MAX) &&
+        (op->ztype == NULL || op->ztype->hash != UINT64_MAX) &&
+        (op->xtype == NULL || op->xtype->hash != UINT64_MAX) &&
         (op->ytype == NULL || op->ytype->hash != UINT64_MAX) &&
         (op->theta_type == NULL || op->theta_type->hash != UINT64_MAX) ;
 

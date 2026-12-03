@@ -5,9 +5,75 @@
 
 \begin{itemize}
 
+\item Dec FIXME, 2026, version 10.6.0
+
+    \begin{itemize}
+    \item complex unary ops: expm1 and log1p are now accurate for
+        complex data types.
+    \item \verb'GxB_Context_engaged': new method added to return the currently
+        engaged Context of the calling user thread.
+    \item performance: re-enable \verb'ANY_FIRST', \verb'ANY_SECOND'
+        factory kernels for bool, fp32, fp64, int32, uint32, uint32, and
+        uint64, and \verb'LOR_FIRST' and \verb'LOR_SECOND' for bool.
+    \item (95) performance fix: incorrect estimates for work needed for dot2
+        method; affected parallelism employed.  Caught by Erik Welch.
+    \item (94) performance fix: use dot method for \verb'C<M>=A*B' or
+        \verb'C<M>+=A*B' when M is sparse/hypersparse, and both A and B are
+        bitmap/full.  Caught by Erik Welch.
+    \item (93) bug fix: calloc/malloc/realloc could fail on 32-bit platforms.
+        Caught by Erik Welch.
+    \item (92) bug fix: \verb'GxB_Vector_load' fail on integer overflow.
+        Caught and fixed by Erik Welch.
+    \item (91) bug fix: setting number of threads to 0 (or negative) did not
+        restore original default number of threads, as was documented.
+        Caught and fixed by Erik Welch.
+    \item (90) bug fix: handling of \verb'C<M>+=A*B' in \verb'GrB_mxm'
+        when A and B have an inner dimension of zero returned the wrong result.
+        Caught and fixed by Erik Welch.
+    \item (89) bug fix: setting the name of a built-in positional index unary op
+        resulted in a segfault.  Caught and fixed by Erik Welch.
+    \item (88) bug fix: constructing a new binary op from an index binary op
+        now requires a theta scalar with an entry.  Caught by Erik Welch.
+    \item (87) bug fix: \verb'GrB_mxm' with a zero inner dimension could fail.
+        Caught and fixed by Erik Welch.
+    \item (86) bug fix: \verb'GrB_build' with a typecast can silently fail if
+        JIT'd.  Caught and fixed by Erik Welch.
+    \item (85) bug fix: GxB import/pack could segfault if Ax is NULL on input.
+        Caught and fixed by Erik Welch.
+    \item (84) bug fix: a mangled blob could cause a segfault in
+        \verb'GxB_deserialize' and \verb'GxB_Serialized_get'.
+        Caught and fixed by Erik Welch.
+    \item (83) bug fix: assign of \verb'C<M>+=A' and could segfault if M is
+        full.  Caught and fixed by Erik Welch.
+    \item (82) bug fix: GxB*pack* and GxB*import* with secure enabled would
+        freed its input arrays and GxB*pack* would also free the user's input
+        matrix, leaving a dangling handle).  Caught by Erik Welch.
+    \item (81) bug fix: handle double quotes in \verb'GB_C_LINK_FLAGS' in JIT
+        configuration.  Caught and fixed by Elvis Dukaj.
+    \item (80) bug fix: preserve integer hints in apply, assign, and other
+        methods.  Caught by Gabe Gomez, FalkorDB.
+    \item (79) bug fix: JIT'ing the CPU kernel for \verb'GrB_select'
+        did not check if the matrix type can be JIT'd.
+        See issue \#480.  Caught and fixed by Mikhail Svirukov.
+    \item (78) bug fix: generic saxpy-based mxm kernel does not properly
+        flip the types of the A and B inputs when using an indexed binary op as
+        the multiplicative operator of the semiring.
+        See issue \#479.  Caught and fixed by Mikhail Svirukov.
+    \end{itemize}
+
+\item Nov 16, 2026, version 10.5.3
+
+    \begin{itemize}
+    \item (77) bug fix: changing the integer bit-width of a matrix with pending
+        zombies would break the index data, causing a crash.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    \end{itemize}
+
 \item Oct 20, 2026, version 10.5.2
 
     \begin{itemize}
+    \item (76) bug fix: creating an arena without a realloc function would
+        use the wrong free function, causing a crash.
     \item (75) bug fix: \verb'GxB_*_import' (historical method).  Check for
         size of incoming Ax was incorrect.  Found and fixed by Erik Welch.
     \item (74) bug fix: performance bug in \verb'GxB_*_sort'; see Issue 461.

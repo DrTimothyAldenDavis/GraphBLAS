@@ -125,6 +125,10 @@ GrB_Info GB_build               // build matrix
     GrB_Matrix T = NULL ;
     ASSERT (C != NULL) ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int data_arena = C->data_arena ;
 
     GB_RETURN_IF_OUTPUT_IS_READONLY (C) ;
@@ -266,7 +270,7 @@ GrB_Info GB_build               // build matrix
     // matrix, assuming that nvals is not reduced by a massive # of duplicates.
     bool Tp_is_32, Tj_is_32, Ti_is_32 ;
     GB_determine_pji_is_32 (&Tp_is_32, &Tj_is_32, &Ti_is_32,
-        GxB_HYPERSPARSE, nvals, C->vlen, C->vdim, Werk) ;
+        GxB_HYPERSPARSE, nvals, C->vlen, C->vdim, C_pji_controls) ;
 
     //--------------------------------------------------------------------------
     // build the matrix T on the GPU if possible
@@ -274,7 +278,8 @@ GrB_Info GB_build               // build matrix
 
     info = GrB_NO_VALUE ;
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (GB_cuda_builder_branch (C, dup2, xtype, I, J, X, nvals))
+    int device ;
+    if (GB_cuda_builder_branch (&device, C, dup2, xtype, I, J, X, nvals))
     {
         // Build the matrix on the GPU.
         // TODO: should be able to construct T with C->type
@@ -290,6 +295,7 @@ GrB_Info GB_build               // build matrix
             C->is_csc ? I : J,      // size nvals
             C->is_csc ? J : I,      // size nvals, or NULL for vector
             (const GB_void *) X,    // values, size nvals or 1 if iso
+//          -1,         // X arena  FIXME
             X_iso,      // true if X is iso
             nvals,      // number of tuples
             dup2,       // op to assemble duplicates (may be NULL)
@@ -299,8 +305,8 @@ GrB_Info GB_build               // build matrix
             C->is_csc ? J_is_32 : I_is_32,  // if true, J is 32-bit; else 64-bit
             Tp_is_32, Tj_is_32, Ti_is_32,   // integer sizes to create T
             false,      // tuples not known to have no duplicates priori
-            false       // tuples not known to be sorted a priori
-            ) ;
+            false,      // tuples not known to be sorted a priori
+            device) ;
         if (!(info == GrB_NO_VALUE || info == GrB_SUCCESS))
         {
             // out-of-memory, JIT error, or other error occurred
@@ -351,6 +357,7 @@ GrB_Info GB_build               // build matrix
             C->is_csc ? I : J,      // size nvals
             C->is_csc ? J : I,      // size nvals, or NULL for vector
             (const GB_void *) X,    // values, size nvals or 1 if iso
+            -1,                     // X arena (FIXME: sometimes known)
             X_iso,                  // true if X is iso
             nvals,                  // number of tuples
             dup2,                   // op to assemble duplicates (may be NULL)

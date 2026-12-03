@@ -66,6 +66,10 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
     ASSERT_MATRIX_OK (A, "A for GB_ewise", GB0) ;
     ASSERT_MATRIX_OK (B, "B for GB_ewise", GB0) ;
 
+    // get the C_pji_controls for the input/output matrix C
+    int C_pji_controls [3] ;
+    GB_pji_controls (C_pji_controls, C) ;
+
     int data_arena = C->data_arena ;
 
     // T has the same type as the output z for z=op(a,b)
@@ -238,7 +242,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         GBURBLE ("(M transpose) ") ;
         GB_OK (GB_matrix_header_new (&MT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (MT, GrB_BOOL, T_is_csc, M, Mask_struct,
-            Werk)) ;
+            NULL, Werk)) ;
         M1 = MT ;
     }
 
@@ -261,7 +265,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         GBURBLE ("(A transpose) ") ;
         GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (AT, op->xtype, T_is_csc, A, A_is_pattern,
-            Werk)) ;
+            NULL, Werk)) ;
         A1 = AT ;
         ASSERT_MATRIX_OK (AT, "AT from transpose", GB0) ;
     }
@@ -273,7 +277,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         GBURBLE ("(B transpose) ") ;
         GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (BT, op->ytype, T_is_csc, B, B_is_pattern,
-            Werk)) ;
+            NULL, Werk)) ;
         B1 = BT ;
         ASSERT_MATRIX_OK (BT, "BT from transpose", GB0) ;
     }
@@ -389,7 +393,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
 
         GB_OK (GB_add (T, T_type, T_is_csc, M1, Mask_struct, Mask_comp,
             &mask_applied, A1, B1, is_eWiseUnion, alpha, beta, op, flipij,
-            false, Werk)) ;
+            /* A_and_B_are_disjoint: */ false, C_pji_controls, Werk)) ;
 
     }
     else
@@ -407,7 +411,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         // pruned by GB_hyper_prune, and thus no longer shallow.
 
         GB_OK (GB_emult (T, T_type, T_is_csc, M1, Mask_struct, Mask_comp,
-            &mask_applied, A1, B1, op, flipij, Werk)) ;
+            &mask_applied, A1, B1, op, flipij, C_pji_controls, Werk)) ;
 
         //----------------------------------------------------------------------
         // transplant shallow content from AT, BT, or MT
@@ -503,7 +507,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         // C<M> = accum (C,T)
         // GB_accum_mask also conforms C to its desired hypersparsity
         info = GB_accum_mask (C, M, MT, accum, &T, C_replace, Mask_comp,
-            Mask_struct, Werk) ;
+            Mask_struct, C_pji_controls, Werk) ;
         GB_Matrix_free (&MT) ;
         return (info) ;
     }

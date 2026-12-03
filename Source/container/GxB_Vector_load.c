@@ -60,9 +60,10 @@ GrB_Info GxB_Vector_load
     { 
         GB_RETURN_IF_NULL (*X) ;
     }
-    if (X_memsize < n * type->size)
+    if (n > GB_NMAX || X_memsize / type->size < n)
     { 
-        // X is too small
+        // n is too large, or X is too small (n * type->size can overflow, so
+        // compare the # of entries X can hold)
         return (GrB_INVALID_VALUE) ;
     }
     ASSERT_VECTOR_OK (V, "V to load (contents mostly ignored)", GB0) ;

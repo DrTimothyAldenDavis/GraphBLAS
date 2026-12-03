@@ -42,6 +42,10 @@ GrB_Info GB_Vector_diag     // extract a diagonal from a matrix, as a vector
     ASSERT (!GB_any_aliased (A, V)) ;       // A and V cannot be aliased
     ASSERT (!GB_IS_HYPERSPARSE (V)) ;       // vectors cannot be hypersparse
 
+    // get the V_pji_controls for the input/output matrix C
+    int V_pji_controls [3] ;
+    GB_pji_controls (V_pji_controls, V) ;
+
     int header_arena = GB_arena (V->header_mem) ;
     int data_arena = V->data_arena ;
     uint64_t mem = GB_mem (data_arena, 0) ;
@@ -109,7 +113,7 @@ GrB_Info GB_Vector_diag     // extract a diagonal from a matrix, as a vector
     struct GB_Scalar_opaque scalar_header ;
     GrB_Scalar scalar = GB_Scalar_wrap (&scalar_header, GrB_INT64, &k) ;
     GB_OK (GB_matrix_header_new (&T, header_arena, data_arena)) ;
-    GB_OK (GB_selector (T, GrB_DIAG, false, A, scalar, Werk)) ;
+    GB_OK (GB_selector (T, GrB_DIAG, false, A, scalar, V_pji_controls, Werk)) ;
     GB_OK (GB_convert_any_to_hyper (T, Werk)) ;
     GB_MATRIX_WAIT (T) ;
     ASSERT_MATRIX_OK (T, "T = diag (A,k)", GB0) ;

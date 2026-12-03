@@ -57,6 +57,6 @@ GrB_Info GB_dup             // make an exact copy of a matrix
     return (GB_dup_worker (Chandle, A->iso, A, /* numeric: */ true,
         /* C->type is the same as A->type: */ NULL,
         /* C has the same ints as A: */ A->p_is_32, A->j_is_32, A->i_is_32,
-        header_arena, data_arena, Werk)) ;
+        /* copy_controls: */ true, header_arena, data_arena, Werk)) ;
 }
 

@@ -30,16 +30,17 @@ GrB_Info GB_cuda_apply_binop
     const GrB_BinaryOp op,
     const GrB_Matrix A,
     const GB_void *scalarx,
-    const bool bind1st
+    const bool bind1st,
+    const int device
 )
 {
 
     GrB_Info info ;
     GB_void *scalarx_cuda = NULL ;
     cudaStream_t stream = nullptr ;
-    int device = Cx_arena - GxB_NARENAS ;
     uint64_t scalarx_cuda_mem = GB_mem (Cx_arena, 0) ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
     GB_OK (GB_wait_arenas (A)) ;
 
@@ -71,13 +72,14 @@ GrB_Info GB_cuda_apply_binop
     int64_t raw_gridsz = GB_ICEIL (anz, GB_CUDA_APPLY_CHUNKSIZE) ;
     // cap #of blocks to 256 * #of sms
     int32_t gridsz = std::min (raw_gridsz, (int64_t) (number_of_sms * 256)) ;
+    gridsz = std::max (gridsz, 1) ;
 
     GBURBLE ("(cuda apply binop, device %d, sms: %d, gridsz: %d) ",
         device, number_of_sms, gridsz) ;
 
     if (bind1st)
     {
-        GB_OK (GB_cuda_apply_bind1st_jit (Cx, ctype, op, A, 
+        GB_OK (GB_cuda_apply_bind1st_jit (Cx, ctype, op, A,
             scalarx_cuda, device, stream, gridsz)) ;
     }
     else
@@ -88,6 +90,6 @@ GrB_Info GB_cuda_apply_binop
 
     GB_FREE_WORKSPACE ;
     GB_OK (GB_cuda_stream_pool_release (&stream)) ;
-    return GrB_SUCCESS ; 
+    return (GrB_SUCCESS) ;
 }
 

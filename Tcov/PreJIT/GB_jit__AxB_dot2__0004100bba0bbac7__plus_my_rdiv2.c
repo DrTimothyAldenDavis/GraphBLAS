@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------
 // GB_jit__AxB_dot2__0004100bba0bbac7__plus_my_rdiv2.c
 //------------------------------------------------------------------------------
-// SuiteSparse:GraphBLAS v10.1.0, Timothy A. Davis, (c) 2017-2025,
+// SuiteSparse:GraphBLAS v10.6.0, Timothy A. Davis, (c) 2017-2026,
 // All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 // The above copyright and license do not apply to any
@@ -76,6 +76,7 @@ void my_rdiv2 (double *z, const double *x, const float *y)
 #define GB_PUTC(c,Cx,p) Cx [p] = c
 #define GB_Cp_TYPE uint64_t
 #define GB_Cj_TYPE uint64_t
+#define GB_Cj_SIGNED_TYPE int64_t
 #define GB_Ci_TYPE uint64_t
 #define GB_Ci_SIGNED_TYPE int64_t
 #define GB_Cp_BITS 64
@@ -90,6 +91,7 @@ void my_rdiv2 (double *z, const double *x, const float *y)
 #define GB_NO_MASK     1
 #define GB_Mp_TYPE uint64_t
 #define GB_Mj_TYPE uint64_t
+#define GB_Mj_SIGNED_TYPE int64_t
 #define GB_Mi_TYPE uint64_t
 #define GB_Mi_SIGNED_TYPE int64_t
 #define GB_Mp_BITS 64
@@ -114,6 +116,7 @@ void my_rdiv2 (double *z, const double *x, const float *y)
 #define GB_GETA(a,Ax,p,iso) a = (float) (Ax [p])
 #define GB_Ap_TYPE uint64_t
 #define GB_Aj_TYPE uint64_t
+#define GB_Aj_SIGNED_TYPE int64_t
 #define GB_Ai_TYPE uint64_t
 #define GB_Ai_SIGNED_TYPE int64_t
 #define GB_Ap_BITS 64
@@ -138,6 +141,7 @@ void my_rdiv2 (double *z, const double *x, const float *y)
 #define GB_GETB(b,Bx,p,iso) b = (double) (Bx [p])
 #define GB_Bp_TYPE uint64_t
 #define GB_Bj_TYPE uint64_t
+#define GB_Bj_SIGNED_TYPE int64_t
 #define GB_Bi_TYPE uint64_t
 #define GB_Bi_SIGNED_TYPE int64_t
 #define GB_Bp_BITS 64

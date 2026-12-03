@@ -53,7 +53,8 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         const GrB_Scalar scalar,    // scalar to bind to binary operator
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
-    GB_Werk Werk
+    const int C_pji_controls [3],
+    const int device            // device to use
 )
 {
 
@@ -66,8 +67,6 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
     ASSERT (Thandle != NULL) ;
     GrB_Matrix T = (*Thandle) ;     // just the header of T is given on input
     ASSERT (T != NULL) ;
-
-    int device = data_arena - GxB_NARENAS ;
 
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -93,6 +92,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
 
     size_t csize = ctype->size ;
 
+    CUDA_OK (cudaSetDevice (device)) ;
     GB_OK (GB_cuda_stream_pool_acquire (device, &stream)) ;
     GB_OK (GB_wait_arenas (A)) ;
 
@@ -104,8 +104,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
     size_t key_size = 2 * ((Key_is_32) ? sizeof (uint32_t) : sizeof (uint64_t));
 
     // allocate iwork of size anz
-    Key_input = (GB_void *) GB_MALLOC_MEMORY (anz+1, key_size,
-        &Key_input_mem) ;
+    Key_input = (GB_void *) GB_MALLOC_MEMORY (anz+1, key_size, &Key_input_mem) ;
     if (Key_input == NULL)
     { 
         // out of memory
@@ -143,7 +142,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
 
     // T is created using the requested integers of C.
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_HYPERSPARSE, anz, avdim, avlen, Werk) ;
+        GxB_HYPERSPARSE, anz, avdim, avlen, C_pji_controls) ;
 
     // initialize the header of T, with no content,
     // and initialize the type and dimension of T.
@@ -156,9 +155,9 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
 
     GB_void *X = NULL ;
 
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
     // construct Swork if necessary
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
 
     if (op != NULL && !C_iso)
     { 
@@ -186,7 +185,7 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
     { 
         // Swork = op (A)
         info = GB_apply_op (Swork, data_arena, ctype, C_code_iso, op, scalar,
-            binop_bind1st, flipij, A, Werk) ;
+            binop_bind1st, flipij, A, NULL) ;
         ASSERT (info == GrB_SUCCESS) ;
         // GB_cuda_builder will not need to typecast Swork to T->x, and it may
         // choose to transplant it into T->x
@@ -203,9 +202,9 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         stype = atype ;
     }
 
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
     // build the matrix: T = (ctype) A' or op ((xtype) A')
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
 
     GB_OK (GB_cuda_builder (
         Thandle,    // create T using an existing header
@@ -228,12 +227,13 @@ GrB_Info GB_cuda_transpose      // T=A', T=(ctype)A' or T=op(A')
         true,       // J_is_32: not used
         Cp_is_32, Cj_is_32, Ci_is_32, // integer sizes for T 
         true,       // tuples known to have no duplicates
-        false       // tuples are not sorted on input
+        false,      // tuples are not sorted on input
+        device      // device to use
     )) ;
 
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
     // return result
-    //------------------------------------------------------------------
+    //--------------------------------------------------------------------------
 
     GB_FREE_WORKSPACE ;
     ASSERT (!GB_JUMBLED (*Thandle)) ;

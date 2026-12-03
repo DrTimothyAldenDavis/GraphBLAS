@@ -110,7 +110,8 @@ GrB_Info GB_reduce_to_scalar    // z = reduce_to_scalar (A)
     info = GrB_NO_VALUE ;
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (GB_cuda_reduce_to_scalar_branch (monoid, A))
+    int device ;
+    if (GB_cuda_reduce_to_scalar_branch (&device, monoid, A))
     {
 
         //----------------------------------------------------------------------
@@ -118,7 +119,7 @@ GrB_Info GB_reduce_to_scalar    // z = reduce_to_scalar (A)
         //----------------------------------------------------------------------
 
         GrB_Matrix V = NULL ;
-        info = GB_cuda_reduce_to_scalar (z, &V, monoid, A) ;
+        info = GB_cuda_reduce_to_scalar (z, &V, monoid, A, device) ;
 
         if (V != NULL)
         {
@@ -150,7 +151,6 @@ GrB_Info GB_reduce_to_scalar    // z = reduce_to_scalar (A)
             // (out of memory, or other error)
             return (info) ;
         }
-
     }
     #endif
 

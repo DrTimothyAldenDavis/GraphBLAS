@@ -58,12 +58,14 @@ void mexFunction
     // OK (GxB_Matrix_fprint (A, "A", 2, NULL)) ;
 
     // B = reshape (A, m2, n2), by column
+    printf ("B = reshape (A, m2, n2), by column\n") ;
     OK (GxB_Matrix_reshapeDup (&B, A, /* by col: */ true, m2, n2, NULL)) ;
-    // OK (GxB_Matrix_fprint (B, "B", 2, NULL)) ;
+    OK (GxB_Matrix_fprint (B, "B", 2, NULL)) ;
 
     // C = reshape (B, n1, n1), by column
+    printf ("C = reshape (B, n1, n1), by column\n") ;
     OK (GxB_Matrix_reshapeDup (&C, B, /* by col: */ true, n1, n1, NULL)) ;
-    // OK (GxB_Matrix_fprint (C, "C", 2, NULL)) ;
+    OK (GxB_Matrix_fprint (C, "C", 2, NULL)) ;
 
     // assert that A == C
     bool ok = GB_mx_isequal (A, C, 0) ;

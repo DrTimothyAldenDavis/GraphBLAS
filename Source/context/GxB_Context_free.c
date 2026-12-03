@@ -2,7 +2,7 @@
 // GxB_Context_free: free a Context
 //------------------------------------------------------------------------------
 
-// SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2025, All Rights Reserved.
+// SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2026, All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
 //------------------------------------------------------------------------------
@@ -10,7 +10,7 @@
 // Predefined Contexts (GxB_CONTEXT_WORLD in particular) are not freed.
 // Attempts to do so are silently ignored.
 
-// If the Context to be freed is also currently the Context any user thread,
+// If the Context to be freed is also currently the Context of any user thread,
 // then results are undefined.  Before freeing a Context, first disengage it
 // from any user thread that might have it engaged as their Context object,
 // via any of the following:

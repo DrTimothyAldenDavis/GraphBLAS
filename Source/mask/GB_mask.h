@@ -21,6 +21,7 @@ GrB_Info GB_mask                // C<M> = Z
     const bool C_replace,       // true if clear(C) to be done first
     const bool Mask_comp,       // true if M is to be complemented
     const bool Mask_struct,     // if true, use the only structure of M
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -33,6 +34,7 @@ GrB_Info GB_masker          // R = masker (C, M, Z)
     const bool Mask_struct, // if true, use the only structure of M
     const GrB_Matrix C,     // input C matrix
     const GrB_Matrix Z,     // input Z matrix
+    const int R_pji_controls [3],
     GB_Werk Werk
 ) ;
 

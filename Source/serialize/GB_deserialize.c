@@ -122,6 +122,19 @@ GrB_Info GB_deserialize             // deserialize a matrix from a blob
     GB_BLOB_READ (Ci_nblocks, int32_t) ; GB_BLOB_READ (Ci_method, int32_t) ;
     GB_BLOB_READ (Cx_nblocks, int32_t) ; GB_BLOB_READ (Cx_method, int32_t) ;
 
+    // The five *_nblocks counts index arrays of block sizes read next, each
+    // of *_nblocks uint64_t values (GB_BLOB_READS).  A corrupt blob can hold
+    // any value for them, so check that they are nonnegative and that all
+    // five arrays fit in the blob, before GB_BLOB_READS points into it.
+    if (Cp_nblocks < 0 || Ch_nblocks < 0 || Cb_nblocks < 0 ||
+        Ci_nblocks < 0 || Cx_nblocks < 0 ||
+        (uint64_t) Cp_nblocks + Ch_nblocks + Cb_nblocks + Ci_nblocks +
+            Cx_nblocks > (blob_memsize - s) / sizeof (uint64_t))
+    { 
+        // blob is invalid
+        return (GrB_INVALID_OBJECT)  ;
+    }
+
     int32_t sparsity = sparsity_iso_csc / 4 ;
     bool iso = ((sparsity_iso_csc & 2) == 2) ;
     bool is_csc = ((sparsity_iso_csc & 1) == 1) ;

@@ -44,6 +44,7 @@ GrB_Info GB_subref_phase2               // count nnz in each C(:,j)
     const bool I_is_32,         // if true, I is 32-bit; else 64-bit
     const bool symbolic,
     const int data_arena,
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -104,7 +105,8 @@ GrB_Info GB_subref_phase2               // count nnz in each C(:,j)
 
     // clear Cwork [k] for fine tasks that compute vector k
     #ifdef GB_DEBUG
-    GB_memset (Cwork, 0xFF, (Cnvec+1) * sizeof (uint64_t), nthreads) ;
+    GB_memset (Cwork, GB_arena (Cwork_mem), 0xFF,
+        (Cnvec+1) * sizeof (uint64_t), nthreads) ;
     #endif
     for (int taskid = 0 ; taskid < ntasks ; taskid++)
     {
@@ -163,7 +165,7 @@ GrB_Info GB_subref_phase2               // count nnz in each C(:,j)
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     ASSERT (p_Cp_is_32 != NULL) ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_AUTO_SPARSITY, cnz, nI, nJ, Werk) ;
+        GxB_AUTO_SPARSITY, cnz, nI, nJ, C_pji_controls) ;
 
     void *Cp = NULL ; uint64_t Cp_mem = mem ;
 
@@ -178,8 +180,9 @@ GrB_Info GB_subref_phase2               // count nnz in each C(:,j)
             return (GrB_OUT_OF_MEMORY) ;
         }
         int nthreads_max = GB_Context_nthreads_max ( ) ;
-        GB_cast_int (Cp, GB_UINT32_code, Cwork, GB_UINT64_code, Cnvec+1,
-            nthreads_max) ;
+        GB_cast_int (Cp, GB_UINT32_code, data_arena,
+                     Cwork, GB_UINT64_code, GB_arena (Cwork_mem),
+                     Cnvec+1, nthreads_max) ;
     }
     else
     { 

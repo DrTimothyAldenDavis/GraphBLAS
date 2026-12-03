@@ -196,6 +196,7 @@ GrB_Info GB_subassign_05e
     const GrB_Matrix M,
     const void *scalar,
     const GrB_Type scalar_type,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

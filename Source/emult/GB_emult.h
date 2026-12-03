@@ -38,6 +38,7 @@ GrB_Info GB_emult           // C=A.*B or C<M>=A.*B
     const GrB_Matrix B,     // input B matrix
     const GrB_BinaryOp op,  // op to perform C = op (A,B)
     const bool flipij,      // if true, i,j must be flipped
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -74,6 +75,7 @@ GrB_Info GB_emult_08_phase0     // find vectors in C for C=A.*B or C<M>=A.*B
     const GrB_Matrix A,
     const GrB_Matrix B,
     const int data_arena,           // arena for the C matrix data
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

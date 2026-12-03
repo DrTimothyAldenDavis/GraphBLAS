@@ -16,13 +16,14 @@
 // phase2: computes C, using the counts computed by phase1.
 
 // for eWiseUnion:
-//      #define GB_IS_EWISEUNION 1
-//      if A(i,j) is not present: C(i,j) = alpha + B(i,j)
-//      if B(i,j) is not present: C(i,j) = A(i,j) + beta
+// #define GB_IS_EWISEUNION 1
+// if A(i,j) is not present: C(i,j) = alpha + B(i,j)
+// if B(i,j) is not present: C(i,j) = A(i,j) + beta
+
 // for eWiseAdd:
-//      #define GB_IS_EWISEUNION 0
-//      if A(i,j) is not present: C(i,j) = B(i,j)
-//      if B(i,j) is not present: C(i,j) = A(i,j)
+// #define GB_IS_EWISEUNION 0
+// if A(i,j) is not present: C(i,j) = B(i,j)
+// if B(i,j) is not present: C(i,j) = A(i,j)
 
 {
 
@@ -35,6 +36,7 @@
     GB_Ap_DECLARE (Ap, const) ; GB_Ap_PTR (Ap, A) ;
     GB_Ai_DECLARE (Ai, const) ; GB_Ai_PTR (Ai, A) ;
     const int8_t *restrict Ab = A->b ;
+    const int Ab_arena = GB_arena (A->b_mem) ;
     const int64_t vlen = A->vlen ;
 
     #ifdef GB_JIT_KERNEL
@@ -49,6 +51,7 @@
     GB_Bp_DECLARE (Bp, const) ; GB_Bp_PTR (Bp, B) ;
     GB_Bi_DECLARE (Bi, const) ; GB_Bi_PTR (Bi, B) ;
     const int8_t *restrict Bb = B->b ;
+    const int Bb_arena = GB_arena (B->b_mem) ;
 
     #ifdef GB_JIT_KERNEL
     #define B_is_bitmap GB_B_IS_BITMAP
@@ -131,25 +134,31 @@
         GB_Ch_DECLARE (Ch, const) ; GB_Ch_PTR (Ch, C) ;
         GB_Ci_DECLARE (Ci,      ) ; GB_Ci_PTR (Ci, C) ;
         int8_t *restrict Cb = C->b ;
+        const int Cb_arena = GB_arena (C->b_mem) ;
         GB_C_NHELD (cnz) ;      // const int64_t cnz = GB_nnz_held (C) ;
 
     #endif
-
 
     //--------------------------------------------------------------------------
     // C=A+B, C<M>=A+B, or C<!M>=A+B: 3 cases for the sparsity of C
     //--------------------------------------------------------------------------
 
+    #include "include/GB_ewise_shared_definitions.h"
+
     #if ( GB_ADD_PHASE == 1 )
 
+        //----------------------------------------------------------------------
         // phase1: symbolic phase
+        //----------------------------------------------------------------------
+
         // C is sparse or hypersparse (never bitmap or full)
         #include "template/GB_add_sparse_template.c"
 
     #else
 
+        //----------------------------------------------------------------------
         // phase2: numerical phase
-        #include "include/GB_add_shared_definitions.h"
+        //----------------------------------------------------------------------
 
         #ifdef GB_JIT_KERNEL
         {
@@ -190,13 +199,4 @@
 
     #endif
 }
-
-#undef GB_C_ISO
-#undef GB_ISO_ADD
-#undef GB_LOAD_A
-#undef GB_LOAD_B
-#undef GB_ADD_AIJ_PLUS_BETA
-#undef GB_ADD_ALPHA_PLUS_BIJ
-#undef GB_ADD_AIJ_PLUS_BIJ
-#undef GB_IS_EWISEUNION
 

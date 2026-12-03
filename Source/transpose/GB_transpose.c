@@ -66,6 +66,7 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
         const GrB_Scalar scalar,    // scalar to bind to binary operator
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -249,7 +250,7 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
 
         // T is created using the requested integers of C.
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-            GxB_HYPERSPARSE, 0, avdim, avlen, Werk) ;
+            GxB_HYPERSPARSE, 0, avdim, avlen, C_pji_controls) ;
 
         // create a new empty matrix T, with the new type and dimensions.
         GB_OK (GB_new_bix (&T, // hyper, existing header
@@ -754,11 +755,13 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
 
         info = GrB_NO_VALUE ;
         #if defined ( GRAPHBLAS_HAS_CUDA )
-        if (GB_cuda_transpose_branch (data_arena, ctype, A, op, scalar))
+        int device ;
+        if (GB_cuda_transpose_branch (&device, data_arena, ctype, A, op,
+            scalar))
         {
             info = GB_cuda_transpose (&T, data_arena, ctype, C_is_csc, C_iso,
                 C_code_iso, A, in_place, op, scalar, binop_bind1st, flipij,
-                Werk) ;
+                C_pji_controls, device) ;
             if (!(info == GrB_NO_VALUE || info == GrB_SUCCESS))
             {
                 // out-of-memory, JIT error, or other error occurred
@@ -807,7 +810,7 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
                 GBURBLE ("(builder transpose) ") ;
                 GB_OK (GB_transpose_builder (&T, ctype, C_is_csc, C_iso,
                     C_code_iso, A, in_place, op, scalar, binop_bind1st, flipij,
-                    Werk)) ;
+                    C_pji_controls, Werk)) ;
 
             }
             else
@@ -821,7 +824,8 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
                 GBURBLE ("(bucket transpose) ") ;
                 GB_OK (GB_transpose_bucket (T, C_code_iso, ctype, C_is_csc, A,
                     op, scalar, binop_bind1st,
-                    nworkspaces_bucket, nthreads_bucket, Werk)) ;
+                    nworkspaces_bucket, nthreads_bucket,
+                    C_pji_controls, Werk)) ;
 
                 ASSERT_MATRIX_OK (T, "T from bucket", GB0) ;
                 ASSERT (GB_JUMBLED_OK (T)) ;
@@ -837,8 +841,9 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
     // In case T was created using the integers of A, it must be converted to
     // the requested integers of C.  This does nothing if T was already created
     // in that form.
+
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GB_sparsity (T), anz, avdim, avlen, Werk) ;
+        GB_sparsity (T), anz, avdim, avlen, C_pji_controls) ;
     GB_OK (GB_convert_int (T, Cp_is_32, Cj_is_32, Ci_is_32, true)) ;
 
     //==========================================================================

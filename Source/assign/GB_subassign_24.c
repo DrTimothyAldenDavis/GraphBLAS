@@ -20,14 +20,19 @@
 // A can be jumbled, in which case C is also jumbled.
 // A can have any sparsity structure (sparse, hyper, bitmap, or full).
 
+#define GB_FREE_ALL                                     \
+{                                                       \
+    GB_phybix_free (C) ;                                \
+}
+
 #include "pending/GB_Pending.h"
 #include "assign/GB_subassign_dense.h"
-#define GB_FREE_ALL ;
 
 GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
 (
     GrB_Matrix C,           // output matrix to modify
     const GrB_Matrix A,     // input matrix to copy
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -66,18 +71,13 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
     C->jumbled = false ;        // prior contents of C are discarded
     const bool C_iso = A->iso ; // C is iso if A is iso
 
-    // save the sparsity control of C
-    int C_sparsity_control = C->sparsity_control ;
-    float C_hyper_switch = C->hyper_switch ;
-    float C_bitmap_switch = C->bitmap_switch ;
+    //--------------------------------------------------------------------------
+    // C = A
+    //--------------------------------------------------------------------------
 
     ASSERT (!GB_ZOMBIES (A)) ;
     ASSERT (GB_JUMBLED_OK (A)) ;
     ASSERT (!GB_PENDING (A)) ;
-
-    //--------------------------------------------------------------------------
-    // C = A
-    //--------------------------------------------------------------------------
 
     bool copy_dense_A_to_C =            // copy from dense A to dense C if:
         (
@@ -111,7 +111,9 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
         // copy the pattern from A to C
         //----------------------------------------------------------------------
 
-        // clear prior content of C, but keep the CSR/CSC format and its type.
+        // clear prior content of C, but keep the CSR/CSC format and its type,
+        // and all its controls including its name.
+
         // C is allocated with its desired pji integers; can differ from A.
 
         bool C_is_csc = C->is_csc ;
@@ -119,9 +121,10 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
         // copy the pattern, not the values
         bool Cp_is_32, Cj_is_32, Ci_is_32 ;
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-            GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, Werk) ;
+            GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, C_pji_controls) ;
         GB_OK (GB_dup_worker (&C, C_iso, A, /* numeric: */ false, C->type,
-            Cp_is_32, Cj_is_32, Ci_is_32, header_arena, data_arena, Werk)) ;
+            Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+            header_arena, data_arena, Werk)) ;
         C->is_csc = C_is_csc ;      // do not change the CSR/CSC format of C
         // GB_assign_prep has assigned the C->x iso value, but this has just
         // been cleared, so it needs to be reassigned below by GB_cast_matrix.
@@ -137,14 +140,6 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
     }
 
     GB_OK (GB_cast_matrix (C, A)) ;
-
-    //--------------------------------------------------------------------------
-    // restore the sparsity control of C
-    //--------------------------------------------------------------------------
-
-    C->sparsity_control = C_sparsity_control ;
-    C->hyper_switch = C_hyper_switch ;
-    C->bitmap_switch = C_bitmap_switch ;
 
     //--------------------------------------------------------------------------
     // return the result

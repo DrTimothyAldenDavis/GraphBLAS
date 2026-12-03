@@ -413,16 +413,16 @@ void mexFunction
     // malloc/realloc wrappers
     //--------------------------------------------------------------------------
 
-    size_t nbytes ;
+    uint64_t mem = 0 ;
     bool ok = false ;
-    int *p = GB_malloc_memory (4, sizeof (int), &nbytes) ;
+    int *p = GB_malloc_memory (4, sizeof (int), &mem) ;
     CHECK (p != NULL) ;
-    p = GB_realloc_memory (1024*1024, sizeof (int), p, &nbytes, &ok) ;
+    p = GB_realloc_memory (1024*1024, sizeof (int), p, &mem, &ok) ;
     CHECK (p != NULL) ;
     CHECK (ok) ;
-    p = GB_realloc_memory (4, GB_NMAX + 1, p, &nbytes, &ok) ;
+    p = GB_realloc_memory (4, GB_NMAX + 1, p, &mem, &ok) ;
     CHECK (!ok) ;
-    GB_free_memory ((void **) &p, nbytes) ;
+    GB_free_memory ((void **) &p, mem) ;
 
     //--------------------------------------------------------------------------
     // try to import a huge full matrix (this will fail):

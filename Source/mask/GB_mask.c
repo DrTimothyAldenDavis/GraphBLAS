@@ -127,6 +127,7 @@ GrB_Info GB_mask                // C<M> = Z
     const bool C_replace,       // true if clear(C) to be done first
     const bool Mask_comp,       // true if M is to be complemented
     const bool Mask_struct,     // if true, use the only structure of M
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -267,7 +268,7 @@ GrB_Info GB_mask                // C<M> = Z
                 // The C0 matrix is created as hypersparse.
                 bool Cp_is_32, Cj_is_32, Ci_is_32 ;
                 GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-                    GxB_HYPERSPARSE, 1, vlen, vdim, Werk) ;
+                    GxB_HYPERSPARSE, 1, vlen, vdim, C_pji_controls) ;
                 GB_OK (GB_new_bix (&C0, // sparse or hyper, new header
                     C_result->type, vlen, vdim, GB_ph_calloc, R_is_csc,
                     GxB_HYPERSPARSE, true, C_result->hyper_switch, 0, 0,
@@ -314,7 +315,8 @@ GrB_Info GB_mask                // C<M> = Z
         //----------------------------------------------------------------------
 
         GB_OK (GB_matrix_header_new (&R, data_arena, data_arena)) ;
-        GB_OK (GB_masker (R, R_is_csc, M, Mask_comp, Mask_struct, C, Z, Werk)) ;
+        GB_OK (GB_masker (R, R_is_csc, M, Mask_comp, Mask_struct, C, Z,
+            C_pji_controls, Werk)) ;
 
         //----------------------------------------------------------------------
         // free temporary matrices Z and C0

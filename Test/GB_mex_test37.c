@@ -650,6 +650,10 @@ void mexFunction
     ERR (GxB_BinaryOp_new_IndexOp (&Crud_Bop, Iop, Crud_Scalar)) ;
     ERR (GrB_Matrix_apply (A, NULL, NULL, (GrB_UnaryOp) Bop, A, NULL)) ;
 
+    expected = GrB_EMPTY_OBJECT ;
+    OK (GrB_Scalar_clear (Theta)) ;
+    ERR (GxB_BinaryOp_new_IndexOp (&Crud_Bop, Iop, Theta)) ;
+
     //------------------------------------------------------------------------
     // JIT testing
     //------------------------------------------------------------------------

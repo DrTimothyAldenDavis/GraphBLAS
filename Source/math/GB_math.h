@@ -1014,17 +1014,24 @@ inline GxB_FC64_t GB_cexp2 (GxB_FC64_t x)
 
 inline GxB_FC64_t GB_cexpm1 (GxB_FC64_t x)
 {
-    // FUTURE: GB_cexpm1 is not accurate
-    // z = cexp (x) - 1
-    GxB_FC64_t z = GB_cexp (x) ;
-    return (GB_CMPLX64 (GB_creal (z) - 1, GB_cimag (z))) ;
+    // z = cexp (x) - 1, using an accurate method
+    double xreal = GB_creal (x) ;
+    double ximag = GB_cimag (x) ;
+    double t = sin (ximag / 2) ;
+    double zreal = expm1 (xreal) * cos (ximag) - 2 * t * t ;
+    double zimag = exp (xreal) * sin (ximag) ;
+    return (GB_CMPLX64 (zreal, zimag)) ;
 }
 
 #define     GJ_cexpm1_DEFN                                              \
 "GxB_FC64_t GJ_cexpm1 (GxB_FC64_t x)                                \n" \
 "{                                                                  \n" \
-"    GxB_FC64_t z = GB_cexp (x) ;                                   \n" \
-"    return (GJ_CMPLX64 (GB_creal (z) - 1, GB_cimag (z))) ;         \n" \
+"   double xreal = GB_creal (x) ;                                   \n" \
+"   double ximag = GB_cimag (x) ;                                   \n" \
+"   double t = sin (ximag / 2) ;                                    \n" \
+"   double zreal = expm1 (xreal) * cos (ximag) - 2 * t * t ;        \n" \
+"   double zimag = exp (xreal) * sin (ximag) ;                      \n" \
+"   return (GB_CMPLX64 (zreal, zimag)) ;                            \n" \
 "}"
 
 //------------------------------------------------------------------------------
@@ -1057,15 +1064,22 @@ inline GxB_FC32_t GB_cexpm1f (GxB_FC32_t x)
 
 inline GxB_FC64_t GB_clog1p (GxB_FC64_t x)
 {
-    // FUTURE: GB_clog1p is not accurate
-    // z = clog (1+x)
-    return (GB_clog (GB_CMPLX64 (GB_creal (x) + 1, GB_cimag (x)))) ;
+    // z = clog (1+x), using an accurate method
+    double xreal = GB_creal (x) ;
+    double ximag = GB_cimag (x) ;
+    double zreal = log1p (2 * xreal + xreal*xreal + ximag*ximag) / 2 ;
+    double zimag = atan2 (ximag, 1 + xreal) ;
+    return (GB_CMPLX64 (zreal, zimag)) ;
 }
 
 #define     GJ_clog1p_DEFN                                                  \
 "GxB_FC64_t GJ_clog1p (GxB_FC64_t x)                                    \n" \
 "{                                                                      \n" \
-"    return (GB_clog (GJ_CMPLX64 (GB_creal (x) + 1, GB_cimag (x)))) ;   \n" \
+"   double xreal = GB_creal (x) ;                                       \n" \
+"   double ximag = GB_cimag (x) ;                                       \n" \
+"   double zreal = log1p (2 * xreal + xreal*xreal + ximag*ximag) / 2 ;  \n" \
+"   double zimag = atan2 (ximag, 1 + xreal) ;                           \n" \
+"   return (GB_CMPLX64 (zreal, zimag)) ;                                \n" \
 "}"
 
 //------------------------------------------------------------------------------

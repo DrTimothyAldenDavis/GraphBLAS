@@ -3,7 +3,7 @@ They are placed here to use as PreJIT kernels for the Tcov tests.
 
 This file has an intentionally stale function definition:
 
-    GB_jit__AxB_dot2__0004000bbb0bbbcd__plus_my_rdiv.c
+    GB_jit__AxB_dot2__0384000bbb0bbbcd__plus_my_rdiv.c
 
 This file has an intentionally stale GraphBLAS version:
 
@@ -11,27 +11,20 @@ This file has an intentionally stale GraphBLAS version:
 
 These files should be valid PreJIT kernels:
 
-    GB_jit__AxB_dot2__0004000bba0bbacf__plus_my_rdiv2.c
-    GB_jit__AxB_dot2__0004015bbb0bbbcd.c
-    GB_jit__AxB_dot2__0004100bba0baacf__plus_my_rdiv2.c
     GB_jit__AxB_dot2__0004100bba0babcd__plus_my_rdiv2.c
-    GB_jit__AxB_dot2__0004100bba0babcf__plus_my_rdiv2.c
     GB_jit__AxB_dot2__0004100bba0bbac7__plus_my_rdiv2.c
+    GB_jit__AxB_dot2__0384000bba0bbacf__plus_my_rdiv2.c
+    GB_jit__AxB_dot2__0384015bbb0bbbcd.c
+    GB_jit__AxB_dot2__0384100bba0baacf__plus_my_rdiv2.c
+    GB_jit__AxB_dot2__0384100bba0babcf__plus_my_rdiv2.c
     GB_jit__user_op__0__my_rdiv.c
 
 This file will contain an index of the kernels listed above:
 
     GB_prejit.c
 
-These files are created by test145 but must not be added as PreJIt kernels
-(adding them will reduce test coverage of GB_AxB_dot4.c):
-
-    GB_jit__AxB_dot4__0004014bbb0bbbc5.c
-    GB_jit__AxB_dot4__0004014bbb0bbbcd.c
-    GB_jit__AxB_dot4__0004014bbb0bbbcf.c
-    GB_jit__AxB_dot4__0004900bba0baacf__plus_my_rdiv2.c
-    GB_jit__AxB_dot4__0004900bba0babcf__plus_my_rdiv2.c
-    GB_jit__AxB_dot4__0004900bba0bbac7__plus_my_rdiv2.c
+The *dot4* files are created by test145 but must not be added as PreJIt kernels
+(adding them will reduce test coverage of GB_AxB_dot4.c).
 
 If GraphBLAS is modified, the JIT kernels can be recreated as follows:
 
@@ -52,10 +45,21 @@ If GraphBLAS is modified, the JIT kernels can be recreated as follows:
     GraphBLAS/Tcov/PreJIT.
 
     (6) Edit one of the JIT kernels to trigger a stale GraphBLAS version;
-        ( GB_jit__AxB_dot2__0004000bba0bbac7__plus_my_rdiv2.c ).
+        ( GB_jit__AxB_dot2__0004000bba0bbac7__plus_my_rdiv2.c ),
+        by revising the line with the current GraphBLAS version:
+
+            v [0] = 10 ; v [1] = 6 ; v [2] = 0 ;
+
+        with a stale version, such as:
+
+            v [0] = 9 ; v [1] = 5 ; v [2] = 0 ;     // intentionally stale
 
     (7) Edit the remaining JIT kernels so that they track whatever the current
-    GraphBLAS version is.
+    GraphBLAS version is, by replacing the line assigning to v [0..2] with:
+
+            v [0] = GxB_IMPLEMENTATION_MAJOR ;      // keep at current version
+            v [1] = GxB_IMPLEMENTATION_MINOR ;
+            v [2] = GxB_IMPLEMENTATION_SUB ;
 
     (8) Rerun the test coverage, using grbcov.m in GraphBLAS/Tcov, in MATLAB.
 

@@ -11,6 +11,9 @@
 
 bool GB_cuda_mxm_branch 
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix C,             // output matrix
     const GrB_Matrix M,             // mask matrix
     const GrB_Matrix A,             // input matrix
@@ -18,8 +21,8 @@ bool GB_cuda_mxm_branch
     const GrB_Semiring semiring     // semiring that defines C=A*B
 )
 {
-//  printf ("HACK: turn off cuda mxm\n") ; return (false) ;
 
+    (*device) = -1 ;
     if (GB_ngpus_to_use (1) == 0) return (false) ;
 
     int data_arena = C->data_arena ;
@@ -51,6 +54,7 @@ bool GB_cuda_mxm_branch
             && GB_shallow_arenas_ok (M) ;   // shallow data on same GPU
     }
 
+    (*device) = use_cuda ? dev : -1 ;
     return (use_cuda) ;
 }
 

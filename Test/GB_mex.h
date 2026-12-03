@@ -241,7 +241,8 @@ bool GB_mx_xsame    // true if arrays X and Y are the same (ignoring zombies)
     int8_t *Xb,     // bitmap of X and Y (NULL if no bitmap)
     int64_t len,    // length of X and Y
     size_t s,       // size of each entry of X and Y
-    int64_t *I      // row indices (for zombies), same length as X and Y
+    void *I,        // row indices (for zombies), same length as X and Y
+    bool I_is_32    // true if I is 32-bit, false if 64-bit
 ) ;
 
 bool GB_mx_xsame32  // true if arrays X and Y are the same (ignoring zombies)
@@ -250,7 +251,8 @@ bool GB_mx_xsame32  // true if arrays X and Y are the same (ignoring zombies)
     float *Y,   bool Y_iso,
     int8_t *Xb,     // bitmap of X and Y (NULL if no bitmap)
     int64_t len,    // length of X and Y
-    int64_t *I,     // row indices (for zombies), same length as X and Y
+    void *I,        // row indices (for zombies), same length as X and Y
+    bool I_is_32,   // true if I is 32-bit, false if 64-bit
     float eps       // error tolerance allowed (eps > 0)
 ) ;
 
@@ -260,7 +262,8 @@ bool GB_mx_xsame64  // true if arrays X and Y are the same (ignoring zombies)
     double *Y,  bool Y_iso,
     int8_t *Xb,     // bitmap of X and Y (NULL if no bitmap)
     int64_t len,    // length of X and Y
-    int64_t *I,     // row indices (for zombies), same length as X and Y
+    void *I,        // row indices (for zombies), same length as X and Y
+    bool I_is_32,   // true if I is 32-bit, false if 64-bit
     double eps      // error tolerance allowed (eps > 0)
 ) ;
 

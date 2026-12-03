@@ -82,7 +82,8 @@ GrB_Info GB_add             // C=A+B, C<M>=A+B, or C<!M>=A+B
     const GrB_Scalar beta,  // nonempty scalars for GxB_eWiseUnion
     const GrB_BinaryOp op,  // op to perform C = op (A,B)
     const bool flipij,      // if true, i,j must be flipped
-    const bool A_and_B_are_disjoint,   // if true, A and B are disjoint
+    const bool A_and_B_are_disjoint,    // if true, A and B are disjoint
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -136,11 +137,13 @@ GrB_Info GB_add             // C=A+B, C<M>=A+B, or C<!M>=A+B
     //--------------------------------------------------------------------------
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (GB_cuda_add_branch (C, ctype, M, Mask_struct, Mask_comp, A, B, op))
+    int device ;
+    if (GB_cuda_add_branch (&device, C, ctype, M, Mask_struct, Mask_comp,
+        A, B, op))
     {
         info = GB_cuda_add (C, ctype, C_is_csc, M, Mask_struct, Mask_comp,
             A, B, is_eWiseUnion, alpha, beta, op, flipij,
-            A_and_B_are_disjoint, Werk) ;
+            A_and_B_are_disjoint, C_pji_controls, device) ;
         if (info == GrB_SUCCESS)
         {
             // CUDA handled the add
@@ -180,7 +183,7 @@ GrB_Info GB_add             // C=A+B, C<M>=A+B, or C<!M>=A+B
         // input/output to phase0:
         &C_sparsity,
         // original input:
-        (apply_mask) ? M : NULL, A, B, data_arena, Werk)) ;
+        (apply_mask) ? M : NULL, A, B, data_arena, C_pji_controls, Werk)) ;
 
     GBURBLE ("add:(%s<%s%s>=%s+%s) ",
         GB_sparsity_char (C_sparsity),

@@ -58,9 +58,10 @@ static inline void *GB_calloc_helper
 
     if (p != NULL)
     { 
-        // clear the block of memory with a parallel memset on the CPU
+        // clear the block of memory with a parallel memset on the CPU,
+        // or GB_cuda_memset on the GPU
         int nthreads_max = GB_Context_nthreads_max ( ) ;
-        GB_memset (p, 0, (*memsize), nthreads_max) ;
+        GB_memset (p, arena, 0, (*memsize), nthreads_max) ;
     }
 
     return (p) ;
@@ -100,7 +101,7 @@ GB_CALLBACK_CALLOC_MEMORY_PROTO (GB_calloc_memory)
     size_of_item = GB_IMAX (1, size_of_item) ;
 
     bool ok = GB_uint64_multiply (&memsize, nitems, size_of_item) ;
-    if (!ok || nitems > GB_NMAX || size_of_item > GB_NMAX)
+    if (!ok || nitems > GB_NMAX || size_of_item > GB_NMAX || memsize > SIZE_MAX)
     { 
         // overflow
         (*mem) = GB_mem (arena, 0) ;

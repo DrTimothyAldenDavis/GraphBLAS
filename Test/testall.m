@@ -33,7 +33,7 @@ end
 % single thread
 s {1} = [1 1] ;
 
-% all pji_controls
+% all pji_ctrl
 o = 0:7 ;
 
 % clear the statement coverage counts
@@ -121,9 +121,14 @@ F100 = {4,4,0,0} ;
 set_malloc_debug (mdebug, 1) ;
 
 % < 1 second: debug_on
+logstat ('test315'    ,t, J0   , F0   ) ; % per-matrix int hints persist
 logstat ('test01'     ,t, J40  , F10  ) ; % error handling
+logstat ('test314'    ,t, J0   , F0   ) ; % indexed op flip in generic saxpy
+logstat ('test313'    ,t, J0   , F0   ) ; % select with nonzombie UDT
+logstat ('test312'    ,t, J0   , F0   ) ; % int hints with zombies, pending
 logstat ('test311'    ,t, J4   , F1   ) ; % reshape, large matrices
 logstat ('test310'    ,t, J4   , F1   , [0:3]) ; % reshape, use 0:3 pji control
+                                          % (see comments in test310.m). 
 logstat ('test309'    ,t, J40  , F11  ) ; % select with VALUE* typecast
 logstat ('test308'    ,t, J4   , F1   ) ; % resize, special case
 logstat ('test307'    ,t, J4   , F1   ) ; % arenas

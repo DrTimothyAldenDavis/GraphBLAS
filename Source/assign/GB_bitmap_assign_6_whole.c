@@ -67,6 +67,7 @@ GrB_Info GB_bitmap_assign_6_whole   // C bitmap, no M, no accum
     const void *scalar,         // input scalar
     const GrB_Type scalar_type, // type of input scalar
     #define assign_kind         GB_ASSIGN
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -119,7 +120,8 @@ GrB_Info GB_bitmap_assign_6_whole   // C bitmap, no M, no accum
             if (GB_IS_BITMAP (A))
             { 
                 // copy the bitmap
-                GB_memcpy (C->b, A->b, GB_nnz_held (A), nthreads_max) ;
+                GB_memcpy (C->b, GB_arena (C->b_mem), A->b, GB_arena (A->b_mem),
+                    GB_nnz_held (A), nthreads_max) ;
                 C->nvals = GB_nnz (A) ;
             }
             else
@@ -142,7 +144,7 @@ GrB_Info GB_bitmap_assign_6_whole   // C bitmap, no M, no accum
                 (GB_IS_HYPERSPARSE (A) && (sparsity_control & GxB_HYPERSPARSE)))
             { 
                 // C becomes sparse or hypersparse, the same as A
-                GB_OK (GB_subassign_24 (C, A, Werk)) ;
+                GB_OK (GB_subassign_24 (C, A, C_pji_controls, Werk)) ;
             }
             else
             { 

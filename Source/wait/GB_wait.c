@@ -63,6 +63,10 @@ GrB_Info GB_wait                // finish all pending computations
     GrB_Info info = GrB_SUCCESS ;
     ASSERT (A != NULL) ;
 
+    // get the A_pji_controls for the input/output matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
     int data_arena = A->data_arena ;
 
     GrB_Matrix T = NULL, W = NULL, S = NULL, Y = NULL ;
@@ -176,6 +180,7 @@ GrB_Info GB_wait                // finish all pending computations
         GB_BURBLE_MATRIX (A, "%s", "(wait: build pending tuples) ") ;
         GB_RETURN_IF_OUTPUT_IS_READONLY (A) ;
         GB_void *S_input = (A_iso) ? ((GB_void *) A->x) : NULL ;
+        int S_input_arena = (A_iso) ? GB_arena (A->x_mem) : -1 ;
         GrB_Type stype = (A_iso) ? A->type : A->Pending->type ;
 
         GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
@@ -196,6 +201,7 @@ GrB_Info GB_wait                // finish all pending computations
             A->Pending->nmax,       // size of Pending->[ijx] arrays
             true,                   // is_matrix: unused
             NULL, NULL, S_input,    // original I,J,S_input tuples
+            S_input_arena,
             A_iso,                  // pending tuples are iso if A is iso
             npending,               // # of tuples
             A->Pending->op,         // dup operator for assembling duplicates,
@@ -266,7 +272,8 @@ GrB_Info GB_wait                // finish all pending computations
         int64_t k = 0 ;
         GrB_Scalar scalar = GB_Scalar_wrap (&scalar_header, GrB_INT64, &k) ;
         GB_OK (GB_matrix_header_new (&W, data_arena, data_arena)) ;
-        GB_OK (GB_selector (W, GxB_NONZOMBIE, false, A, scalar, Werk)) ;
+        GB_OK (GB_selector (W, GxB_NONZOMBIE, false, A, scalar,
+            A_pji_controls, Werk)) ;
         GB_OK (GB_transplant (A, A->type, &W, Werk)) ;
         A->nzombies = 0 ;
     }
@@ -346,7 +353,8 @@ GrB_Info GB_wait                // finish all pending computations
 
     GB_OK (GB_matrix_header_new (&S, data_arena, data_arena)) ;
     GB_OK (GB_add (S, A->type, A->is_csc, NULL, 0, 0, &ignore, A, T,
-        false, NULL, NULL, op_2nd, false, true, Werk)) ;
+        false, NULL, NULL, op_2nd, false,
+        /* A_and_B_are_disjoint: */ true, A_pji_controls, Werk)) ;
     GB_Matrix_free (&T) ;
     ASSERT_MATRIX_OK (S, "S after GB_wait:add", GB0) ;
 

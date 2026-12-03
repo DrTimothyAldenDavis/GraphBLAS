@@ -11,6 +11,9 @@
 
 bool GB_cuda_transpose_branch
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const int C_arena,              // arena of header and data of C
     const GrB_Type ctype,
     const GrB_Matrix A,
@@ -18,8 +21,8 @@ bool GB_cuda_transpose_branch
     const GrB_Scalar scalar
 )
 {
-//  printf ("HACK: turn off cuda transpose\n") ; return (false) ;
 
+    (*device) = -1 ;
     if (GB_ngpus_to_use (1) == 0) return (false) ;
 
     int dev = C_arena - GxB_NARENAS ;
@@ -47,6 +50,7 @@ bool GB_cuda_transpose_branch
         use_cuda = use_cuda && GB_cuda_type_branch (scalar->type) ;
     }
 
+    (*device) = use_cuda ? dev : -1 ;
     return (use_cuda) ;
 }
 

@@ -94,6 +94,7 @@ void *GX_calloc_memory      /* pointer to allocated block of memory */      \
 void GX_memset                  /* parallel memset */                       \
 (                                                                           \
     void *dest,                 /* destination */                           \
+    const int dest_arena,       /* arena of destination */                  \
     const int c,                /* value to to set */                       \
     uint64_t n,                 /* # of bytes to set */                     \
     int nthreads                /* max # of threads to use */               \
@@ -179,6 +180,7 @@ GrB_Info GX_add_phase0          /* find vectors in C for C=A+B or C<M>=A+B*/\
     const GrB_Matrix A,         /* first input matrix */                    \
     const GrB_Matrix B,         /* second input matrix */                   \
     int data_arena,             /* arena to use */                          \
+    const int C_pji_controls [3],                                           \
     GB_Werk Werk                                                            \
 )
 

@@ -61,6 +61,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     const GrB_Matrix B_in,          // input matrix
     const GrB_Semiring semiring,    // semiring that defines C=A*B
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -183,7 +184,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
         GB_OK (GB_subref (Mwork, Mask_struct, M_in->is_csc, M_in,
             (A_is_hyper) ? Ah : GrB_ALL, A->j_is_32, cvlen,
             (B_is_hyper) ? Bh : GrB_ALL, B->j_is_32, cvdim,
-            false, Werk)) ;
+            false, NULL, Werk)) ;
         M = Mwork ;
         ASSERT_MATRIX_OK_OR_NULL (M, "M submask dot A'*B", GB0) ;
     }
@@ -209,13 +210,13 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     double work ;
     if (A_bitmap_or_full && !B_bitmap_or_full)
     { 
-        // A is bitmap/full, B is sparse/hyper; only B is scanned
-        work = bnz ;
+        // A is bitmap/full, B is sparse/hyper.
+        work = bnz * ((double) cvlen) ;
     }
     else if (!A_bitmap_or_full && B_bitmap_or_full)
     {
-        // A is sparse/hyper, B is bitmap/full; only A is scanned
-        work = anz ;
+        // A is sparse/hyper, B is bitmap/full.
+        work = anz * ((double) cvdim) ;
     }
     else if (A_bitmap_or_full && B_bitmap_or_full)
     { 
@@ -364,7 +365,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new matrix
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        C_sparsity, cnz, cvlen, cvdim, Werk) ;
+        C_sparsity, cnz, cvlen, cvdim, C_pji_controls) ;
 
     GB_OK (GB_new_bix (&C, // bitmap/full, existing header
         ctype, cvlen, cvdim, GB_ph_malloc, true, C_sparsity,
@@ -514,7 +515,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     if (A_or_B_hyper)
     { 
         GB_OK (GB_bitmap_expand_to_hyper (C, cvlen_final, cvdim_final,
-            A_in, B_in, Werk)) ;
+            A_in, B_in, C_pji_controls, Werk)) ;
     }
 
     //--------------------------------------------------------------------------

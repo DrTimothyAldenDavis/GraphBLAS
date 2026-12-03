@@ -71,7 +71,8 @@ for m = [1 5 10 100]
             C1 = GB_mex_subassign_alias (C, [ ], desc) ;
             C2 = GB_mex_subassign (C, C, [ ], C, [ ], [ ], desc) ;
             assert (GB_isequal_ignore_32 (C1, C2)) ;
-            % using GrB_Vector
+
+            % C<C,replace> = C, using GrB_Vector
             C2 = GB_mex_subassign (C, C, [ ], C, [ ], [ ], desc, 7) ;
             assert (GB_isequal_ignore_32 (C1, C2)) ;
 

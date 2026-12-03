@@ -29,6 +29,10 @@ GrB_Info GB_convert_full_to_sparse      // convert matrix from full to sparse
     ASSERT (!GB_JUMBLED (A)) ;
     ASSERT (!GB_PENDING (A)) ;
 
+    // get the A_pji_controls for the input/output matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
     int data_arena = A->data_arena ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
@@ -43,7 +47,7 @@ GrB_Info GB_convert_full_to_sparse      // convert matrix from full to sparse
 
     bool Ap_is_32, Aj_is_32, Ai_is_32 ;
     GB_determine_pji_is_32 (&Ap_is_32, &Aj_is_32, &Ai_is_32,
-        GxB_AUTO_SPARSITY, anz, avlen, avdim, Werk) ;
+        GxB_AUTO_SPARSITY, anz, avlen, avdim, A_pji_controls) ;
 
     void *Ap = NULL ; uint64_t Ap_mem = mem ;
     void *Ai = NULL ; uint64_t Ai_mem = mem ;

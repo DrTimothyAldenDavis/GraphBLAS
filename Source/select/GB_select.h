@@ -35,6 +35,7 @@ GrB_Info GB_selector
     const bool flipij,          // if true, flip i and j for user operator
     GrB_Matrix A,               // input matrix
     const GrB_Scalar Thunk,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -48,6 +49,7 @@ GrB_Info GB_select_sparse
     const int64_t ithunk,           // input scalar, cast to int64_t
     const GB_void *restrict athunk, // same input scalar, but cast to A->type
     const GB_void *restrict ythunk, // same input scalar, but cast to op->ytype
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -59,6 +61,7 @@ GrB_Info GB_select_value_iso
     int64_t ithunk,
     const GB_void *restrict athunk,
     const GB_void *restrict ythunk,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -68,6 +71,7 @@ GrB_Info GB_select_column
     const GrB_IndexUnaryOp op,
     GrB_Matrix A,
     int64_t ithunk,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

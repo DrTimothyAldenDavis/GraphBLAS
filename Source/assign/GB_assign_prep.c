@@ -87,6 +87,7 @@ GrB_Info GB_assign_prep
     const bool scalar_expansion,    // if true, expand scalar to A
     const void *scalar,             // scalar to be expanded
     const GB_Type_code scalar_code, // type code of scalar to expand
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -499,7 +500,7 @@ GrB_Info GB_assign_prep
                             /* no accum: */ NULL,
                             /* no A: */ NULL,
                             /* scalar: */ &scalar_unused, GrB_INT32,
-                            GB_ROW_ASSIGN, Werk)) ;
+                            GB_ROW_ASSIGN, C_pji_controls, Werk)) ;
                     }
                     else
                     { 
@@ -537,7 +538,7 @@ GrB_Info GB_assign_prep
                             /* no accum: */ NULL,
                             /* no A: */ NULL,
                             /* scalar: */ &scalar_unused, GrB_INT32,
-                            GB_COL_ASSIGN, Werk)) ;
+                            GB_COL_ASSIGN, C_pji_controls, Werk)) ;
                     }
                     else
                     { 
@@ -592,7 +593,7 @@ GrB_Info GB_assign_prep
                             /* no accum: */ NULL,
                             /* no A: */ NULL,
                             /* scalar: */ &scalar_unused, GrB_INT32,
-                            GB_SUBASSIGN, Werk)) ;
+                            GB_SUBASSIGN, C_pji_controls, Werk)) ;
                     }
                     else
                     { 
@@ -700,7 +701,8 @@ GrB_Info GB_assign_prep
         // A,  construct AT as iso.
         GBURBLE ("(A transpose) ") ;
         GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
-        GB_OK (GB_transpose_cast (AT, A->type, C_is_csc, A, false, Werk)) ;
+        GB_OK (GB_transpose_cast (AT, A->type, C_is_csc, A, false,
+            NULL, Werk)) ;
         GB_MATRIX_WAIT (AT) ;       // A cannot be jumbled
         A = AT ;
     }
@@ -730,7 +732,7 @@ GrB_Info GB_assign_prep
             GBURBLE ("(M transpose) ") ;
             GB_OK (GB_matrix_header_new (&MT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (MT, GrB_BOOL, C_is_csc, M, Mask_struct,
-                Werk)) ;
+                NULL, Werk)) ;
             GB_MATRIX_WAIT (MT) ;       // M cannot be jumbled
             M = MT ;
         }
@@ -880,7 +882,7 @@ GrB_Info GB_assign_prep
             GB_OK (GB_subref (Awork, false, A->is_csc, A,
                 Iinv, I2k_is_32, ni,
                 Jinv, J2k_is_32, nj,
-                false, Werk)) ;
+                false, NULL, Werk)) ;
             // GB_subref can return a jumbled result
             ASSERT (GB_JUMBLED_OK (Awork)) ;
             if (A == AT)
@@ -899,7 +901,7 @@ GrB_Info GB_assign_prep
             GB_OK (GB_subref (Mwork, Mask_struct, M->is_csc, M,
                 Iinv, I2k_is_32, ni,
                 Jinv, J2k_is_32, nj,
-                false, Werk)) ;
+                false, NULL, Werk)) ;
             // GB_subref can return a jumbled result
             ASSERT (GB_JUMBLED_OK (Mwork)) ;
             if (M == MT)
@@ -1060,21 +1062,21 @@ GrB_Info GB_assign_prep
 if (C==M && !GB_any_aliased (C, A) && Mask_struct && !Mask_comp && whole_C_matrix)
 {
     // C<C,struct> = A or scalar, with or without accum
-    printf ("\nhack1 accum: %d, scalar: %d\n", accum != NULL,
-        scalar_expansion) ;
+    // printf ("\nhack1 accum: %d, scalar: %d\n", accum != NULL,
+    //     scalar_expansion) ;
     // abort ( ) ;
 }
 if (C==A && !GB_any_aliased (C, M) && Mask_struct && !Mask_comp && whole_C_matrix)
 {
     // C<A,struct> = A
-    printf ("\nhack2 accum: %d, scalar: %d\n", accum != NULL, scalar_expansion) ;
+    // printf ("\nhack2 accum: %d, scalar: %d\n", accum != NULL, scalar_expansion) ;
     // abort ( ) ;
 }
 if (C==A && !GB_any_aliased (C, M) && Mask_struct && Mask_comp && whole_C_matrix)
 {
     // C<not A,struct> = A
     // only in LAGr_MaximumMatching.c:848
-    printf ("\nhack3 accum: %d, scalar: %d\n", accum != NULL, scalar_expansion) ;
+    // printf ("\nhack3 accum: %d, scalar: %d\n", accum != NULL, scalar_expansion) ;
     // abort ( ) ;
 }
 #endif

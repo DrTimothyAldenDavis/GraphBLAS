@@ -16,6 +16,7 @@ GrB_Info GB_Matrix_diag     // build a diagonal matrix from a vector
     GrB_Matrix C,                   // output matrix
     const GrB_Matrix V_input,       // input vector (as an n-by-1 matrix)
     int64_t k,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

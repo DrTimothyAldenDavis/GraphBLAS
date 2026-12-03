@@ -47,6 +47,7 @@ GrB_Info GB_AxB_dot                 // dot product (multiple methods)
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
     bool *mask_applied,             // if true, mask was applied
     bool *done_in_place,            // if true, C_in_place was computed in-place
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -72,6 +73,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
     bool *done_in_place,            // if true, C was computed in-place
     int AxB_method,                 // for auto vs user selection of methods
     const int do_sort,              // if nonzero, try to return C unjumbled
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -83,6 +85,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
     const GrB_Semiring semiring,    // semiring that defines C=D*A
                                     // the monoid is not used
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -94,6 +97,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
     const GrB_Semiring semiring,    // semiring that defines C=A*D;
                                     // the monoid is not used
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -127,6 +131,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<!M>=A'*B, dot product method
     const GrB_Matrix B_in,          // input matrix
     const GrB_Semiring semiring,    // semiring that defines C=A*B
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -146,6 +151,7 @@ GrB_Info GB_AxB_dot3                // C<M> = A'*B using dot product method
     const GrB_Matrix B,             // input matrix
     const GrB_Semiring semiring,    // semiring that defines C=A*B
     const bool flipxy,              // if true, do z=fmult(b,a) vs fmult(a,b)
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -196,6 +202,7 @@ GrB_Info GB_bitmap_expand_to_hyper
     int64_t cvdim_final,
     GrB_Matrix A,
     GrB_Matrix B,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

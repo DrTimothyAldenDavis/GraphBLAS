@@ -74,28 +74,6 @@ static inline bool GB_determine_i_is_32
 }
 
 //------------------------------------------------------------------------------
-// GB_pji_control: return effective p_control, j_control, or i_control
-//------------------------------------------------------------------------------
-
-static inline int8_t GB_pji_control
-(
-    int8_t matrix_pji_control,
-    int8_t global_pji_control
-)
-{
-    if (matrix_pji_control == 0)
-    { 
-        // default: matrix control defers to the global control
-        return (global_pji_control) ;
-    }
-    else
-    { 
-        // use the matrix-specific [pji]_control
-        return (matrix_pji_control) ;
-    }
-}
-
-//------------------------------------------------------------------------------
 // GB_valid_[pji]_is_32: returns true if [pji] settings are OK
 //------------------------------------------------------------------------------
 

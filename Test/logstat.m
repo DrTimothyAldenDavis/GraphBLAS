@@ -1,7 +1,7 @@
-function logstat (testscript, threads, jit_controls, factory_controls, pji_controls)
+function logstat (testscript, threads, jit_controls, factory_controls, pji_ctrls)
 %LOGSTAT run a GraphBLAS test and log the results to log.txt 
 %
-% logstat (testscript, threads, jit_controls, factory_controls, pji_controls)
+% logstat (testscript, threads, jit_controls, factory_controls, pji_ctrls)
 %
 % threads: defaults to threads{1} = [4 1], which uses 4 threads and a tiny
 % chunk size of 1.
@@ -15,7 +15,7 @@ function logstat (testscript, threads, jit_controls, factory_controls, pji_contr
 % factory_controls: 1 to enable the factory kernels, 0 to disable them.
 % If empty, default is enabled.
 %
-% pji_controls: a list of integers in the range 0 to 7, where each integer
+% pji_ctrls: a list of integers in the range 0 to 7, where each integer
 % is a 3-bit number with [pji]_control.  Defaults to [0]
 
 % SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2025, All Rights Reserved.
@@ -51,14 +51,14 @@ if (isempty (factory_controls))
 %   factory_controls {3} = 0 ;  % factory off
 end
 
-% default pji_controls
+% default pji_ctrls
 if (nargin < 5)
-    pji_controls = [ 0 ] ;
+    pji_ctrls = [ 0 ] ;
 end
 
 if (0)
-    % enable this to run with all pji_controls
-    pji_controls = 0:7 ;
+    % enable this to run with all pji_ctrls
+    pji_ctrls = 0:7 ;
 end
 
 if (0)
@@ -100,13 +100,13 @@ end
 % f = fopen ('log.txt', 'a') ;
 % fprintf (f, '\n') ;
 
-for pji_control_trials = 1:length(pji_controls)
+for pji_ctrl_trials = 1:length(pji_ctrls)
 
     clear ctrl
-    pji_control = pji_controls (pji_control_trials) ;
-    p_control = 32 * (bitand (pji_control, 4) ~= 0) + 32 ;
-    j_control = 32 * (bitand (pji_control, 2) ~= 0) + 32 ;
-    i_control = 32 * (bitand (pji_control, 1) ~= 0) + 32 ;
+    pji_ctrl = pji_ctrls (pji_ctrl_trials) ;
+    p_control = 32 * (bitand (pji_ctrl, 4) ~= 0) + 32 ;
+    j_control = 32 * (bitand (pji_ctrl, 2) ~= 0) + 32 ;
+    i_control = 32 * (bitand (pji_ctrl, 1) ~= 0) + 32 ;
     ctrl.p_control = p_control ;
     ctrl.j_control = j_control ;
     ctrl.i_control = i_control ;
@@ -126,7 +126,7 @@ for pji_control_trials = 1:length(pji_controls)
             end
             GB_mex_factory_control (factory_control) ;
             fprintf ('\nTrial: jit: %d factory: %d pji: %d:(%d,%d,%d)\n', ...
-                jit_control, factory_control, pji_control, ...
+                jit_control, factory_control, pji_ctrl, ...
                 p_control, j_control, i_control) ;
 
             clast = grb_get_coverage ;
@@ -186,9 +186,9 @@ for pji_control_trials = 1:length(pji_controls)
             s = s ([1:6 12:end]) ;
 
             fprintf (   '%s %-11s %d:(%d,%d,%d) %7.1f sec', s, testscript, ...
-                pji_control, p_control, j_control, i_control, t) ;
+                pji_ctrl, p_control, j_control, i_control, t) ;
             fprintf (f, '%s %-11s %d:(%d,%d,%d) %7.1f sec', s, testscript, ...
-                pji_control, p_control, j_control, i_control, t) ;
+                pji_ctrl, p_control, j_control, i_control, t) ;
 
             if (test_coverage)
 

@@ -9,7 +9,7 @@
 
 // The values of C must already be allocated, of size large enough to hold
 // the values of A.  The pattern of C must match the pattern of A, but the
-// pattern is not accessed (except to compute GB_nnz_held (A)).
+// pattern is not accessed.
 
 // Note that A may contain zombies, or entries not in the bitmap pattern of A
 // if A is bitmap, and the values of these entries might be uninitialized
@@ -17,6 +17,8 @@
 // including zombies, non-entries, and live entries alike.  valgrind may
 // complain about typecasting these uninitialized values, but these warnings
 // are false positives.
+
+// This method fully exploits CUDA, via GB_memcpy and GB_cast_array.
 
 #include "GB.h"
 #define GB_FREE_ALL ;
@@ -59,13 +61,14 @@ GrB_Info GB_cast_matrix     // copy or typecast the values from A into C
 
         if (A->iso)
         { 
-            // A iso, ctype == atype
+            // A iso, ctype == atype, for any pair of memory arenas
             memcpy (Cx, Ax, C->type->size) ;
         }
         else
         { 
             // copy all the values, no typecast
-            GB_memcpy (Cx, Ax, anz * C->type->size, nthreads) ;
+            GB_memcpy (Cx, GB_arena (C->x_mem), Ax, GB_arena (A->x_mem),
+                anz * C->type->size, nthreads) ;
         }
 
     }
@@ -78,14 +81,15 @@ GrB_Info GB_cast_matrix     // copy or typecast the values from A into C
 
         if (A->iso)
         { 
-            // Cx [0] = (ctype) Ax [0]
+            // Cx [0] = (ctype) Ax [0], for any pair of memory arenas
             GB_unop_iso (Cx, C->type, GB_ISO_A, NULL, A, NULL) ;
         }
         else
         { 
             // typecast all the values from A to Cx
             ASSERT (GB_IMPLIES (anz > 0, Cx != NULL)) ;
-            GB_OK (GB_cast_array (Cx, C->type->code, A, nthreads)) ;
+            GB_OK (GB_cast_array (Cx, GB_arena (C->x_mem), C->type->code,
+                A, nthreads)) ;
         }
     }
     return (GrB_SUCCESS) ;

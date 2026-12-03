@@ -33,6 +33,7 @@ GrB_Info GB_AxB_saxpy               // C = A*B using Gustavson/Hash/Bitmap
     bool *done_in_place,            // if true, C was computed in-place 
     const int AxB_method,
     const int do_sort,              // if nonzero, try to sort in saxpy3
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

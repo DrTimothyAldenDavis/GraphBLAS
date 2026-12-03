@@ -27,11 +27,12 @@
 
 GrB_Info GB_selector
 (
-    GrB_Matrix C,               // output matrix, NULL or existing header
+    GrB_Matrix C,               // output matrix, existing header
     const GrB_IndexUnaryOp op,
     const bool flipij,          // if true, flip i and j for user operator
     GrB_Matrix A,               // input matrix
     const GrB_Scalar Thunk,
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -127,7 +128,8 @@ GrB_Info GB_selector
     { 
         // C is either entirely empty, or a completely shallow copy of A.
         // This method takes O(1) time and space.
-        GB_OK (GB_select_value_iso (C, op, A, ithunk, athunk, ythunk, Werk)) ;
+        GB_OK (GB_select_value_iso (C, op, A, ithunk, athunk, ythunk,
+            C_pji_controls, Werk)) ;
         GB_FREE_ALL ;
         return (GrB_SUCCESS) ;
     }
@@ -183,7 +185,7 @@ GrB_Info GB_selector
         // COLLE:    C = A(:,0:j)
         // COLGT:    C = A(:,j+1:n)
         // where j = ithunk.
-        GB_OK (GB_select_column (C, op, A, ithunk, Werk)) ;
+        GB_OK (GB_select_column (C, op, A, ithunk, C_pji_controls, Werk)) ;
         GB_FREE_ALL ;
         return (GrB_SUCCESS) ;
     }
@@ -199,22 +201,23 @@ GrB_Info GB_selector
     info = GrB_NO_VALUE ;
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
+    int device = -1 ;
     if ((GB_IS_SPARSE (A) || GB_IS_HYPERSPARSE (A))
-        && GB_cuda_select_branch (A, op))
+        && GB_cuda_select_branch (&device, A, op))
     {
         // It is possible for non-sparse matrices to use the sparse kernel; see
         // the use_select_bitmap test above (the DIAG operator). The CUDA
         // select_sparse kernel will not work in this case, so make this go to
         // the CPU.
         info = GB_cuda_select_sparse (C, C_iso, op, flipij, A, athunk, ythunk,
-            Werk) ;
+            C_pji_controls, device) ;
     }
     #endif
 
     if (info == GrB_NO_VALUE)
     {
         info = GB_select_sparse (C, C_iso, op, flipij, A, ithunk, athunk,
-            ythunk, Werk) ;
+            ythunk, C_pji_controls, Werk) ;
     }
 
     GB_OK (info) ;  // check for out-of-memory or other failures

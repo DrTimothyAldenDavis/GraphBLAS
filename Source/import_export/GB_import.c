@@ -21,8 +21,6 @@
 
 #include "import_export/GB_export.h"
 
-#define GB_FREE_ALL GB_Matrix_free (A) ;
-
 GrB_Info GB_import      // import/pack a matrix in any format
 (
     bool packing,       // pack if true, create and import false
@@ -197,23 +195,23 @@ GrB_Info GB_import      // import/pack a matrix in any format
         default: ;
     }
 
-    // check the size of Ax
+    // check the size of Ax.  Ax and (*Ax) are non-NULL if Ax_memsize > 0
+    // (checked above), and are ignored if Ax_memsize is zero.
     if (iso)
     {
-        // A is iso: Ax must be non-NULL and large enough to hold a single entry
+        // A is iso: Ax must be large enough to hold a single entry
         GBURBLE ("(iso import) ") ;
-        if (*Ax == NULL || Ax_memsize < type->size)
+        if (Ax_memsize < type->size)
         { 
             return (GrB_INVALID_VALUE) ;
         }
     }
     else
     {
-        // A is non-iso: Ax_memsize must be zero (and Ax must then be NULL),
-        // or Ax must be large enough to hold Ax_nvals_for_non_iso entries.
-        // Ax_memsize is in bytes, so compare the # of entries it can hold.
-        if (!((Ax_memsize == 0 && *Ax == NULL) ||
-              (Ax_memsize / type->size >= Ax_nvals_for_non_iso && *Ax != NULL)))
+        // A is non-iso: Ax must be large enough to hold Ax_nvals_for_non_iso
+        // entries.  Ax_memsize is in bytes, so compare the # of entries it can
+        // hold.  Ax_memsize can be zero only if A has no entries.
+        if (Ax_memsize / type->size < Ax_nvals_for_non_iso)
         { 
             return (GrB_INVALID_VALUE) ;
         }
@@ -223,8 +221,28 @@ GrB_Info GB_import      // import/pack a matrix in any format
     // allocate/reuse the header of the matrix
     //--------------------------------------------------------------------------
 
+    //--------------------------------------------------------------------------
+    // save the controls of C
+    //--------------------------------------------------------------------------
+
+    int sparsity_control, p_control, j_control, i_control ;
+    float hyper_switch, bitmap_switch ;
+    bool no_hyper_hash ;
+    char *user_name = NULL ;
+    uint64_t user_name_mem = 0 ;
+
     if (packing)
     { 
+        // save the controls of the matrix A
+        sparsity_control = (*A)->sparsity_control ;
+        hyper_switch = (*A)->hyper_switch ;
+        bitmap_switch = (*A)->bitmap_switch ;
+        p_control = (*A)->p_control ;
+        j_control = (*A)->j_control ;
+        i_control = (*A)->i_control ;
+        no_hyper_hash = (*A)->no_hyper_hash ;
+        user_name = (*A)->user_name ;
+        user_name_mem = (*A)->user_name_mem ;
         // clear the content and reuse the header
         GB_phybix_free (*A) ;
     }
@@ -238,7 +256,22 @@ GrB_Info GB_import      // import/pack a matrix in any format
     if (info != GrB_SUCCESS)
     { 
         // out of memory
+        GB_FREE_MEMORY (&user_name, user_name_mem) ;
         return (info) ;
+    }
+
+    if (packing)
+    { 
+        // restore the controls of the matrix A
+        (*A)->sparsity_control = sparsity_control ;
+        (*A)->hyper_switch = hyper_switch ;
+        (*A)->bitmap_switch = bitmap_switch ;
+        (*A)->p_control = p_control ;
+        (*A)->j_control = j_control ;
+        (*A)->i_control = i_control ;
+        (*A)->no_hyper_hash = no_hyper_hash ;
+        (*A)->user_name = user_name ;
+        (*A)->user_name_mem = user_name_mem ;
     }
 
     //--------------------------------------------------------------------------
@@ -376,7 +409,31 @@ GrB_Info GB_import      // import/pack a matrix in any format
         // arrays, far higher than the O(1) time for the fast import.  However,
         // this check is essential if the input data is not trusted.
         GBURBLE ("(secure import) ") ;
-        GB_OK (GB_matvec_check (*A, "secure import", GxB_SILENT, NULL, "")) ;
+        info = GB_matvec_check (*A, "secure import", GxB_SILENT, NULL, "") ;
+        if (info != GrB_SUCCESS)
+        {
+            // secure import/pack failed: restore the user's arrays
+            if (Ap != NULL) { (*Ap) = (*A)->p ; (*A)->p = NULL ; }
+            if (Ah != NULL) { (*Ah) = (*A)->h ; (*A)->h = NULL ; }
+            if (Ai != NULL) { (*Ai) = (*A)->i ; (*A)->i = NULL ; }
+            if (Ab != NULL) { (*Ab) = (*A)->b ; (*A)->b = NULL ; }
+            if (Ax != NULL) { (*Ax) = (*A)->x ; (*A)->x = NULL ; }
+            if (!packing)
+            {
+                // for import methods: free the matrix handle as well
+                GB_Matrix_free (A) ;
+            }
+            if (add_to_memtable)
+            {
+                // remove the user arrays from the debug memtable
+                if (Ap != NULL) GB_Global_memtable_remove (*Ap) ;
+                if (Ah != NULL) GB_Global_memtable_remove (*Ah) ;
+                if (Ai != NULL) GB_Global_memtable_remove (*Ai) ;
+                if (Ab != NULL) GB_Global_memtable_remove (*Ab) ;
+                if (Ax != NULL) GB_Global_memtable_remove (*Ax) ;
+            }
+            return (info) ;
+        }
     }
 
     //--------------------------------------------------------------------------

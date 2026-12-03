@@ -103,30 +103,24 @@ bool GB_mx_isequal     // true if A and B are exactly the same
 
         if (A->type == GrB_FP32 && eps > 0)
         {
-            if (!GB_mx_xsame32 (
-                A->x, A->iso,   // OK
-                B->x, B->iso,   // OK
-                A->b, nnz, A->i, eps))
+            if (!GB_mx_xsame32 (A->x, A->iso, B->x, B->iso,
+                A->b, nnz, A->i, A->i_is_32, eps))
             {
                 return (false) ;
             }
         }
         else if (A->type == GrB_FP64 && eps > 0)
         {
-            if (!GB_mx_xsame64 (
-                A->x, A->iso,   // OK
-                B->x, B->iso,   // OK
-                A->b, nnz, A->i, eps))
+            if (!GB_mx_xsame64 (A->x, A->iso, B->x, B->iso,
+                A->b, nnz, A->i, A->i_is_32, eps))
             {
                 return (false) ;
             }
         }
         else
         {
-            if (!GB_mx_xsame (
-                A->x, A->iso,   // OK
-                B->x, B->iso,   // OK
-                A->b, nnz, asize, A->i))
+            if (!GB_mx_xsame (A->x, A->iso, B->x, B->iso,
+                A->b, nnz, asize, A->i, A->i_is_32))
             {
                 return (false) ;
             }

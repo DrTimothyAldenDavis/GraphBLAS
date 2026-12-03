@@ -1,5 +1,66 @@
+Dec FIXME, 2026, version 10.6.0
+
+    * complex unary ops: expm1 and log1p are now accurate for
+        complex data types.
+    * GxB_Context_engaged: new method added to return the currently
+        engaged Context of the calling user thread.
+    * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
+        for bool, fp32, fp64, int32, uint32, uint32, and uint64,
+        and LOR_FIRST and LOR_SECOND for bool.
+    * (95) performance fix: incorrect estimates for work needed for dot2
+        method; affected parallelism employed.  Caught by Erik Welch.
+    * (94) performance fix: use dot method for C<M>=A*B or C<M>+=A*B when
+        M is sparse/hypersparse, and both A and B are bitmap/full.
+        Caught by Erik Welch.
+    * (93) bug fix: calloc/malloc/realloc could fail on 32-bit platforms.
+        Caught by Erik Welch.
+    * (92) bug fix: GxB_Vector_load could fail on integer overflow.
+        Caught and fixed by Erik Welch.
+    * (91) bug fix: setting number of threads to 0 (or negative) did not
+        restore original default number of threads, as was documented.
+        Caught and fixed by Erik Welch.
+    * (90) bug fix: handling of C<M>+=A*B in GrB_mxm when A and B have an
+        inner dimension of zero returned the wrong result.
+        Caught and fixed by Erik Welch.
+    * (89) bug fix: setting the name of a built-in positional index unary op
+        resulted in a segfault.  Caught and fixed by Erik Welch.
+    * (88) bug fix: constructing a new binary op from an index binary op
+        now requires a theta scalar with an entry.  Caught by Erik Welch.
+    * (87) bug fix: GrB_mxm with a zero inner dimension could fail.
+        Caught and fixed by Erik Welch.
+    * (86) bug fix: GrB_build with a typecast can silently fail if JIT'd.
+        Caught and fixed by Erik Welch.
+    * (85) bug fix: GxB import/pack could segfault if Ax is NULL on input.
+        Caught and fixed by Erik Welch.
+    * (84) bug fix: a mangled blob could cause a segfault in GxB_deserialize
+        and GxB_Serialized_get.  Caught and fixed by Erik Welch.
+    * (83) bug fix: assign of C<M>+=A could segfault if M is full.
+        Caught and fixed by Erik Welch.
+    * (82) bug fix: GxB*pack* and GxB*import* with secure enabled would freed
+        its input arrays and GxB*pack* would also free the user's input matrix,
+        leaving a dangling handle).  Caught by Erik Welch.
+    * (81) bug fix: handle double quotes in GB_C_LINK_FLAGS in JIT
+        configuration.  Caught and fixed by Elvis Dukaj.
+    * (80) bug fix: preserve integer hints and user names in apply, assign,
+        and other methods.  Caught by Gabe Gomez, FalkorDB, and Erik Welch.
+    * (79) bug fix: JIT'ing the CPU kernel for GrB_select did not check
+        if the matrix type can be JIT'd.
+        See issue #480.  Caught and fixed by Mikhail Svirukov.
+    * (78) bug fix: generic saxpy-based mxm kernel does not properly
+        flip the types of the A and B inputs when using an indexed binary op as
+        the multiplicative operator of the semiring.
+        See issue #479.  Caught and fixed by Mikhail Svirukov.
+
+Nov 16, 2026, version 10.5.3
+
+    * (77) bug fix: changing the integer bit-width of a matrix with pending
+        zombies would break the index data, causing a crash.
+        Found and fixed by Gabe Gomez, FalkorDB.
+
 Oct 20, 2026, version 10.5.2
 
+    * (76) bug fix: creating an arena without a realloc function would
+        use the wrong free function, causing a crash.
     * (75) bug fix: GxB_*_import (historical method).  Check for size of
         incoming Ax was incorrect.  Found and fixed by Erik Welch.
     * (74) bug fix: performance bug in GxB_*_sort; see Issue 461.

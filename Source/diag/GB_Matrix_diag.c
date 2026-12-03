@@ -25,6 +25,7 @@ GrB_Info GB_Matrix_diag     // build a diagonal matrix from a vector
     GrB_Matrix C,           // output matrix
     const GrB_Matrix V_in,  // input vector (as an n-by-1 matrix)
     int64_t k,
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -94,18 +95,28 @@ GrB_Info GB_Matrix_diag     // build a diagonal matrix from a vector
     const bool csc = C->is_csc ;
     const float bitmap_switch = C->bitmap_switch ;
     const int sparsity_control = C->sparsity_control ;
+    const int p_control = C->p_control ;
+    const int j_control = C->j_control ;
+    const int i_control = C->i_control ;
+    const int no_hyper_hash = C->no_hyper_hash ;
 
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new matrix
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        C_sparsity, vnz, n, n, Werk) ;
+        C_sparsity, vnz, n, n, C_pji_controls) ;
 
     GB_OK (GB_new_bix (&C, // existing header
         ctype, n, n, GB_ph_malloc, csc, C_sparsity, false,
         C->hyper_switch, vnz, vnz, true, C_iso, Cp_is_32, Cj_is_32, Ci_is_32,
         header_arena, data_arena)) ;
+
+    // restore the control settings
     C->sparsity_control = sparsity_control ;
     C->bitmap_switch = bitmap_switch ;
+    C->p_control = p_control ;
+    C->j_control = j_control ;
+    C->i_control = i_control ;
+    C->no_hyper_hash = no_hyper_hash ;
 
     //--------------------------------------------------------------------------
     // handle the CSR/CSC format of C and determine position of diagonal

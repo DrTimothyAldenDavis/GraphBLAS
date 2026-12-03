@@ -47,6 +47,10 @@ GrB_Info GB_split_sparse            // split a sparse matrix
     ASSERT (!GB_ZOMBIES (A)) ;
     ASSERT (!GB_PENDING (A)) ;
 
+    // get the A_pji_controls for the input matrix A
+    int A_pji_controls [3] ;
+    GB_pji_controls (A_pji_controls, A) ;
+
     uint64_t mem = GB_mem (data_arena, 0) ;
 
     int A_sparsity = GB_sparsity (A) ;
@@ -99,7 +103,8 @@ GrB_Info GB_split_sparse            // split a sparse matrix
         GB_FREE_ALL ;
         return (GrB_OUT_OF_MEMORY) ;
     }
-    GB_memcpy (Wp, Ap, anvec * apsize, nthreads_max) ;
+    GB_memcpy (Wp, data_arena, Ap, GB_arena (A->p_mem),
+        anvec * apsize, nthreads_max) ;
     GB_IPTR (Wp, Ap_is_32) ;
 
     //--------------------------------------------------------------------------
@@ -163,7 +168,7 @@ GrB_Info GB_split_sparse            // split a sparse matrix
             // the p_is_32, j_is_32, and i_is_32 settings for the new Tile.
             bool Cp_is_32, Cj_is_32, Ci_is_32 ;
             GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-                A_sparsity, anz, cvlen, cvdim, Werk) ;
+                A_sparsity, anz, cvlen, cvdim, A_pji_controls) ;
 
             C = NULL ;
             GB_OK (GB_new (&C, // new header

@@ -64,7 +64,7 @@ GrB_Info GB_I_inverse           // invert the I list for C=A(I,:)
     int64_t rnvals = nI ;
     bool Rp_is_32, Rj_is_32, Ri_is_32 ;
     GB_determine_pji_is_32 (&Rp_is_32, &Rj_is_32, &Ri_is_32,
-        GxB_HYPERSPARSE, rnvals, rvlen, rvdim, Werk) ;
+        GxB_HYPERSPARSE, rnvals, rvlen, rvdim, NULL) ;
 
     bool W_is_32 = (nI < INT32_MAX) ;
     size_t wsize = (W_is_32) ? sizeof (uint32_t) : sizeof (uint64_t) ;
@@ -133,6 +133,8 @@ GrB_Info GB_I_inverse           // invert the I list for C=A(I,:)
         I,                  // row indices are in I [0..nI-1]
         // S_input
         (const GB_void *) S_input,  // values of R (iso-valued)
+        // S_input_arena
+        -1,                 // S_input is on the stack, not in an arena
         // S_iso
         true,               // R is iso-valued
         // nvals

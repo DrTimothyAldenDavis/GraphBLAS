@@ -27,6 +27,7 @@ GrB_Info GB_subref              // C = A(I,J): either symbolic or numeric
     const bool J_is_32,         // if true, I is 32-bit; else 64-bit
     const int64_t nj,           // length of J, or special
     const bool symbolic,        // if true, construct C as symbolic
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -56,6 +57,7 @@ GrB_Info GB_subref_phase0
     const bool J_is_32,     // if true, I is 32-bit; else 64-bit
     const int64_t nj,       // length of J, or special
     const int data_arena,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 
@@ -130,6 +132,7 @@ GrB_Info GB_subref_phase2               // count nnz in each C(:,j)
     const bool I_is_32,         // if true, I is 32-bit; else 64-bit
     const bool symbolic,
     const int data_arena,
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

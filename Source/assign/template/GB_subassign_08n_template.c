@@ -273,8 +273,9 @@
                 // M(:,j) is much denser than A(:,j)
                 //--------------------------------------------------------------
 
-                // FUTURE::: exploit dense mask
-                bool mjdense = false ;
+                // M(:,j) is dense if it has every entry; a full M has no Mi
+                // to binary-search, so it must be looked up directly
+                bool mjdense = (pM_end - pM_start) == Mvlen ;
 
                 for ( ; pA < pA_end ; pA++)
                 { 
@@ -467,8 +468,9 @@
                 // M(:,j) is much denser than A(:,j)
                 //--------------------------------------------------------------
 
-                // FUTURE::: exploit dense mask
-                bool mjdense = false ;
+                // M(:,j) is dense if it has every entry; a full M has no Mi
+                // to binary-search, so it must be looked up directly
+                bool mjdense = (pM_end - pM_start) == Mvlen ;
 
                 for ( ; pA < pA_end ; pA++)
                 { 

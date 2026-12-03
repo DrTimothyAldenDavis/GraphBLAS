@@ -68,6 +68,7 @@ GrB_Info GB_transpose_bucket    // bucket transpose; typecast and apply op
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
     const int nworkspaces,      // # of workspaces to use
     const int nthreads,         // # of threads to use
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 {
@@ -131,7 +132,7 @@ GrB_Info GB_transpose_bucket    // bucket transpose; typecast and apply op
     // determine the p_is_32, j_is_32, and i_is_32 settings for the new matrix
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
-        GxB_SPARSE, anz, avdim, avlen, Werk) ;
+        GxB_SPARSE, anz, avdim, avlen, C_pji_controls) ;
 
     // C->p is allocated but not initialized.
     bool C_iso = (C_code_iso != GB_NON_ISO) ;

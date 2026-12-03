@@ -70,7 +70,7 @@ GrB_Info adotb_complex (GB_Werk Werk)
     {
         // C<M> = A'*B using dot product method
         info = GB_AxB_dot3 (C, false, NULL, Mask, false, Aconj, B, semiring,
-            flipxy, Werk) ;
+            flipxy, NULL, Werk) ;
         mask_applied = true ;
     }
     else
@@ -78,7 +78,7 @@ GrB_Info adotb_complex (GB_Werk Werk)
         // C = A'*B using dot product method
         mask_applied = false ;  // no mask to apply
         info = GB_AxB_dot2 (C, false, NULL, NULL, false, false,
-            false, Aconj, B, semiring, flipxy, Werk) ;
+            false, Aconj, B, semiring, flipxy, NULL, Werk) ;
     }
 
     GrB_Matrix_free_(&Aconj) ;
@@ -106,14 +106,15 @@ GrB_Info adotb (GB_Werk Werk)
         // C<M> = A'*B using dot product method
         info = GB_AxB_dot3 (C, false, NULL, Mask, false, A, B,
             semiring /* GxB_PLUS_TIMES_FP64 */,
-            flipxy, Werk) ;
+            flipxy, NULL, Werk) ;
         mask_applied = true ;
     }
     else
     {
         mask_applied = false ;  // no mask to apply
         info = GB_AxB_dot2 (C, false, NULL, NULL, false, false,
-            false, A, B, semiring /* GxB_PLUS_TIMES_FP64 */, flipxy, Werk) ;
+            false, A, B, semiring /* GxB_PLUS_TIMES_FP64 */, flipxy,
+            NULL, Werk) ;
     }
 
     GrB_Monoid_free_(&add) ;

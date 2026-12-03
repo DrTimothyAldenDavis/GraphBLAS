@@ -15,13 +15,14 @@
 #include "transpose/GB_transpose.h"
 #include "unaryop/GB_unop.h"
 
-GrB_Info GB_transpose_cast      // C= (ctype) A' or one (A'), not in-place
+GrB_Info GB_transpose_cast      // C = (ctype) A' or one (A'), not in-place
 (
     GrB_Matrix C,               // output matrix C, not in place
     GrB_Type ctype,             // desired type of C
     const bool C_is_csc,        // desired CSR/CSC format of C
     const GrB_Matrix A,         // input matrix; C != A
     const bool iso_one,         // if true, C = one (A'), as iso
+    const int C_pji_controls [3],
     GB_Werk Werk
 )
 { 
@@ -33,6 +34,6 @@ GrB_Info GB_transpose_cast      // C= (ctype) A' or one (A'), not in-place
     // C = (ctype) A' if op is NULL, or C = (ctype) one (A')
     return (GB_transpose (C, ctype, C_is_csc, A,
         op, NULL, false, false,     // iso ONE operator or NULL
-        Werk)) ;
+        C_pji_controls, Werk)) ;
 }
 

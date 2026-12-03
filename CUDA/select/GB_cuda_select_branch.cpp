@@ -11,12 +11,15 @@
 
 bool GB_cuda_select_branch
 (
+    // output:
+    int *device,            // device to use (-1 if GPU is not used)
+    // input:
     const GrB_Matrix A,
     const GrB_IndexUnaryOp op
 )
 {
-//  printf ("HACK: turn off cuda select\n") ; return (false) ;
 
+    (*device) = -1 ;
     if (GB_ngpus_to_use (1) == 0) return (false) ;
 
     int data_arena = A->data_arena ;
@@ -34,6 +37,7 @@ bool GB_cuda_select_branch
         && GB_cuda_type_branch (op->ztype)
         && GB_shallow_arenas_ok (A) ;       // shallow data on same GPU
 
+    (*device) = use_cuda ? dev : -1 ;
     return (use_cuda) ;
 }
 

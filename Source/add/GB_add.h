@@ -30,6 +30,7 @@ GrB_Info GB_add             // C=A+B, C<M>=A+B, or C<!M>=A+B
     const GrB_BinaryOp op,  // op to perform C = op (A,B)
     const bool flipij,      // if true, i,j must be flipped
     const bool A_and_B_are_disjoint,   // if true, A and B are disjoint
+    const int C_pji_controls [3],
     GB_Werk Werk
 ) ;
 

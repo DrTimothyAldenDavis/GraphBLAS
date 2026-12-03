@@ -146,6 +146,7 @@ GrB_Info GB (_AaddB__ne_int8)
     #if GB_DISABLE
     return (GrB_NO_VALUE) ;
     #else
+    #undef  GB_IS_EWISEUNION
     #define GB_IS_EWISEUNION 0
     // for the "easy mask" condition:
     bool M_is_A = GB_all_aliased (M, A) ;
@@ -193,11 +194,13 @@ GrB_Info GB (_AunionB__ne_int8)
     #else
     GB_X_TYPE alpha_scalar = (*((GB_X_TYPE *) alpha_scalar_in)) ;
     GB_Y_TYPE beta_scalar  = (*((GB_Y_TYPE *) beta_scalar_in )) ;
+    #undef  GB_IS_EWISEUNION
     #define GB_IS_EWISEUNION 1
     // for the "easy mask" condition:
     bool M_is_A = GB_all_aliased (M, A) ;
     bool M_is_B = GB_all_aliased (M, B) ;
     #include "add/template/GB_add_template.c"
+    #undef  GB_IS_EWISEUNION
     return (GrB_SUCCESS) ;
     #endif
 }
