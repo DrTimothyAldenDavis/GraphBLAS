@@ -18,7 +18,7 @@
 // It is not used for GB_SET_UNION: there |C| ~ |B|, so a search saves nothing.
 
 // This kernel mirrors GB_jit_kernel_cuda_ewise_sparse.cu (the merge kernel).
-// The phase numbering matches it (phase1, phase3, phase5, phase6, phase7); there
+// Phase numbering matches it (phase1, phase3, phase5, phase6, phase7); there
 // is no phase2 since the tasks are equal-size slices of A.  The only difference
 // from the merge kernel is the inner method: a binary search into B(:,j) rather
 // than a merge-path over shared memory.
@@ -34,6 +34,14 @@
 // seen in ascending order.  B(:,j) is looked up once per column and each binary
 // search starts at the previous search's position -- shorter searches, and
 // B(:,j) stays hot in cache (this removes the deep-column pathology).
+
+// GB_VSSP_ZOMBIE (default 0) uses an alternate single-pass method: C is given
+// A's pattern up front and one kernel writes each entry's product, or a zombie
+// (~i) on a miss, leaving GrB_wait to drop the zombies.  It wins when most of A
+// is found (little waste) and loses when most of A misses (it still processes
+// all of A, then pays the zombie removal).  The default multi-phase path, whose
+// cost scales with |C| rather than |A|, is the safer general choice; see the
+// GB_VSSP_ZOMBIE block below.
 
 #include "template/GB_cuda_ek_slice.cuh"
 #include "template/GB_cuda_tile_sum_uint64.cuh"
@@ -73,7 +81,9 @@
     if (W_6) cudaFreeAsync (W_6, stream) ;                      \
     if (W_7) cudaFreeAsync (W_7, stream) ;                      \
     if (d_total) cudaFreeAsync (d_total, stream) ;              \
+    if (zcount) cudaFreeAsync (zcount, stream) ;                \
     A_slice_kfirst = NULL ; Task_Cstart = NULL ; d_total = NULL ;\
+    zcount = NULL ;                                             \
     W_0 = NULL ; W_6 = NULL ; W_7 = NULL ;                      \
 }
 
@@ -105,22 +115,13 @@ template <typename T> __device__ __inline__ int64_t getk
 }
 
 //------------------------------------------------------------------------------
-// vssp_find: search row i in Bi [*lo .. pB_end-1]  (EXPERIMENT: strategy toggle)
+// vssp_find: binary-search row i in Bi [*lo .. pB_end-1]
 //------------------------------------------------------------------------------
 
-// GB_VSSP_SEARCH: 0 = binary (default), 1 = linear from the finger,
-// 2 = galloping (exponential then binary).  Returns true if found, with *lo at
-// the match; else *lo is the insertion point.  Safe when *lo >= pB_end.
-
-#ifndef GB_VSSP_SEARCH
-#define GB_VSSP_SEARCH 0
-#endif
-
-// GB_VSSP_PREFETCH: 1 = prefetch A,B to the device before the phases so the
-// kernels run on resident pages (isolates kernel compute from UM migration).
-#ifndef GB_VSSP_PREFETCH
-#define GB_VSSP_PREFETCH 1
-#endif
+// Returns true if found, with *lo left at the match; otherwise *lo is the
+// insertion point.  *lo is the carried "finger": a lower bound from the
+// previous search in the same B column (rows ascend, so the match only moves
+// right).  Safe when *lo >= pB_end.
 
 __device__ __inline__ bool vssp_find
 (
@@ -130,28 +131,11 @@ __device__ __inline__ bool vssp_find
     const int64_t pB_end
 )
 {
-    #if GB_VSSP_SEARCH == 1
-    int64_t p = *lo ;
-    while (p < pB_end && Bi [p] < i) p++ ;
-    *lo = p ;
-    return (p < pB_end && Bi [p] == i) ;
-    #elif GB_VSSP_SEARCH == 2
-    int64_t p = *lo ;
-    if (p >= pB_end) return (false) ;
-    int64_t step = 1 ;
-    while (p + step < pB_end && Bi [p + step] < i) { p += step ; step += step ; }
-    int64_t pleft = p ;
-    int64_t pright = GB_IMIN (p + step, pB_end - 1) ;
-    bool found = GB_binary_search (i, Bi, GB_Bi_IS_32, &pleft, &pright) ;
-    *lo = pleft ;
-    return (found) ;
-    #else
     int64_t pleft = *lo ;
     int64_t pright = pB_end - 1 ;
     bool found = GB_binary_search (i, Bi, GB_Bi_IS_32, &pleft, &pright) ;
     *lo = pleft ;
     return (found) ;
-    #endif
 }
 
 //------------------------------------------------------------------------------
@@ -228,7 +212,7 @@ __global__ void GB_cuda_ewise_vssp_phase3
         uint64_t AB_intersection = 0 ;
 
         // each thread walks a CONTIGUOUS sub-run of this task, so consecutive A
-        // entries in the same column are seen in ascending row order.  B(:,j) is
+        // entries in the same column are seen in ascending row order.  B(:,j)
         // looked up once per column, and each binary search starts at the prior
         // search's position (the "finger"): the rows ascend, so the match can
         // only move to the right.
@@ -239,7 +223,7 @@ __global__ void GB_cuda_ewise_vssp_phase3
 
         int64_t last_j = -1 ;           // column currently loaded
         int64_t pB = 0, pB_end = 0 ;    // B(:,last_j) range
-        int64_t lo = 0 ;                // finger: lower bound of the next search
+        int64_t lo = 0 ;                // finger: lower bound of next search
 
         for (int q = qstart ; q < qend ; q++)
         {
@@ -263,7 +247,7 @@ __global__ void GB_cuda_ewise_vssp_phase3
                 lo = pB ;
             }
 
-            // fingered search for row iA (strategy set by GB_VSSP_SEARCH)
+            // fingered binary search for row iA in B(:,j)
             bool found = vssp_find (iA, Bi, &lo, pB_end) ;
 
             #if GB_SET_INTERSECTION
@@ -422,7 +406,7 @@ __global__ void GB_cuda_ewise_vssp_phase5
                 #if GB_SET_INTERSECTION
                 if (found)
                 {
-                    // C(i,j) = A(i,j) .* B(i,j)  (collapses to A(i,j) for C<M>=A)
+                    // C(i,j) = A(i,j) .* B(i,j)  (just A(i,j) for C<M>=A)
                     Ci [out] = iA ;
                     Cj [out] = jA ;
                     GB_EWISE_AIJ_OP_BIJ (Cx, out, Ax, p, GB_A_ISO,
@@ -562,12 +546,134 @@ __global__ void GB_cuda_ewise_vssp_escan (T *X, int64_t n, int64_t *total)
     }
 }
 
-// GB_VSSP_COUT: after C is built on the device, bulk-prefetch it to the host so
-// the caller's read is one transfer, not many demand faults.  Only a win when C
-// is consumed on the CPU (our benchmark); for a GPU op chain it would be wrong,
-// hence a toggle rather than always-on.
-#ifndef GB_VSSP_COUT
-#define GB_VSSP_COUT 0
+// GB_VSSP_ZOMBIE: Tim's one-pass method.  C gets A's pattern; a single kernel
+// searches B and writes the product (live index) or a zombie (~i) for misses;
+// GrB_wait removes the zombies.  Replaces the whole multi-phase pipeline.
+#ifndef GB_VSSP_ZOMBIE
+#define GB_VSSP_ZOMBIE 0
+#endif
+
+#if GB_VSSP_ZOMBIE
+
+//------------------------------------------------------------------------------
+// GB_cuda_vssp_copy_Cp: clone A's column structure into C (p, and h if hyper)
+//------------------------------------------------------------------------------
+// Element-wise typed copy (A->p and C->p may differ in 32/64-bit width).
+
+__global__ void GB_cuda_vssp_copy_Cp (GrB_Matrix C, const GrB_Matrix A)
+{
+    const GB_Ap_TYPE *Ap = (GB_Ap_TYPE *) A->p ;
+          GB_Cp_TYPE *Cp = (GB_Cp_TYPE *) C->p ;
+    const int64_t anvec = A->nvec ;
+    for (int64_t k = blockIdx.x*blockDim.x + threadIdx.x ; k <= anvec ;
+             k += blockDim.x*gridDim.x)
+    {
+        Cp [k] = (GB_Cp_TYPE) Ap [k] ;
+    }
+    #if GB_A_IS_HYPER
+    const GB_Aj_TYPE *Ah = (GB_Aj_TYPE *) A->h ;
+          GB_Cj_TYPE *Ch = (GB_Cj_TYPE *) C->h ;
+    for (int64_t k = blockIdx.x*blockDim.x + threadIdx.x ; k < anvec ;
+             k += blockDim.x*gridDim.x)
+    {
+        Ch [k] = (GB_Cj_TYPE) Ah [k] ;
+    }
+    #endif
+}
+
+//------------------------------------------------------------------------------
+// GB_cuda_ewise_vssp_zphase: one pass, write value-or-zombie  (Tim's idea)
+//------------------------------------------------------------------------------
+// Same task / contiguous-run / finger layout as phase3, but writes C in A's
+// layout: entry p of A -> entry p of C.  Found: product + live index; miss:
+// zombie (~i).  Counts zombies (one atomicAdd per block) to set C->nzombies.
+
+__global__ void GB_cuda_ewise_vssp_zphase
+(
+    GrB_Matrix C,                               // output: C->i, C->x
+    const int64_t anz,
+    const GrB_Matrix A,
+    const GrB_Matrix B,
+    const int64_t *__restrict__ A_slice_kfirst,
+    const void *theta,
+    uint64_t *zcount                            // output: # zombies (atomic)
+)
+{
+    const GB_Ap_TYPE *Ap = (GB_Ap_TYPE *) A->p ;
+    const GB_Aj_TYPE *Ah = (GB_Aj_TYPE *) A->h ;
+    const GB_Ai_TYPE *Ai = (GB_Ai_TYPE *) A->i ;
+    const int64_t anvec1 = A->nvec - 1 ;
+    const GB_Bp_TYPE *Bp = (GB_Bp_TYPE *) B->p ;
+    const GB_Bi_TYPE *Bi = (GB_Bi_TYPE *) B->i ;
+    #if GB_B_IS_HYPER
+    const GB_Bj_TYPE *Bh = (GB_Bj_TYPE *) B->h ;
+    const int64_t bnvec = B->nvec ;
+    const void *B_Yp = (void *) ((B->Y == NULL) ? NULL : B->Y->p) ;
+    const void *B_Yi = (void *) ((B->Y == NULL) ? NULL : B->Y->i) ;
+    const void *B_Yx = (void *) ((B->Y == NULL) ? NULL : B->Y->x) ;
+    const int64_t B_hash_bits = (B->Y == NULL) ? 0 : (B->Y->vdim - 1) ;
+    #endif
+    #if !GB_C_ISO
+    const GB_A_TYPE *__restrict__ Ax = (GB_A_TYPE *) A->x ;
+    #if !GB_IS_MASK_ASSIGN
+    const GB_B_TYPE *__restrict__ Bx = (GB_B_TYPE *) B->x ;
+    #endif
+          GB_C_TYPE *__restrict__ Cx = (GB_C_TYPE *) C->x ;
+    #endif
+    GB_Ci_TYPE *__restrict__ Ci = (GB_Ci_TYPE *) C->i ;
+
+    uint64_t my_z = 0 ;
+
+    const int64_t ntasks = GB_ICEIL (anz, CHUNKSIZE2) ;
+    for (int64_t t = blockIdx.x ; t < ntasks ; t += gridDim.x)
+    {
+        int64_t pA     = (int64_t) t << LOG2_CHUNKSIZE2 ;
+        int64_t pA_end = GB_IMIN (pA + CHUNKSIZE2, anz) ;
+        int n      = (int) (pA_end - pA) ;
+        int run    = GB_ICEIL (n, blockDim.x) ;
+        int qstart = threadIdx.x * run ;
+        int qend   = GB_IMIN (qstart + run, n) ;
+
+        int64_t last_j = -1, pB = 0, pB_end = 0, lo = 0 ;
+        for (int q = qstart ; q < qend ; q++)
+        {
+            int64_t p  = pA + q ;
+            int64_t iA = Ai [p] ;
+            int64_t k  = getk<GB_Ap_TYPE> (p, A_slice_kfirst, Ap, anvec1) ;
+            int64_t jA = GB_A_IS_HYPER ? Ah [k] : (int64_t) k ;
+            if (jA != last_j)
+            {
+                #if GB_B_IS_HYPER
+                GB_hyper_hash_lookup (GB_Bp_IS_32, GB_Bj_IS_32,
+                    Bh, bnvec, Bp, B_Yp, B_Yi, B_Yx, B_hash_bits,
+                    jA, &pB, &pB_end) ;
+                #else
+                pB = Bp [jA] ; pB_end = Bp [jA+1] ;
+                #endif
+                last_j = jA ; lo = pB ;
+            }
+            bool found = vssp_find (iA, Bi, &lo, pB_end) ;
+            if (found)
+            {
+                // C(i,j) = A(i,j) .* B(i,j)  (macro is a no-op when C is iso)
+                GB_EWISE_AIJ_OP_BIJ (Cx, p, Ax, p, GB_A_ISO,
+                    Bx, lo, GB_B_ISO, iA, jA) ;
+                Ci [p] = (GB_Ci_TYPE) iA ;
+            }
+            else
+            {
+                Ci [p] = (GB_Ci_TYPE) (~iA) ;   // zombie: GB_ZOMBIE(i) = ~i
+                my_z++ ;
+            }
+        }
+    }
+    my_z = GB_cuda_threadblock_sum_uint64 (my_z) ;
+    if (threadIdx.x == 0 && my_z > 0)
+    {
+        atomicAdd ((unsigned long long *) zcount, (unsigned long long) my_z) ;
+    }
+}
+
 #endif
 
 //------------------------------------------------------------------------------
@@ -587,7 +693,6 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     //--------------------------------------------------------------------------
 
     GB_GET_CALLBACKS ;
-    GB_GET_CALLBACK (GB_free_memory) ;
     GB_GET_CALLBACK (GB_malloc_memory) ;
     GB_GET_CALLBACK (GB_bix_alloc) ;
 
@@ -608,7 +713,8 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     void *W_0 = NULL ;    // device, size cnz+1       : Cj
     void *W_6 = NULL ;    // device, size nvals+1     : JDelta
     void *W_7 = NULL ;    // device, size nchunks+2   : JDeltaSum (GPU-scanned)
-    int64_t *d_total = NULL ;   // device scalar: GPU-scan total (cnz, then cnvec)
+    int64_t *d_total = NULL ;   // device scalar: scan total (cnz / cnvec)
+    uint64_t *zcount = NULL ;   // device scalar: # zombies (zombie path)
 
     GB_A_NHELD (anz) ;          // # of entries in the scanned operand A
 
@@ -637,31 +743,69 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     dim3 block5 (BLOCKDIM5) ;
     dim3 block6 (BLOCKDIM6) ;
 
-    #if GB_VSSP_PREFETCH
+    // A and B are prefetched to the device by GB_cuda_matrix_prefetch, in the
+    // host dispatcher (GB_cuda_emult.cpp), before this kernel is launched.
+
+    #if GB_VSSP_ZOMBIE
     {
-        // migrate A,B to the device up front (resident-page kernel timing)
-        cudaMemLocation gpu_loc ;
-        gpu_loc.type = cudaMemLocationTypeDevice ;
-        gpu_loc.id = device ;
-        GB_B_NHELD (bnz_pf) ;
-        cudaMemPrefetchAsync (A->i, anz*sizeof(GB_Ai_TYPE), gpu_loc,0,stream) ;
-        cudaMemPrefetchAsync (B->i, bnz_pf*sizeof(GB_Bi_TYPE), gpu_loc,0,stream) ;
-        cudaMemPrefetchAsync (A->p, (A->nvec+1)*sizeof(GB_Ap_TYPE),gpu_loc,0,stream);
-        cudaMemPrefetchAsync (B->p, (B->nvec+1)*sizeof(GB_Bp_TYPE),gpu_loc,0,stream);
-        #if !GB_C_ISO
-        cudaMemPrefetchAsync (A->x, anz*sizeof(GB_A_TYPE), gpu_loc,0,stream) ;
-        #if !GB_IS_MASK_ASSIGN
-        cudaMemPrefetchAsync (B->x, bnz_pf*sizeof(GB_B_TYPE), gpu_loc,0,stream) ;
-        #endif
-        #endif
+        //----------------------------------------------------------------------
+        // Tim's one-pass zombie method (C = pattern of A; miss -> zombie)
+        //----------------------------------------------------------------------
+
+        // phase 1 (A-slice) + zombie-count scalar
+        CUDA_OK (cudaMallocAsync ((void **) &A_slice_kfirst,
+            (A_slice_nchunks + 1) * sizeof (int64_t), stream)) ;
+        CUDA_OK (cudaMallocAsync ((void **) &zcount, sizeof (uint64_t),
+            stream)) ;
+        CUDA_OK (cudaMemsetAsync (zcount, 0, sizeof (uint64_t), stream)) ;
+        GB_cuda_ewise_vssp_phase1 <<<grid, block1, 0, stream>>>
+            (A_slice_kfirst, A_slice_nchunks, A) ;
+        CUDA_OK (cudaGetLastError ()) ;
+
+        // C := pattern of A: over-allocate i,x to anz (no cnz, no size-sync)
+        GB_OK (GB_bix_alloc (C, anz,
+            GB_A_IS_HYPER ? GxB_HYPERSPARSE : GxB_SPARSE,
+            /* bitmap_calloc: */ false, /* numeric: */ true, GB_C_ISO)) ;
+        C->p_mem = mem ;
+        C->p = GB_MALLOC_MEMORY (A->nvec + 1, sizeof (GB_Cp_TYPE),
+            &(C->p_mem)) ;
         #if GB_A_IS_HYPER
-        cudaMemPrefetchAsync (A->h, A->nvec*sizeof(GB_Aj_TYPE), gpu_loc,0,stream) ;
+        C->h_mem = mem ;
+        C->h = GB_MALLOC_MEMORY (A->nvec, sizeof (GB_Cj_TYPE), &(C->h_mem)) ;
+        #else
+        C->h = NULL ;
         #endif
-        #if GB_B_IS_HYPER
-        cudaMemPrefetchAsync (B->h, B->nvec*sizeof(GB_Bj_TYPE), gpu_loc,0,stream) ;
-        #endif
+        if (C->p == NULL || (GB_A_IS_HYPER && C->h == NULL))
+        {
+            GB_FREE_ALL ;
+            return (GrB_OUT_OF_MEMORY) ;
+        }
+        C->nvec = A->nvec ;
+        C->plen = A->nvec ;
+
+        // clone A's column structure, then the single search-or-zombie pass
+        GB_cuda_vssp_copy_Cp <<<grid, block1, 0, stream>>> (C, A) ;
+        CUDA_OK (cudaGetLastError ()) ;
+        GB_cuda_ewise_vssp_zphase <<<grid, block5, 0, stream>>>
+            (C, anz, A, B, A_slice_kfirst, theta, zcount) ;
+        CUDA_OK (cudaGetLastError ()) ;
+
+        uint64_t nz = 0 ;
+        CUDA_OK (cudaMemcpyAsync (&nz, zcount, sizeof (uint64_t),
+            cudaMemcpyDeviceToHost, stream)) ;
+        CUDA_OK (cudaStreamSynchronize (stream)) ;   // the one sync
+
+        C->nvals = anz ;            // GB_nnz = Cp[nvec] = anz ; live = anz - nz
+        C->nzombies = nz ;
+        C->jumbled = false ;
+        // no misses -> C keeps A's non-empty columns (no recompute at wait);
+        // with zombies, the select rebuilds the structure (and nvec_nonempty).
+        C->nvec_nonempty = (nz == 0) ? A->nvec_nonempty : -1 ;
+        C->magic = GB_MAGIC ;
+        GB_FREE_WORKSPACE ;
+        return (GrB_SUCCESS) ;
     }
-    #endif
+    #else
 
     //--------------------------------------------------------------------------
     // phase 1: build the A-slice array for getk  (B needs none)
@@ -689,7 +833,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     CUDA_OK (cudaGetLastError ()) ;
 
     //--------------------------------------------------------------------------
-    // phase 4 (GPU): exclusive cumsum of |C_t| on the device; only cnz comes back
+    // phase 4 (GPU): exclusive cumsum of |C_t| on-device; cnz comes back
     //--------------------------------------------------------------------------
 
     GB_cuda_ewise_vssp_escan<int64_t> <<<1, 1, 0, stream>>>
@@ -698,7 +842,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     int64_t cnz = 0 ;
     CUDA_OK (cudaMemcpyAsync (&cnz, d_total, sizeof (int64_t),
         cudaMemcpyDeviceToHost, stream)) ;
-    CUDA_OK (cudaStreamSynchronize (stream)) ;   // need cnz on the host to size C
+    CUDA_OK (cudaStreamSynchronize (stream)) ;   // need cnz to size C
 
     // allocate C->[bix]  (output: managed memory; the host reads it)
     GB_OK (GB_bix_alloc (C, cnz, (C->vdim == 1) ? GxB_SPARSE : GxB_HYPERSPARSE,
@@ -799,30 +943,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     }
 
     //--------------------------------------------------------------------------
-    // C is built on the device: bulk-prefetch it to the host so the caller's
-    // read is one transfer, not scattered demand faults  (consumed-on-CPU case)
-    //--------------------------------------------------------------------------
-
-    #if GB_VSSP_COUT
-    {
-        cudaMemLocation cpu_loc ;
-        cpu_loc.type = cudaMemLocationTypeHost ;
-        cpu_loc.id = 0 ;
-        size_t isz = C->i_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-        size_t psz = C->p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-        size_t jsz = C->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-        if (C->i) cudaMemPrefetchAsync (C->i, cnz*isz, cpu_loc, 0, stream) ;
-        #if !GB_C_ISO
-        if (C->x) cudaMemPrefetchAsync (C->x, cnz*sizeof (GB_C_TYPE),
-            cpu_loc, 0, stream) ;
-        #endif
-        if (C->p) cudaMemPrefetchAsync (C->p, (cnvec+1)*psz, cpu_loc, 0, stream) ;
-        if (C->h) cudaMemPrefetchAsync (C->h, cnvec*jsz, cpu_loc, 0, stream) ;
-    }
-    #endif
-
-    //--------------------------------------------------------------------------
-    // one final barrier: C is complete (and host-resident if COUT) on return
+    // one final barrier: C is complete on the device when this method returns
     //--------------------------------------------------------------------------
 
     CUDA_OK (cudaStreamSynchronize (stream)) ;
@@ -830,4 +951,5 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     C->magic = GB_MAGIC ;
     GB_FREE_WORKSPACE ;
     return (GrB_SUCCESS) ;
+    #endif
 }

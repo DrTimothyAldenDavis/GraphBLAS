@@ -158,8 +158,11 @@
 
 #define CHUNK_DELTA_MASK1 (CHUNKSIZE1 - 1)
 
+// Off: A/B prefetch is now done by GB_cuda_matrix_prefetch in the host
+// dispatcher (GB_cuda_emult.cpp).  The in-kernel block below is dead and can
+// be deleted once the host-side path is verified.
 #ifndef GB_MERGE_PREFETCH
-#define GB_MERGE_PREFETCH 1
+#define GB_MERGE_PREFETCH 0
 #endif
 
 // A+B: workspace is now plain device memory (cudaMallocAsync), freed stream-
@@ -1441,7 +1444,7 @@ __global__ void GB_cuda_ewise_sparse_phase7
 //------------------------------------------------------------------------------
 
 // A+B: replaces the two host cumsum loops (phase 4 over Task_Cstart, phase 7
-// prologue over JDeltaSum -- the source even flags "do it on the GPU?").  X holds
+// prologue over JDeltaSum -- the source flags "do it on the GPU?").  X holds
 // per-task / per-chunk counts; on return X[i] is the exclusive prefix, X[n] =
 // *total = sum.  Keeps the small offset arrays device-resident (no round trip);
 // only the scalar *total is copied back, to size C.
@@ -1508,7 +1511,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     void *W_0 = NULL ;    // device, size cnz+1     : Cj
     void *W_6 = NULL ;    // device, size nvals+1   : JDelta
     void *W_7 = NULL ;    // device, size nchunks+2 : JDeltaSum (GPU-scanned)
-    int64_t *d_total = NULL ;   // device scalar: GPU-scan total (cnz, then cnvec)
+    int64_t *d_total = NULL ;   // device scalar: scan total (cnz / cnvec)
 
     GB_A_NHELD (anz) ;          // # of entries in A
     GB_B_NHELD (bnz) ;          // # of entries in B
@@ -1547,21 +1550,29 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
         cudaMemLocation gpu_loc ;
         gpu_loc.type = cudaMemLocationTypeDevice ;
         gpu_loc.id = device ;
-        cudaMemPrefetchAsync (A->i, anz*sizeof(GB_Ai_TYPE), gpu_loc,0,stream) ;
-        cudaMemPrefetchAsync (B->i, bnz*sizeof(GB_Bi_TYPE), gpu_loc,0,stream) ;
-        cudaMemPrefetchAsync (A->p, (A->nvec+1)*sizeof(GB_Ap_TYPE),gpu_loc,0,stream);
-        cudaMemPrefetchAsync (B->p, (B->nvec+1)*sizeof(GB_Bp_TYPE),gpu_loc,0,stream);
+        cudaMemPrefetchAsync (A->i, anz * sizeof (GB_Ai_TYPE),
+            gpu_loc, 0, stream) ;
+        cudaMemPrefetchAsync (B->i, bnz * sizeof (GB_Bi_TYPE),
+            gpu_loc, 0, stream) ;
+        cudaMemPrefetchAsync (A->p, (A->nvec + 1) * sizeof (GB_Ap_TYPE),
+            gpu_loc, 0, stream) ;
+        cudaMemPrefetchAsync (B->p, (B->nvec + 1) * sizeof (GB_Bp_TYPE),
+            gpu_loc, 0, stream) ;
         #if !GB_C_ISO
-        cudaMemPrefetchAsync (A->x, anz*sizeof(GB_A_TYPE), gpu_loc,0,stream) ;
+        cudaMemPrefetchAsync (A->x, anz * sizeof (GB_A_TYPE),
+            gpu_loc, 0, stream) ;
         #if !GB_IS_MASK_ASSIGN
-        cudaMemPrefetchAsync (B->x, bnz*sizeof(GB_B_TYPE), gpu_loc,0,stream) ;
+        cudaMemPrefetchAsync (B->x, bnz * sizeof (GB_B_TYPE),
+            gpu_loc, 0, stream) ;
         #endif
         #endif
         #if GB_A_IS_HYPER
-        cudaMemPrefetchAsync (A->h, A->nvec*sizeof(GB_Aj_TYPE), gpu_loc,0,stream) ;
+        cudaMemPrefetchAsync (A->h, A->nvec * sizeof (GB_Aj_TYPE),
+            gpu_loc, 0, stream) ;
         #endif
         #if GB_B_IS_HYPER
-        cudaMemPrefetchAsync (B->h, B->nvec*sizeof(GB_Bj_TYPE), gpu_loc,0,stream) ;
+        cudaMemPrefetchAsync (B->h, B->nvec * sizeof (GB_Bj_TYPE),
+            gpu_loc, 0, stream) ;
         #endif
     }
     #endif
@@ -1621,7 +1632,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     CUDA_OK (cudaGetLastError ( )) ;
 
     //--------------------------------------------------------------------------
-    // phase4 (GPU): exclusive cumsum of size C on the device; only cnz comes back
+    // phase4 (GPU): exclusive cumsum of size C on-device; only cnz comes back
     //--------------------------------------------------------------------------
 
     GB_cuda_ewise_sparse_escan<int64_t> <<<1, 1, 0, stream>>>
@@ -1630,7 +1641,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     int64_t cnz = 0 ;
     CUDA_OK (cudaMemcpyAsync (&cnz, d_total, sizeof (int64_t),
         cudaMemcpyDeviceToHost, stream)) ;
-    CUDA_OK (cudaStreamSynchronize (stream)) ;   // need cnz on the host to size C
+    CUDA_OK (cudaStreamSynchronize (stream)) ;   // need cnz to size C
 
     // allocate C->[phix]  (output: managed memory; the host reads it)
     GB_OK (GB_bix_alloc (C, cnz, (C->vdim == 1) ? GxB_SPARSE : GxB_HYPERSPARSE,
@@ -1690,7 +1701,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
         CUDA_OK (cudaGetLastError ( )) ;
 
         // phase 7 prologue (GPU): exclusive cumsum of JDeltaSum on the device;
-        // only cnvec comes back, to size C->p and C->h  (was the CPU FIXME loop)
+        // only cnvec comes back, to size C->p and C->h  (was CPU FIXME loop)
         GB_cuda_ewise_sparse_escan<GB_Cp_TYPE> <<<1, 1, 0, stream>>>
             (JDeltaSum, nchunks_in_C, d_total) ;
         CUDA_OK (cudaGetLastError ( )) ;
@@ -1747,7 +1758,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
 
     //--------------------------------------------------------------------------
     // C is built on the device: optionally bulk-prefetch it to the host so the
-    // caller's read is one transfer, not scattered demand faults  (CPU consumer)
+    // caller's read is one transfer, not many demand faults  (CPU consumer)
     //--------------------------------------------------------------------------
 
     #if GB_MERGE_COUT
@@ -1758,13 +1769,14 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
         size_t isz = C->i_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
         size_t psz = C->p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
         size_t jsz = C->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-        if (C->i) cudaMemPrefetchAsync (C->i, cnz*isz, cpu_loc, 0, stream) ;
+        if (C->i) cudaMemPrefetchAsync (C->i, cnz * isz, cpu_loc, 0, stream) ;
         #if !GB_C_ISO
-        if (C->x) cudaMemPrefetchAsync (C->x, cnz*sizeof (GB_C_TYPE),
+        if (C->x) cudaMemPrefetchAsync (C->x, cnz * sizeof (GB_C_TYPE),
             cpu_loc, 0, stream) ;
         #endif
-        if (C->p) cudaMemPrefetchAsync (C->p, (cnvec+1)*psz, cpu_loc, 0, stream) ;
-        if (C->h) cudaMemPrefetchAsync (C->h, cnvec*jsz, cpu_loc, 0, stream) ;
+        if (C->p) cudaMemPrefetchAsync (C->p, (cnvec + 1) * psz,
+            cpu_loc, 0, stream) ;
+        if (C->h) cudaMemPrefetchAsync (C->h, cnvec * jsz, cpu_loc, 0, stream) ;
     }
     #endif
 

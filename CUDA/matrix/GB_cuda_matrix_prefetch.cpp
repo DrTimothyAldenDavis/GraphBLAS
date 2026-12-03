@@ -29,18 +29,31 @@ GrB_Info GB_cuda_matrix_prefetch
     size_t jsize = A->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
     size_t isize = A->i_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
 
-// fixme: API changes for CUDA 13.2:
-#if 0
+    // CUDA 13.2 replaced cudaMemPrefetchAsync (ptr, size, int device, stream)
+    // with a cudaMemLocation-based signature.  Map the old "device" sentinel
+    // (a GPU ordinal, or cudaCpuDeviceId) onto a cudaMemLocation.
+    cudaMemLocation loc ;
+    if (device == cudaCpuDeviceId)
+    {
+        loc.type = cudaMemLocationTypeHost ;
+        loc.id   = 0 ;
+    }
+    else
+    {
+        loc.type = cudaMemLocationTypeDevice ;
+        loc.id   = device ;
+    }
+
     if (A->p != NULL && (which & GB_PREFETCH_P))
     {
         CUDA_OK (cudaMemPrefetchAsync (A->p, (anvec+1) * psize,
-            device, stream)) ;
+            loc, 0, stream)) ;
     }
 
     if (A->h != NULL && (which & GB_PREFETCH_H))
     {
         CUDA_OK (cudaMemPrefetchAsync (A->h, anvec * jsize,
-            device, stream)) ;
+            loc, 0, stream)) ;
     }
 
     if (A->Y != NULL && (which & GB_PREFETCH_Y))
@@ -53,21 +66,20 @@ GrB_Info GB_cuda_matrix_prefetch
     if (A->b != NULL && (which & GB_PREFETCH_B))
     {
         CUDA_OK (cudaMemPrefetchAsync (A->b, anz * sizeof (int8_t),
-            device, stream)) ;
+            loc, 0, stream)) ;
     }
 
     if (A->i != NULL && (which & GB_PREFETCH_I))
     {
         CUDA_OK (cudaMemPrefetchAsync (A->i, anz * isize,
-            device, stream)) ;
+            loc, 0, stream)) ;
     }
 
     if (A->x != NULL && (which & GB_PREFETCH_X))
     {
         CUDA_OK (cudaMemPrefetchAsync (A->x, (A->iso ? 1:anz) * A->type->size,
-            device, stream)) ;
+            loc, 0, stream)) ;
     }
-#endif
 
     return (GrB_SUCCESS) ;
 }
