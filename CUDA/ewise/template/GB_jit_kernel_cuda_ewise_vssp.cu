@@ -732,7 +732,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     // returned to the OS only by cudaMemPoolTrimTo or at process exit.
     {
         cudaMemPool_t mpool ;
-        if (cudaDeviceGetDefaultMemPool (&mpool, device) == cudaSuccess)
+        if (cudaDeviceGetMemPool (&mpool, device) == cudaSuccess)
         {
             uint64_t thresh = UINT64_MAX ;
             cudaMemPoolSetAttribute (mpool,
