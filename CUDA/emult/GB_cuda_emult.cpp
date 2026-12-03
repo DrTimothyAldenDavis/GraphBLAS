@@ -119,12 +119,10 @@ GrB_Info GB_cuda_emult
     //--------------------------------------------------------------------------
 
     // The kernel reads each operand's pointers, (hyper) structure, hyper-hash,
-    // indices and values; prefetch all present components (NULLs are skipped).
-    // On the kernel's own stream, so it is ordered before the phase launches.
-    int prefetch_which = GB_PREFETCH_P + GB_PREFETCH_H + GB_PREFETCH_Y +
-                         GB_PREFETCH_B + GB_PREFETCH_I + GB_PREFETCH_X ;
-    GB_OK (GB_cuda_matrix_prefetch (A, prefetch_which, device, stream)) ;
-    GB_OK (GB_cuda_matrix_prefetch (B, prefetch_which, device, stream)) ;
+    // indices and values; prefetch all components (NULLs are skipped).  On the
+    // kernel's own stream, so it is ordered before the phase launches.
+    GB_OK (GB_cuda_matrix_prefetch (A, GB_PREFETCH_PHYBIX, device, stream)) ;
+    GB_OK (GB_cuda_matrix_prefetch (B, GB_PREFETCH_PHYBIX, device, stream)) ;
 
     if (M == NULL)
     {
