@@ -113,14 +113,16 @@ GrB_Info GB_cuda_emult
     //--------------------------------------------------------------------------
 
     int32_t number_of_sms = GB_Global_gpu_sm_get (device) ;
-    int64_t raw_gridsz = GB_ICEIL (cnz, GB_CUDA_ADD_CHUNKSIZE0) ;
-    // cap #of blocks to 256 * #of sms
-    int32_t gridsz = std::min (raw_gridsz, (int64_t) (number_of_sms * 256)) ;
-    gridsz = std::max (gridsz, 1) ;
-//  printf ("cnz %g, gridsz: %d\n", (double) cnz, gridsz) ;
 
-    GBURBLE ("(cuda emult, device %d, sms: %d, gridsz: %d) ",
-        device, number_of_sms, gridsz) ;
+    //--------------------------------------------------------------------------
+    // prefetch A and B to the GPU so the kernel runs on resident pages
+    //--------------------------------------------------------------------------
+
+    // The kernel reads each operand's pointers, (hyper) structure, hyper-hash,
+    // indices and values; prefetch all components (NULLs are skipped).  On the
+    // kernel's own stream, so it is ordered before the phase launches.
+    GB_OK (GB_cuda_matrix_prefetch (A, GB_PREFETCH_PHYBIX, device, stream)) ;
+    GB_OK (GB_cuda_matrix_prefetch (B, GB_PREFETCH_PHYBIX, device, stream)) ;
 
     if (M == NULL)
     {
@@ -129,7 +131,25 @@ GrB_Info GB_cuda_emult
         // C = A.*B
         //----------------------------------------------------------------------
 
-        GB_OK (GB_cuda_emult_jit (C, C_iso, A, B, theta, op, flipij,
+        // When B is far denser than A, the very-sparse (vssp) kernel scans A
+        // and binary-searches B, which is much faster than merging all of A
+        // and B.  The crossover ratio mirrors the CPU emult (GB_emult_08bcd
+        // uses 32).  vssp is used only here, for the unmasked C=A.*B; the
+        // masked path and the symmetric case (nnz(A) >> nnz(B)) use merge.
+        bool use_vssp = (bnz > 32 * anz) ;
+
+        // size the grid, then cap at 256 blocks per SM.  vssp is latency-bound,
+        // so size it by the work (anz); merge is sized by the output (cnz).
+        int64_t raw_gridsz = use_vssp
+            ? GB_ICEIL (anz, 64)
+            : GB_ICEIL (cnz, GB_CUDA_ADD_CHUNKSIZE0) ;
+        int32_t gridsz = std::min (raw_gridsz, (int64_t) (number_of_sms * 256));
+        gridsz = std::max (gridsz, 1) ;
+
+        GBURBLE ("(cuda emult, device %d, sms: %d, gridsz: %d, %s) ",
+            device, number_of_sms, gridsz, use_vssp ? "vssp" : "merge") ;
+
+        GB_OK (GB_cuda_emult_jit (C, C_iso, A, B, theta, op, flipij, use_vssp,
             device, stream, gridsz)) ;
 
     }
@@ -142,6 +162,12 @@ GrB_Info GB_cuda_emult
 
         // FIXME: add an option for computing T = A.*B ; C<M> = T, instead,
         // depending on nvals of A, B and M
+
+        // the masked path uses the merge kernel (vssp is unmasked-only); merge
+        // is sized by the output (cnz), capped at 256 blocks per SM.
+        int64_t raw_gridsz = GB_ICEIL (cnz, GB_CUDA_ADD_CHUNKSIZE0) ;
+        int32_t gridsz = std::min (raw_gridsz, (int64_t) (number_of_sms * 256));
+        gridsz = std::max (gridsz, 1) ;
 
         GBURBLE ("(cuda masked emult, Mask comp: %d) ", Mask_comp) ;
 
@@ -190,7 +216,7 @@ GrB_Info GB_cuda_emult
 
         // C = A2 .* B2
 //      printf ("\nCUDA C=A2.*B2\n") ;
-        GB_OK (GB_cuda_emult_jit (C, C_iso, A2, B2, theta, op, flipij,
+        GB_OK (GB_cuda_emult_jit (C, C_iso, A2, B2, theta, op, flipij, false,
             device, stream, gridsz)) ;
 //      printf ("\nCUDA C=A2.*B2 done\n") ;
 
@@ -211,6 +237,17 @@ GrB_Info GB_cuda_emult
         GB_BURBLE_MATRIX (C, "(iso emult) ") ;
         memcpy (C->x, cscalar, csize) ;
     }
+
+    //--------------------------------------------------------------------------
+    // return C to the host
+    //--------------------------------------------------------------------------
+
+    // Done unconditionally, for simplicity.  In the default (multi-phase) path
+    // C has no zombies, so it moves to the host once.  In the one-pass zombie
+    // path C may still hold zombies here: this prefetch moves it to the host,
+    // and a later GrB_wait pulls it back to the GPU to strip them via a select.
+    GB_OK (GB_cuda_matrix_prefetch (C, GB_PREFETCH_PHYBIX,
+        cudaCpuDeviceId, stream)) ;
 
     //--------------------------------------------------------------------------
     // free workspace and return result
