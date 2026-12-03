@@ -546,7 +546,7 @@ __global__ void GB_cuda_ewise_vssp_escan (T *X, int64_t n, int64_t *total)
     }
 }
 
-// GB_VSSP_ZOMBIE: Tim's one-pass method.  C gets A's pattern; a single kernel
+// GB_VSSP_ZOMBIE: one-pass method.  C gets A's pattern; a single kernel
 // searches B and writes the product (live index) or a zombie (~i) for misses;
 // GrB_wait removes the zombies.  Replaces the whole multi-phase pipeline.
 #ifndef GB_VSSP_ZOMBIE
@@ -582,7 +582,7 @@ __global__ void GB_cuda_vssp_copy_Cp (GrB_Matrix C, const GrB_Matrix A)
 }
 
 //------------------------------------------------------------------------------
-// GB_cuda_ewise_vssp_zphase: one pass, write value-or-zombie  (Tim's idea)
+// GB_cuda_ewise_vssp_zphase: one pass, write value-or-zombie
 //------------------------------------------------------------------------------
 // Same task / contiguous-run / finger layout as phase3, but writes C in A's
 // layout: entry p of A -> entry p of C.  Found: product + live index; miss:
@@ -749,21 +749,26 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     // A and B are prefetched to the device by GB_cuda_matrix_prefetch, in the
     // host dispatcher (GB_cuda_emult.cpp), before this kernel is launched.
 
+    //--------------------------------------------------------------------------
+    // phase 1: build the A-slice array for getk  (both paths need it; B none)
+    //--------------------------------------------------------------------------
+
+    CUDA_OK (cudaMallocAsync ((void **) &A_slice_kfirst,
+        (A_slice_nchunks + 1) * sizeof (int64_t), stream)) ;
+    GB_cuda_ewise_vssp_phase1 <<<grid, block1, 0, stream>>>
+        (A_slice_kfirst, A_slice_nchunks, A) ;
+    CUDA_OK (cudaGetLastError ()) ;
+
     #if GB_VSSP_ZOMBIE
     {
         //----------------------------------------------------------------------
-        // Tim's one-pass zombie method (C = pattern of A; miss -> zombie)
+        // one-pass zombie method (C = pattern of A; miss -> zombie)
         //----------------------------------------------------------------------
 
-        // phase 1 (A-slice) + zombie-count scalar
-        CUDA_OK (cudaMallocAsync ((void **) &A_slice_kfirst,
-            (A_slice_nchunks + 1) * sizeof (int64_t), stream)) ;
+        // zombie-count scalar
         CUDA_OK (cudaMallocAsync ((void **) &zcount, sizeof (uint64_t),
             stream)) ;
         CUDA_OK (cudaMemsetAsync (zcount, 0, sizeof (uint64_t), stream)) ;
-        GB_cuda_ewise_vssp_phase1 <<<grid, block1, 0, stream>>>
-            (A_slice_kfirst, A_slice_nchunks, A) ;
-        CUDA_OK (cudaGetLastError ()) ;
 
         // C := pattern of A: over-allocate i,x to anz (no cnz, no size-sync)
         GB_OK (GB_bix_alloc (C, anz,
@@ -811,20 +816,13 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     #else
 
     //--------------------------------------------------------------------------
-    // phase 1: build the A-slice array for getk  (B needs none)
+    // phase 3 scratch: task offsets + the scan scalar
     //--------------------------------------------------------------------------
 
     // GPU-only scratch + the scan scalar: stream-ordered device memory
-    CUDA_OK (cudaMallocAsync ((void **) &A_slice_kfirst,
-        (A_slice_nchunks + 1) * sizeof (int64_t), stream)) ;
     CUDA_OK (cudaMallocAsync ((void **) &Task_Cstart,
         (ntasks + 1) * sizeof (int64_t), stream)) ;
     CUDA_OK (cudaMallocAsync ((void **) &d_total, sizeof (int64_t), stream)) ;
-
-    // KERNEL LAUNCH 1: phase1 (A only).  No barrier: phase3 is stream-ordered.
-    GB_cuda_ewise_vssp_phase1 <<<grid, block1, 0, stream>>>
-        (A_slice_kfirst, A_slice_nchunks, A) ;
-    CUDA_OK (cudaGetLastError ()) ;
 
     //--------------------------------------------------------------------------
     // phase 3: compute the size of C for each task  (|C_t|)
