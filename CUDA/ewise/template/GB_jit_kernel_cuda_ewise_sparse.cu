@@ -158,13 +158,6 @@
 
 #define CHUNK_DELTA_MASK1 (CHUNKSIZE1 - 1)
 
-// Off: A/B prefetch is now done by GB_cuda_matrix_prefetch in the host
-// dispatcher (GB_cuda_emult.cpp).  The in-kernel block below is dead and can
-// be deleted once the host-side path is verified.
-#ifndef GB_MERGE_PREFETCH
-#define GB_MERGE_PREFETCH 0
-#endif
-
 // A+B: workspace is now plain device memory (cudaMallocAsync), freed stream-
 // ordered.  C->p / C->h stay managed (part of the result), freed by GraphBLAS.
 #define GB_FREE_WORKSPACE                                       \
@@ -1543,39 +1536,6 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     dim3 block6 (BLOCKDIM6) ;
     dim3 block3 (BLOCKDIM3) ;
     dim3 block5 (BLOCKDIM5) ;
-
-    #if GB_MERGE_PREFETCH
-    {
-        // migrate A,B to the device up front (resident-page kernel timing)
-        cudaMemLocation gpu_loc ;
-        gpu_loc.type = cudaMemLocationTypeDevice ;
-        gpu_loc.id = device ;
-        cudaMemPrefetchAsync (A->i, anz * sizeof (GB_Ai_TYPE),
-            gpu_loc, 0, stream) ;
-        cudaMemPrefetchAsync (B->i, bnz * sizeof (GB_Bi_TYPE),
-            gpu_loc, 0, stream) ;
-        cudaMemPrefetchAsync (A->p, (A->nvec + 1) * sizeof (GB_Ap_TYPE),
-            gpu_loc, 0, stream) ;
-        cudaMemPrefetchAsync (B->p, (B->nvec + 1) * sizeof (GB_Bp_TYPE),
-            gpu_loc, 0, stream) ;
-        #if !GB_C_ISO
-        cudaMemPrefetchAsync (A->x, anz * sizeof (GB_A_TYPE),
-            gpu_loc, 0, stream) ;
-        #if !GB_IS_MASK_ASSIGN
-        cudaMemPrefetchAsync (B->x, bnz * sizeof (GB_B_TYPE),
-            gpu_loc, 0, stream) ;
-        #endif
-        #endif
-        #if GB_A_IS_HYPER
-        cudaMemPrefetchAsync (A->h, A->nvec * sizeof (GB_Aj_TYPE),
-            gpu_loc, 0, stream) ;
-        #endif
-        #if GB_B_IS_HYPER
-        cudaMemPrefetchAsync (B->h, B->nvec * sizeof (GB_Bj_TYPE),
-            gpu_loc, 0, stream) ;
-        #endif
-    }
-    #endif
 
     #if GB_IS_EWISEUNION
     const GB_X_TYPE alpha_scalar = (*((GB_X_TYPE *) alpha_scalar_in)) ;
