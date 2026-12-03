@@ -1432,7 +1432,6 @@ __global__ void GB_cuda_ewise_sparse_phase7
 }
 
 //------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
 // GB_cuda_ewise_sparse_escan: single-thread exclusive prefix sum, on the device
 //------------------------------------------------------------------------------
 
@@ -1458,12 +1457,6 @@ __global__ void GB_cuda_ewise_sparse_escan (T *X, int64_t n, int64_t *total)
         *total = sum ;
     }
 }
-
-// GB_MERGE_COUT: bulk-prefetch C to the host after it is built (CPU-consumer
-// case only); off by default, matching how vssp is benchmarked.
-#ifndef GB_MERGE_COUT
-#define GB_MERGE_COUT 0
-#endif
 
 //------------------------------------------------------------------------------
 // cuda_ewise_sparse, host method
@@ -1717,31 +1710,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     }
 
     //--------------------------------------------------------------------------
-    // C is built on the device: optionally bulk-prefetch it to the host so the
-    // caller's read is one transfer, not many demand faults  (CPU consumer)
-    //--------------------------------------------------------------------------
-
-    #if GB_MERGE_COUT
-    {
-        cudaMemLocation cpu_loc ;
-        cpu_loc.type = cudaMemLocationTypeHost ;
-        cpu_loc.id = 0 ;
-        size_t isz = C->i_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-        size_t psz = C->p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-        size_t jsz = C->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
-        if (C->i) cudaMemPrefetchAsync (C->i, cnz * isz, cpu_loc, 0, stream) ;
-        #if !GB_C_ISO
-        if (C->x) cudaMemPrefetchAsync (C->x, cnz * sizeof (GB_C_TYPE),
-            cpu_loc, 0, stream) ;
-        #endif
-        if (C->p) cudaMemPrefetchAsync (C->p, (cnvec + 1) * psz,
-            cpu_loc, 0, stream) ;
-        if (C->h) cudaMemPrefetchAsync (C->h, cnvec * jsz, cpu_loc, 0, stream) ;
-    }
-    #endif
-
-    //--------------------------------------------------------------------------
-    // one final barrier: C is complete (and host-resident if COUT) on return
+    // one final barrier: C is complete on return
     //--------------------------------------------------------------------------
 
     CUDA_OK (cudaStreamSynchronize (stream)) ;
