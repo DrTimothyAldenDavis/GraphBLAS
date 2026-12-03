@@ -791,9 +791,23 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
         C->nvec = A->nvec ;
         C->plen = A->nvec ;
 
-        // clone A's column structure, then the single search-or-zombie pass
+        // clone A's column structure into C.  Same pointer/hyperlist widths
+        // (the common case) -> bulk device-to-device memcpy; a width change
+        // falls back to the element-wise cast kernel.
+        #if (GB_Ap_BITS == GB_Cp_BITS) && \
+            (!GB_A_IS_HYPER || (GB_Aj_BITS == GB_Cj_BITS))
+        CUDA_OK (cudaMemcpyAsync (C->p, A->p,
+            (A->nvec + 1) * sizeof (GB_Cp_TYPE), cudaMemcpyDefault, stream)) ;
+        #if GB_A_IS_HYPER
+        CUDA_OK (cudaMemcpyAsync (C->h, A->h,
+            A->nvec * sizeof (GB_Cj_TYPE), cudaMemcpyDefault, stream)) ;
+        #endif
+        #else
         GB_cuda_vssp_copy_Cp <<<grid, block1, 0, stream>>> (C, A) ;
         CUDA_OK (cudaGetLastError ()) ;
+        #endif
+
+        // the single search-or-zombie pass
         GB_cuda_ewise_vssp_zphase <<<grid, block5, 0, stream>>>
             (C, anz, A, B, A_slice_kfirst, theta, zcount) ;
         CUDA_OK (cudaGetLastError ()) ;
