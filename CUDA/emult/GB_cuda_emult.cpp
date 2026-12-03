@@ -242,6 +242,10 @@ GrB_Info GB_cuda_emult
     // return C to the host
     //--------------------------------------------------------------------------
 
+    // Done unconditionally, for simplicity.  In the default (multi-phase) path
+    // C has no zombies, so it moves to the host once.  In the one-pass zombie
+    // path C may still hold zombies here: this prefetch moves it to the host,
+    // and a later GrB_wait pulls it back to the GPU to strip them via a select.
     GB_OK (GB_cuda_matrix_prefetch (C, GB_PREFETCH_PHYBIX,
         cudaCpuDeviceId, stream)) ;
 
