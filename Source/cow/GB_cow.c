@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// GB_phybix: copy-on-write arrays A->[p,h,b,i,x] and the A->Y hyper_hash
+// GB_cow.c: copy-on-write arrays A->[p,h,b,i,x] and the A->Y hyper_hash
 //------------------------------------------------------------------------------
 
 // SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2025, All Rights Reserved.
@@ -7,54 +7,57 @@
 
 //------------------------------------------------------------------------------
 
-// See GB_phybix.h for the four states of an array of a matrix (absent,
-// read-only, sole, and counted) and for the user-thread-safety rules.
+// See GB_cow.h for the three states of an array of a matrix (absent,
+// read-only, and counted), the spare counter of an absent array, and the
+// user-thread-safety rules.
 
 #include "GB.h"
-#include "phybix/GB_phybix.h"
+#include "cow/GB_cow.h"
 
 //==============================================================================
-// (1) atomic operations on a reference counter
+// (1) reference counters
 //==============================================================================
 
 //------------------------------------------------------------------------------
-// GB_refs_load: atomic read of the pointer to a reference counter
+// GB_REFS_MEM: the mem state of a reference counter
 //------------------------------------------------------------------------------
 
-static inline int64_t *GB_refs_load
+// A counter is a single int64_t in the arena of the block it counts.  It has
+// no mem state of its own: an 8-byte request is recorded as exactly 8 bytes,
+// so its mem state follows from the arena alone.
+
+#define GB_REFS_MEM(arena) (GB_mem (arena, sizeof (int64_t)))
+
+//------------------------------------------------------------------------------
+// GB_refs_new: allocate a reference counter, with a count of 1
+//------------------------------------------------------------------------------
+
+static int64_t *GB_refs_new     // returns NULL if out of memory
 (
-    int64_t **refs          // &(A->x_refs), for example
+    int arena               // arena of the block the counter will count
 )
-{ 
-    #if GB_COMPILER_MSC
-    return ((int64_t *) _InterlockedCompareExchangePointer (
-        (void * volatile *) refs, NULL, NULL)) ;
-    #else
-    return ((int64_t *) atomic_load_explicit (
-        (volatile _Atomic uintptr_t *) refs, memory_order_acquire)) ;
-    #endif
+{
+    uint64_t refs_mem = GB_mem (arena, 0) ;
+    int64_t *refs = GB_MALLOC_MEMORY (1, sizeof (int64_t), &refs_mem) ;
+    if (refs != NULL)
+    {
+        ASSERT (refs_mem == GB_REFS_MEM (arena)) ;
+        (*refs) = 1 ;
+    }
+    return (refs) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_refs_install: atomic install of a reference counter, if none is present
+// GB_refs_free: free a reference counter
 //------------------------------------------------------------------------------
 
-// Returns true if (*refs) was NULL and is now the given counter.  Returns
-// false otherwise, which can be spurious: the compare/exchange is the weak
-// form, so the caller must read (*refs) again and retry if it is still NULL.
-
-static inline bool GB_refs_install
+static inline void GB_refs_free
 (
-    int64_t **refs,         // &(A->x_refs), for example
-    int64_t *counter        // counter to install
+    int64_t **refs,         // counter to free; NULL on output
+    int arena               // its arena
 )
-{ 
-    int64_t *expected = NULL ;
-    #if UINTPTR_MAX > UINT32_MAX
-    return (GB_ATOMIC_COMPARE_EXCHANGE_64 (refs, expected, counter)) ;
-    #else
-    return (GB_ATOMIC_COMPARE_EXCHANGE_32 (refs, expected, counter)) ;
-    #endif
+{
+    GB_FREE_MEMORY (refs, GB_REFS_MEM (arena)) ;
 }
 
 //------------------------------------------------------------------------------
@@ -119,7 +122,7 @@ typedef struct
     void **p ;          // &(A->x): the block
     uint64_t *mem ;     // &(A->x_mem): its size and arena
     bool *readonly ;    // &(A->x_shallow): true if read-only
-    int64_t **refs ;    // &(A->x_refs): its reference counter, or NULL
+    int64_t **refs ;    // &(A->x_refs): its reference counter (see GB_cow.h)
 }
 GB_sptr ;
 
@@ -129,26 +132,26 @@ GB_sptr ;
 
 // the 5 arrays of a matrix, in the order they are handled
 #define GB_NARRAYS 5
-static const GB_arrays GB_ARRAYS [GB_NARRAYS] =
+static const int GB_ARRAYS [GB_NARRAYS] =
     { 
-        GB_ARRAY_P,
-        GB_ARRAY_H,
-        GB_ARRAY_B,
-        GB_ARRAY_I,
-        GB_ARRAY_X
+        GB_COW_PTR_P,
+        GB_COW_PTR_H,
+        GB_COW_PTR_B,
+        GB_COW_PTR_I,
+        GB_COW_PTR_X
     } ;
 
 // their names, for the burble
 static const char *GB_ARRAY_NAMES [GB_NARRAYS] = { "p", "h", "b", "i", "x" } ;
 
-#define GB_INTEGER_ARRAYS (GB_ARRAY_P | GB_ARRAY_H | GB_ARRAY_I)
+#define GB_INTEGER_ARRAYS (GB_COW_PTR_P | GB_COW_PTR_H | GB_COW_PTR_I)
 
-#define GB_IS_ONE_ARRAY(which)                 \
-    ((which) == GB_ARRAY_P ||                  \
-     (which) == GB_ARRAY_H ||                  \
-     (which) == GB_ARRAY_B ||                  \
-     (which) == GB_ARRAY_I ||                  \
-     (which) == GB_ARRAY_X)
+#define GB_IS_ONE_ARRAY(which)                  \
+    ((which) == GB_COW_PTR_P ||                 \
+     (which) == GB_COW_PTR_H ||                 \
+     (which) == GB_COW_PTR_B ||                 \
+     (which) == GB_COW_PTR_I ||                 \
+     (which) == GB_COW_PTR_X)
 
 //------------------------------------------------------------------------------
 // GB_sptr_get: get the sptr of one array of a matrix
@@ -157,17 +160,17 @@ static const char *GB_ARRAY_NAMES [GB_NARRAYS] = { "p", "h", "b", "i", "x" } ;
 static inline GB_sptr GB_sptr_get
 (
     GrB_Matrix A,
-    GB_arrays which         // a single array, not GB_ARRAY_Y
+    int which               // a single array, not GB_COW_PTR_Y
 )
 {
     ASSERT (A != NULL) ;
     switch (which)
     {
-        case GB_ARRAY_P : return (GB_SPTR (A, p)) ;
-        case GB_ARRAY_H : return (GB_SPTR (A, h)) ;
-        case GB_ARRAY_B : return (GB_SPTR (A, b)) ;
-        case GB_ARRAY_I : return (GB_SPTR (A, i)) ;
-        case GB_ARRAY_X : return (GB_SPTR (A, x)) ;
+        case GB_COW_PTR_P : return (GB_SPTR (A, p)) ;
+        case GB_COW_PTR_H : return (GB_SPTR (A, h)) ;
+        case GB_COW_PTR_B : return (GB_SPTR (A, b)) ;
+        case GB_COW_PTR_I : return (GB_SPTR (A, i)) ;
+        case GB_COW_PTR_X : return (GB_SPTR (A, x)) ;
         default         : ASSERT (false) ;
     }
     return ((GB_sptr) { NULL, NULL, NULL, NULL }) ;
@@ -179,26 +182,29 @@ static inline GB_sptr GB_sptr_get
 
 static inline int GB_sptr_index
 (
-    GB_arrays which         // a single array, not GB_ARRAY_Y
+    int which               // a single array, not GB_COW_PTR_Y
 )
 {
     switch (which)
     {
-        case GB_ARRAY_P : return (0) ;
-        case GB_ARRAY_H : return (1) ;
-        case GB_ARRAY_B : return (2) ;
-        case GB_ARRAY_I : return (3) ;
-        case GB_ARRAY_X : return (4) ;
+        case GB_COW_PTR_P : return (0) ;
+        case GB_COW_PTR_H : return (1) ;
+        case GB_COW_PTR_B : return (2) ;
+        case GB_COW_PTR_I : return (3) ;
+        case GB_COW_PTR_X : return (4) ;
         default         : ASSERT (false) ;
     }
     return (0) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_SPTR_REFS_MEM: the mem state of the reference counter of an sptr
+// GB_sptr_arena: the arena of the block of an sptr, and of its counter
 //------------------------------------------------------------------------------
 
-#define GB_SPTR_REFS_MEM(s) (GB_mem (GB_arena (*((s).mem)), sizeof (int64_t)))
+// An absent sptr with a spare counter keeps the arena of the counter in its
+// mem state, with a size of zero.
+
+#define GB_sptr_arena(s) (GB_arena (*((s).mem)))
 
 //------------------------------------------------------------------------------
 // GB_sptr_set: set all four components of an sptr
@@ -223,6 +229,11 @@ static inline void GB_sptr_set
 // GB_is_sptr_exclusive: true if the matrix alone holds the block of an sptr
 //------------------------------------------------------------------------------
 
+// A plain read of the counter is enough: a new holder can only be made from an
+// existing one, so a count of 1 cannot change while this matrix is not read
+// by another thread.  A held block with no counter is an error; it is reported
+// as shared, so that GB_cow_own replaces it with a counted copy.
+
 static inline bool GB_is_sptr_exclusive
 (
     GB_sptr s
@@ -234,132 +245,115 @@ static inline bool GB_is_sptr_exclusive
         return (false) ;
     }
     int64_t *refs = (*(s.refs)) ;
-    return (refs == NULL || GB_count_load (refs) == 1) ;
+    ASSERT (refs != NULL) ;
+    return (refs != NULL && GB_count_load (refs) == 1) ;
 }
 
 //------------------------------------------------------------------------------
 // GB_sptr_retain: add a holder to the block of an sptr
 //------------------------------------------------------------------------------
 
-// This can be called by multiple threads at the same time since it is a "read"
-// operation.
+// Returns the counter of the block, now incremented, or NULL if the sptr is
+// absent or read-only (nothing to count).  The counter already exists, so
+// this cannot fail.  Several threads can retain the same sptr at the same
+// time: the matrix of src is only read.
 
-static GrB_Info GB_sptr_retain
+static inline int64_t *GB_sptr_retain
 (
-    GB_sptr src,
-    int64_t **refs_handle
+    GB_sptr src
 )
 {
-
-    (*refs_handle) = NULL ;
     if ((*(src.p)) == NULL || (*(src.readonly)))
     { 
-        // absent or read-only: nothing to count
-        return (GrB_SUCCESS) ;
+        // absent or read-only
+        return (NULL) ;
     }
-
-    int64_t *refs = GB_refs_load (src.refs) ;
-    if (refs == NULL)
-    {
-        // The block has a single holder, with no counter.  Create one in the
-        // arena of the block, with a count of 2: the source and the new
-        // holder.
-        uint64_t mine_mem = GB_mem (GB_arena (*(src.mem)), 0) ;
-        int64_t *mine = GB_MALLOC_MEMORY (1, sizeof (int64_t), &mine_mem) ;
-        if (mine == NULL)
-        { 
-            // out of memory
-            return (GrB_OUT_OF_MEMORY) ;
-        }
-        ASSERT (mine_mem == GB_SPTR_REFS_MEM (src)) ;
-        (*mine) = 2 ;
-        while (refs == NULL)
-        {
-            if (GB_refs_install (src.refs, mine))
-            { 
-                // this thread installed its counter
-                (*refs_handle) = mine ;
-                return (GrB_SUCCESS) ;
-            }
-            // Either another thread installed its counter first, or the weak
-            // compare/exchange failed spuriously (it can on ARM and POWER, even
-            // if src.refs is NULL).  Neither is an error: look again.
-            refs = GB_refs_load (src.refs) ;
-        }
-        // another thread won; use its counter instead
-        GB_FREE_MEMORY (&mine, mine_mem) ;
-    }
-
+    int64_t *refs = (*(src.refs)) ;
+    ASSERT (refs != NULL) ;
     GB_count_add (refs, 1) ;
-    (*refs_handle) = refs ;
-    return (GrB_SUCCESS) ;
+    return (refs) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_sptr_release: undo GB_sptr_retain (for error clean up)
+// GB_sptr_drop_worker: let go of the block of an sptr; the sptr becomes absent
 //------------------------------------------------------------------------------
 
-// The source still holds the block, so the count cannot reach zero.  The
-// counter stays with the source even if this drops the count back to 1.
+// The block is freed if this sptr was its last holder.  A read-only block is
+// not freed.  A counter that no sptr uses any more (the counter of a block
+// just freed, or the spare counter of an absent sptr) is freed, or returned
+// in (*spare) if spare is not NULL, for the caller to reuse.  It is in the
+// arena that GB_sptr_arena (s) gave before the drop.  The sptr is left as
+// GB_phy_free and GB_bix_free leave an array they have freed.
 
-static inline void GB_sptr_release
+static void GB_sptr_drop_worker
 (
-    int64_t *refs           // the counter returned by GB_sptr_retain
+    GB_sptr s,
+    int64_t **spare         // if not NULL: the counter given up, or NULL
 )
 {
-    if (refs != NULL)
-    { 
-        #ifdef GB_DEBUG
-        int64_t count =
-        #endif
-        GB_count_add (refs, -1) ;
-        ASSERT (count >= 1) ;
+    int arena = GB_sptr_arena (s) ;
+    // a plain read: the matrix of s is being written
+    int64_t *refs = (*(s.refs)) ;
+    ASSERT (!(*(s.readonly)) || refs == NULL) ;
+    if ((*(s.p)) != NULL && !(*(s.readonly)))
+    {
+        // decide with the result of the decrement; the count must not be read
+        // again, since the counter can be freed by another holder
+        ASSERT (refs != NULL) ;
+        if (refs == NULL || GB_count_add (refs, -1) == 0)
+        { 
+            // this sptr was the last holder of the block
+            GB_FREE_MEMORY (s.p, *(s.mem)) ;
+        }
+        else
+        { 
+            // the block and its counter stay with their other holders
+            refs = NULL ;
+        }
     }
+    if (spare != NULL)
+    { 
+        (*spare) = refs ;
+    }
+    else if (refs != NULL)
+    { 
+        GB_refs_free (&refs, arena) ;
+    }
+    GB_sptr_set (s, NULL, 0, false, NULL) ;
 }
 
-//------------------------------------------------------------------------------
-// GB_sptr_drop: let go of the block of an sptr; the sptr becomes absent
-//------------------------------------------------------------------------------
-
-// The block is freed, with its reference counter, if this sptr was its last
-// holder.  A read-only block is not freed.  The sptr is left as GB_phy_free
-// and GB_bix_free leave an array they have freed.
-
-static void GB_sptr_drop
+static inline void GB_sptr_drop
 (
     GB_sptr s
 )
-{
-    if ((*(s.p)) != NULL && !(*(s.readonly)))
-    {
-        bool last = true ;
-        // a plain read: the matrix of s is being written, so no other thread
-        // can install a counter in it
-        int64_t *refs = (*(s.refs)) ;
-        if (refs != NULL)
-        {
-            // decide with the result of the decrement; the count must not be
-            // read again, since the counter can be freed by another holder
-            last = (GB_count_add (refs, -1) == 0) ;
-            if (last)
-            { 
-                GB_FREE_MEMORY (&refs, GB_SPTR_REFS_MEM (s)) ;
-            }
-        }
-        if (last)
-        { 
-            GB_FREE_MEMORY (s.p, *(s.mem)) ;
-        }
-    }
-    GB_sptr_set (s, NULL, 0, false, NULL) ;
+{ 
+    GB_sptr_drop_worker (s, NULL) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_sptr_frees_refs: true if dropping an sptr gives up a counter in an arena
+//------------------------------------------------------------------------------
+
+// That is the case for a spare counter, and for the counter of a block that
+// the sptr holds alone.
+
+static inline bool GB_sptr_frees_refs
+(
+    GB_sptr s,
+    int arena
+)
+{ 
+    return ((*(s.refs)) != NULL && GB_sptr_arena (s) == arena &&
+        ((*(s.p)) == NULL || GB_is_sptr_exclusive (s))) ;
 }
 
 //------------------------------------------------------------------------------
 // GB_sptr_move: move an sptr
 //------------------------------------------------------------------------------
 
-// The destination must be absent.  The reference counter moves with the block
-// and the count does not change.
+// The destination must be absent, with no spare counter.  The reference
+// counter (or the spare counter of an absent source) moves with the block and
+// the count does not change.
 
 static inline void GB_sptr_move
 (
@@ -390,7 +384,7 @@ static inline bool GB_sptr_views
 // GB_sptr_in_other_arena: true if an sptr holds a block outside an arena
 //------------------------------------------------------------------------------
 
-// GB_phybix_view and GB_phbix_view_to view such a block read-only instead of
+// GB_cow_view and GB_cow_view_to view such a block read-only instead of
 // counting it.
 
 static inline bool GB_sptr_in_other_arena
@@ -404,49 +398,49 @@ static inline bool GB_sptr_in_other_arena
 }
 
 //==============================================================================
-// (3) GB_phybix: the arrays of a matrix
+// (3) GB_cow: the arrays of a matrix
 //==============================================================================
 
 //------------------------------------------------------------------------------
-// GB_phbix_copy_is_32: copy the integer size of an array to another name
+// GB_cow_copy_is_32: copy the integer size of an array to another name
 //------------------------------------------------------------------------------
 
 // Only the integer arrays (A->p, A->h, and A->i) have an integer size.  If
 // either array is A->b or A->x, nothing is done.
 
-static inline void GB_phbix_copy_is_32
+static inline void GB_cow_copy_is_32
 (
     const GrB_Matrix C,
-    GB_arrays c_which,      // a single array, not GB_ARRAY_Y
+    int c_which,            // a single array, not GB_COW_PTR_Y
     bool A_is_32,           // integer size of the array of A
-    GB_arrays a_which       // a single array, not GB_ARRAY_Y
+    int a_which             // a single array, not GB_COW_PTR_Y
 )
 {
     if ((c_which & GB_INTEGER_ARRAYS) && (a_which & GB_INTEGER_ARRAYS))
     {
         switch (c_which)
         {
-            case GB_ARRAY_P : C->p_is_32 = A_is_32 ; break ;
-            case GB_ARRAY_H : C->j_is_32 = A_is_32 ; break ;
-            case GB_ARRAY_I : C->i_is_32 = A_is_32 ; break ;
+            case GB_COW_PTR_P : C->p_is_32 = A_is_32 ; break ;
+            case GB_COW_PTR_H : C->j_is_32 = A_is_32 ; break ;
+            case GB_COW_PTR_I : C->i_is_32 = A_is_32 ; break ;
             default         : ASSERT (false) ; break ;
         }
     }
 }
 
-static inline bool GB_phbix_is_32
+static inline bool GB_cow_is_32
 (
     const GrB_Matrix A,
-    GB_arrays which         // a single array, not GB_ARRAY_Y
+    int which               // a single array, not GB_COW_PTR_Y
 )
 { 
-    return ((which == GB_ARRAY_P) ? A->p_is_32 :
-           ((which == GB_ARRAY_H) ? A->j_is_32 :
-           ((which == GB_ARRAY_I) ? A->i_is_32 : false))) ;
+    return ((which == GB_COW_PTR_P) ? A->p_is_32 :
+           ((which == GB_COW_PTR_H) ? A->j_is_32 :
+           ((which == GB_COW_PTR_I) ? A->i_is_32 : false))) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_live_bytes: # of bytes of an array of a matrix that are in use
+// GB_cow_live_bytes: # of bytes of an array of a matrix that are in use
 //------------------------------------------------------------------------------
 
 // A block can be larger than the part of it that the matrix uses (from
@@ -455,10 +449,10 @@ static inline bool GB_phbix_is_32
 // what the matrix uses: if the counts of A cannot be trusted, or they do not
 // fit the block, the whole block is live.
 
-static uint64_t GB_phbix_live_bytes
+static uint64_t GB_cow_live_bytes
 (
     const GrB_Matrix A,
-    GB_arrays which,        // a single array, not GB_ARRAY_Y
+    int which,              // a single array, not GB_COW_PTR_Y
     uint64_t memsize        // size of the block
 )
 {
@@ -476,23 +470,23 @@ static uint64_t GB_phbix_live_bytes
     uint64_t size ;         // size of each entry
     switch (which)
     {
-        case GB_ARRAY_P : 
+        case GB_COW_PTR_P : 
             n = A->plen + 1 ;
             size = A->p_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
             break ;
-        case GB_ARRAY_H : 
+        case GB_COW_PTR_H : 
             n = A->plen ;
             size = A->j_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
             break ;
-        case GB_ARRAY_B : 
+        case GB_COW_PTR_B : 
             n = nheld ;
             size = sizeof (int8_t) ;
             break ;
-        case GB_ARRAY_I : 
+        case GB_COW_PTR_I : 
             n = nheld ;
             size = A->i_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
             break ;
-        case GB_ARRAY_X : 
+        case GB_COW_PTR_X : 
             n = A->iso ? 1 : nheld ;
             size = A->type->size ;
             break ;
@@ -510,21 +504,21 @@ static uint64_t GB_phbix_live_bytes
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_copy_scalars: copy the components that describe an array
+// GB_cow_copy_scalars: copy the components that describe an array
 //------------------------------------------------------------------------------
 
 // This must be done before the array itself is moved out of A.
 
-static void GB_phbix_copy_scalars
+static void GB_cow_copy_scalars
 (
     GrB_Matrix C,
     const GrB_Matrix A,
-    GB_arrays which         // a single array, not GB_ARRAY_Y
+    int which               // a single array, not GB_COW_PTR_Y
 )
 {
     switch (which)
     {
-        case GB_ARRAY_P : 
+        case GB_COW_PTR_P : 
             C->plen = A->plen ;
             C->nvec = A->nvec ;
             GB_nvec_nonempty_set (C, GB_nvec_nonempty_get (A)) ;
@@ -535,22 +529,22 @@ static void GB_phbix_copy_scalars
                 C->nvals = A->nvals ;
             }
             break ;
-        case GB_ARRAY_H : 
+        case GB_COW_PTR_H : 
             C->j_is_32 = A->j_is_32 ;
             break ;
-        case GB_ARRAY_B : 
+        case GB_COW_PTR_B : 
             if (A->b != NULL)
             { 
                 // A is bitmap
                 C->nvals = A->nvals ;
             }
             break ;
-        case GB_ARRAY_I : 
+        case GB_COW_PTR_I : 
             C->i_is_32 = A->i_is_32 ;
             C->jumbled = A->jumbled ;
             C->nzombies = A->nzombies ;
             break ;
-        case GB_ARRAY_X : 
+        case GB_COW_PTR_X : 
             C->type = A->type ;
             C->iso = A->iso ;
             break ;
@@ -561,21 +555,21 @@ static void GB_phbix_copy_scalars
 }
 
 //------------------------------------------------------------------------------
-// GB_phybix_drop_Y: free the C->Y hyper_hash
+// GB_cow_drop_Y: free the C->Y hyper_hash
 //------------------------------------------------------------------------------
 
 // The arrays of C->Y can be shared with the hyper_hash of another matrix, so
 // they are dropped, not freed.  C->Y_shallow is still honored: it is used by
 // the existing shallow methods until they are replaced.
 
-static void GB_phybix_drop_Y
+static void GB_cow_drop_Y
 (
     GrB_Matrix C
 )
 {
     if (C->Y != NULL && !C->Y_shallow)
     { 
-        GB_phybix_drop (C->Y, GB_PHYBIX) ;
+        GB_cow_drop (C->Y, GB_COW_PTR_PHYBIX) ;
         GB_Matrix_free (&(C->Y)) ;
     }
     C->Y = NULL ;
@@ -583,26 +577,26 @@ static void GB_phybix_drop_Y
 }
 
 //------------------------------------------------------------------------------
-// GB_phybix_share_Y: create a hyper_hash that shares the arrays of another
+// GB_cow_share_Y: create a hyper_hash that shares the arrays of another
 //------------------------------------------------------------------------------
 
-static GrB_Info GB_phybix_share_worker
+static GrB_Info GB_cow_share_worker
 (
     GrB_Matrix C,
     const GrB_Matrix A,
-    GB_arrays which,
+    int which,
     bool view
 ) ;
 
 #undef  GB_FREE_ALL
 #define GB_FREE_ALL GB_Matrix_free (Yhandle) ;
 
-static GrB_Info GB_phybix_share_Y
+static GrB_Info GB_cow_share_Y
 (
     GrB_Matrix *Yhandle,    // new hyper_hash, with its own header
     const GrB_Matrix AY,    // hyper_hash to share
     const int data_arena,   // data arena of the matrix that gets (*Yhandle)
-    bool view               // true for GB_phybix_view
+    bool view               // true for GB_cow_view
 )
 {
     ASSERT (Yhandle != NULL && (*Yhandle) == NULL) ;
@@ -617,9 +611,10 @@ static GrB_Info GB_phybix_share_Y
         AY->p_is_32, AY->j_is_32, AY->i_is_32, data_arena, data_arena)) ;
 
     GrB_Matrix Y = (*Yhandle) ;
-    // AY has no hyper_hash of its own, so GB_ARRAY_Y does nothing here.  If
-    // this fails, Y is unchanged, and thus has no content.
-    GB_OK (GB_phybix_share_worker (Y, AY, GB_PHYBIX, view)) ;
+    // AY has no hyper_hash of its own, so GB_COW_PTR_Y does nothing here, and
+    // this cannot fail
+    info = GB_cow_share_worker (Y, AY, GB_COW_PTR_PHYBIX, view) ;
+    ASSERT (info == GrB_SUCCESS) ;
 
     Y->sparsity_control = AY->sparsity_control ;
     Y->no_hyper_hash = AY->no_hyper_hash ;
@@ -628,7 +623,7 @@ static GrB_Info GB_phybix_share_Y
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_own_worker: make arrays of a matrix writable in place
+// GB_cow_own_worker: make arrays of a matrix writable in place
 //------------------------------------------------------------------------------
 
 #undef  GB_FREE_ALL
@@ -637,34 +632,37 @@ static GrB_Info GB_phybix_share_Y
     for (int t = 0 ; t < GB_NARRAYS ; t++)                              \
     {                                                                   \
         GB_FREE_MEMORY (&(block [t]), block_mem [t]) ;                  \
+        GB_refs_free (&(refs [t]), C->data_arena) ;                     \
     }                                                                   \
 }
 
-static GrB_Info GB_phbix_own_worker
+static GrB_Info GB_cow_own_worker
 (
     GrB_Matrix C,
-    GB_arrays which,        // any arrays, but not GB_ARRAY_Y
+    int which,              // any arrays, but not GB_COW_PTR_Y
     bool keep,              // if true, keep the contents of each array
     int nthreads
 )
 {
 
     ASSERT (C != NULL) ;
-    ASSERT ((which & GB_ARRAY_Y) == 0) ;
+    ASSERT ((which & GB_COW_PTR_Y) == 0) ;
 
     //--------------------------------------------------------------------------
     // allocate a new block for each array that C does not hold alone
     //--------------------------------------------------------------------------
 
-    // All blocks are allocated before C is changed, so that C is unchanged if
-    // out of memory.
+    // All blocks, and their counters, are allocated before C is changed, so
+    // that C is unchanged if out of memory.
 
     void *block [GB_NARRAYS] ;
     uint64_t block_mem [GB_NARRAYS] ;
+    int64_t *refs [GB_NARRAYS] ;
     for (int k = 0 ; k < GB_NARRAYS ; k++)
     {
         block [k] = NULL ;
         block_mem [k] = GB_mem (C->data_arena, 0) ;
+        refs [k] = NULL ;
     }
 
     for (int k = 0 ; k < GB_NARRAYS ; k++)
@@ -683,7 +681,8 @@ static GrB_Info GB_phbix_own_worker
         // shared with another matrix, or read-only
         block [k] = GB_MALLOC_MEMORY (GB_memsize (*(s.mem)), sizeof (GB_void),
             &(block_mem [k])) ;
-        if (block [k] == NULL)
+        refs [k] = GB_refs_new (C->data_arena) ;
+        if (block [k] == NULL || refs [k] == NULL)
         {
             // out of memory: C is unchanged
             GB_FREE_ALL ;
@@ -709,14 +708,14 @@ static GrB_Info GB_phbix_own_worker
                 keep ? "copy" : "replace", GB_ARRAY_NAMES [k]) ;
             if (keep)
             { 
-                uint64_t live = GB_phbix_live_bytes (C, GB_ARRAYS [k],
+                uint64_t live = GB_cow_live_bytes (C, GB_ARRAYS [k],
                     GB_memsize (*(s.mem))) ;
                 GB_memcpy (block [k], GB_arena (block_mem [k]), *(s.p),
                     GB_arena (*(s.mem)), live, nthreads) ;
             }
             // let go of the old block only after it has been copied
             GB_sptr_drop (s) ;
-            GB_sptr_set (s, block [k], block_mem [k], false, NULL) ;
+            GB_sptr_set (s, block [k], block_mem [k], false, refs [k]) ;
         }
     }
 
@@ -727,15 +726,20 @@ static GrB_Info GB_phbix_own_worker
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_adopt: a matrix takes a raw block as one of its arrays
+// GB_cow_adopt: a matrix takes a raw block as one of its arrays
 //------------------------------------------------------------------------------
 
-void GB_phbix_adopt
+// The block gets a reference counter with a count of 1.  The counter that C
+// gives up by dropping its prior array is reused if it is in the arena of the
+// block: the spare left by GB_cow_unload, or the counter of a block that C
+// held alone.  Otherwise a new counter is allocated.
+
+GrB_Info GB_cow_adopt
 (
     // input/output:
     GrB_Matrix C,           // matrix that adopts the block
     // input:
-    GB_arrays which,        // a single array, not GB_ARRAY_Y
+    int which,              // a single array, not GB_COW_PTR_Y
     // input/output:
     void **ptr,             // the block; set to NULL on output
     // input:
@@ -753,33 +757,55 @@ void GB_phbix_adopt
         { 
             (*ptr) = NULL ;
         }
-        return ;
+        return (GrB_SUCCESS) ;
     }
 
-    GB_sptr_drop (c) ;
     if (block == NULL)
     { 
         // C's array is absent, as GB_new leaves it
+        GB_sptr_drop (c) ;
         GB_sptr_set (c, NULL, GB_mem (GB_arena (ptr_mem), 0), false, NULL) ;
+        return (GrB_SUCCESS) ;
+    }
+
+    // get a counter for the block before C is changed.  If out of memory, C
+    // and the block are unchanged, and the caller still owns the block.
+    int arena = GB_arena (ptr_mem) ;
+    int64_t *refs = NULL ;
+    if (GB_sptr_frees_refs (c, arena))
+    { 
+        // reuse the counter that C gives up
+        GB_sptr_drop_worker (c, &refs) ;
+        ASSERT (refs != NULL) ;
+        (*refs) = 1 ;
     }
     else
     { 
-        // C holds the block alone
-        GB_sptr_set (c, block, ptr_mem, false, NULL) ;
-        (*ptr) = NULL ;
+        refs = GB_refs_new (arena) ;
+        if (refs == NULL)
+        { 
+            // out of memory
+            return (GrB_OUT_OF_MEMORY) ;
+        }
+        GB_sptr_drop (c) ;
     }
+
+    // C holds the block alone
+    GB_sptr_set (c, block, ptr_mem, false, refs) ;
+    (*ptr) = NULL ;
+    return (GrB_SUCCESS) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_adopt_readonly: a matrix views a block that GraphBLAS does not own
+// GB_cow_adopt_readonly: a matrix views a block that GraphBLAS does not own
 //------------------------------------------------------------------------------
 
-void GB_phbix_adopt_readonly
+void GB_cow_adopt_readonly
 (
     // input/output:
     GrB_Matrix C,           // matrix that views the block
     // input:
-    GB_arrays which,        // a single array, not GB_ARRAY_Y
+    int which,              // a single array, not GB_COW_PTR_Y
     void *ptr,              // the block
     uint64_t ptr_mem        // size and arena of the block
 )
@@ -801,18 +827,18 @@ void GB_phbix_adopt_readonly
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_unload: a matrix hands one of its arrays to the caller
+// GB_cow_unload: a matrix hands one of its arrays to the caller
 //------------------------------------------------------------------------------
 
 #undef  GB_FREE_ALL
 #define GB_FREE_ALL ;
 
-GrB_Info GB_phbix_unload
+GrB_Info GB_cow_unload
 (
     // input/output:
     GrB_Matrix C,           // matrix to unload the array from
     // input:
-    GB_arrays which,        // a single array, not GB_ARRAY_Y
+    int which,              // a single array, not GB_COW_PTR_Y
     // output:
     void **ptr,             // the block
     uint64_t *ptr_mem,      // size and arena of the block
@@ -826,63 +852,53 @@ GrB_Info GB_phbix_unload
     (*ptr_mem) = (*(c.mem)) ;
     (*readonly) = false ;
 
-    if ((*(c.p)) != NULL)
-    {
-        if (*(c.readonly))
-        { 
-            // the block is not C's to give away; the caller must not free it
-            (*readonly) = true ;
-        }
-        else
-        {
-            // the caller gets a plain block that it can free, so C must be its
-            // only holder.  A block shared with another matrix is copied.  If
-            // out of memory, C is unchanged.
-            GrB_Info info ;
-            GB_OK (GB_phbix_own_worker (C, which, true,
-                GB_Context_nthreads_max ( ))) ;
-            // a block that was once shared still has its counter
-            int64_t *refs = (*(c.refs)) ;
-            if (refs != NULL)
-            { 
-                ASSERT (GB_count_load (refs) == 1) ;
-                GB_FREE_MEMORY (&refs, GB_SPTR_REFS_MEM (c)) ;
-            }
-        }
-        (*ptr) = (*(c.p)) ;
-        (*ptr_mem) = (*(c.mem)) ;
+    if ((*(c.p)) == NULL)
+    { 
+        // absent: nothing to hand out, and a spare counter stays in C
+        return (GrB_SUCCESS) ;
     }
 
-    // the array is now absent in C, and nothing is freed
-    GB_sptr_set (c, NULL, 0, false, NULL) ;
+    int64_t *spare = NULL ;
+    if (*(c.readonly))
+    { 
+        // the block is not C's to give away; the caller must not free it
+        (*readonly) = true ;
+    }
+    else
+    { 
+        // the caller gets a plain block that it can free, so C must be its
+        // only holder.  A block shared with another matrix is copied.  If
+        // out of memory, C is unchanged.
+        GrB_Info info ;
+        GB_OK (GB_cow_own_worker (C, which, true,
+            GB_Context_nthreads_max ( ))) ;
+        spare = (*(c.refs)) ;
+        ASSERT (spare != NULL && GB_count_load (spare) == 1) ;
+    }
+    (*ptr) = (*(c.p)) ;
+    (*ptr_mem) = (*(c.mem)) ;
+
+    // The array is now absent in C, and nothing is freed.  C keeps the counter
+    // as a spare, in the arena of the block, so that loading a block in the
+    // same arena back into C (GB_cow_adopt) needs no malloc.
+    GB_sptr_set (c, NULL, GB_mem (GB_arena (*ptr_mem), 0), false, spare) ;
     return (GrB_SUCCESS) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phybix_share_worker: a matrix shares or views arrays of another matrix
+// GB_cow_share_worker: a matrix shares or views arrays of another matrix
 //------------------------------------------------------------------------------
 
 #undef  GB_FREE_ALL
-#define GB_FREE_ALL                                                     \
-{                                                                       \
-    for (int t = 0 ; t < GB_NARRAYS ; t++)                              \
-    {                                                                   \
-        GB_sptr_release (refs [t]) ;                                    \
-    }                                                                   \
-    if (Y != NULL)                                                      \
-    {                                                                   \
-        GB_phybix_drop (Y, GB_PHYBIX) ;                                 \
-        GB_Matrix_free (&Y) ;                                           \
-    }                                                                   \
-}
+#define GB_FREE_ALL ;
 
-static GrB_Info GB_phybix_share_worker
+static GrB_Info GB_cow_share_worker
 (
     // input/output:
     GrB_Matrix C,           // matrix that shares the arrays
     // input:
     const GrB_Matrix A,     // matrix that holds the arrays
-    GB_arrays which,        // any combination of GB_ARRAY_*
+    int which,              // any combination of GB_COW_PTR_*
     bool view               // if true, view the blocks not in C's data arena
 )
 {
@@ -893,7 +909,7 @@ static GrB_Info GB_phybix_share_worker
 
     ASSERT (C != NULL && A != NULL) ;
     // the hyper_hash is only valid with the hyperlist it was built from
-    ASSERT ((which & GB_ARRAY_Y) == 0 || (which & GB_ARRAY_H) != 0) ;
+    ASSERT ((which & GB_COW_PTR_Y) == 0 || (which & GB_COW_PTR_H) != 0) ;
     if (C == A)
     { 
         // C already holds all of its own arrays
@@ -901,8 +917,10 @@ static GrB_Info GB_phybix_share_worker
     }
 
     //--------------------------------------------------------------------------
-    // do everything that can fail, before C is changed
+    // create the new hyper_hash, before C is changed
     //--------------------------------------------------------------------------
+
+    // This is the only step that can fail.  If out of memory, C is unchanged.
 
     // If C->Y and A->Y are already the same hyper_hash (one is a shallow copy
     // of the other, made by the existing shallow methods), it is valid for
@@ -920,14 +938,17 @@ static GrB_Info GB_phybix_share_worker
         view_only [k] = false ;
     }
 
-    if ((which & GB_ARRAY_Y) && A->Y != NULL && !same_Y)
+    if ((which & GB_COW_PTR_Y) && A->Y != NULL && !same_Y)
     { 
-        GB_OK (GB_phybix_share_Y (&Y, A->Y, C->data_arena, view)) ;
+        GB_OK (GB_cow_share_Y (&Y, A->Y, C->data_arena, view)) ;
     }
 
-    // C is added as a holder of each block before it drops any of its own
-    // arrays, in case C already shares some of them with A.  If out of memory,
-    // C is unchanged.
+    //--------------------------------------------------------------------------
+    // C is added as a holder of each block
+    //--------------------------------------------------------------------------
+
+    // This is done before C drops any of its own arrays, in case C already
+    // shares some of them with A.
     for (int k = 0 ; k < GB_NARRAYS ; k++)
     {
         if (which & GB_ARRAYS [k])
@@ -939,7 +960,7 @@ static GrB_Info GB_phybix_share_worker
                 // a read-only view of a block in another arena: not counted
                 continue ;
             }
-            GB_OK (GB_sptr_retain (a, &(refs [k]))) ;
+            refs [k] = GB_sptr_retain (a) ;
         }
     }
 
@@ -958,14 +979,14 @@ static GrB_Info GB_phybix_share_worker
                 GB_sptr_drop (c) ;
                 if ((*(a.p)) != NULL)
                 { 
-                    // sole or counted in A: counted in C, with the same
-                    // counter.  read-only in A, or a view of a block in
-                    // another arena: read-only in C, no counter.
+                    // counted in A: counted in C, with the same counter.
+                    // read-only in A, or a view of a block in another arena:
+                    // read-only in C, no counter.
                     GB_sptr_set (c, *(a.p), *(a.mem),
                         *(a.readonly) || view_only [k], refs [k]) ;
                 }
             }
-            GB_phbix_copy_scalars (C, A, GB_ARRAYS [k]) ;
+            GB_cow_copy_scalars (C, A, GB_ARRAYS [k]) ;
         }
     }
 
@@ -973,62 +994,62 @@ static GrB_Info GB_phybix_share_worker
     // C->h has changed, so its prior C->Y is no longer valid
     //--------------------------------------------------------------------------
 
-    if ((which & GB_ARRAY_H) && !same_Y)
+    if ((which & GB_COW_PTR_H) && !same_Y)
     { 
-        GB_phybix_drop_Y (C) ;
+        GB_cow_drop_Y (C) ;
         C->Y = Y ;
     }
     return (GrB_SUCCESS) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phybix_share: a matrix shares arrays of another matrix
+// GB_cow_share: a matrix shares arrays of another matrix
 //------------------------------------------------------------------------------
 
-GrB_Info GB_phybix_share
+GrB_Info GB_cow_share
 (
     // input/output:
     GrB_Matrix C,           // matrix that shares the arrays
     // input:
     const GrB_Matrix A,     // matrix that holds the arrays
-    GB_arrays which         // any combination of GB_ARRAY_*
+    int which               // any combination of GB_COW_PTR_*
 )
 { 
-    return (GB_phybix_share_worker (C, A, which, false)) ;
+    return (GB_cow_share_worker (C, A, which, false)) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phybix_view: share the arrays in C's data arena, view the others
+// GB_cow_view: share the arrays in C's data arena, view the others
 //------------------------------------------------------------------------------
 
-GrB_Info GB_phybix_view
+GrB_Info GB_cow_view
 (
     // input/output:
     GrB_Matrix C,           // matrix that views the arrays
     // input:
     const GrB_Matrix A,     // matrix that holds the arrays
-    GB_arrays which         // any combination of GB_ARRAY_*
+    int which               // any combination of GB_COW_PTR_*
 )
 { 
-    return (GB_phybix_share_worker (C, A, which, true)) ;
+    return (GB_cow_share_worker (C, A, which, true)) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phybix_steal: a matrix takes arrays from another matrix
+// GB_cow_steal: a matrix takes arrays from another matrix
 //------------------------------------------------------------------------------
 
-void GB_phybix_steal
+void GB_cow_steal
 (
     // input/output:
     GrB_Matrix C,           // matrix that receives the arrays
     GrB_Matrix A,           // matrix that gives them up
     // input:
-    GB_arrays which         // any combination of GB_ARRAY_*
+    int which               // any combination of GB_COW_PTR_*
 )
 {
 
     ASSERT (C != NULL && A != NULL) ;
-    ASSERT ((which & GB_ARRAY_Y) == 0 || (which & GB_ARRAY_H) != 0) ;
+    ASSERT ((which & GB_COW_PTR_Y) == 0 || (which & GB_COW_PTR_H) != 0) ;
     if (C == A)
     { 
         return ;
@@ -1044,7 +1065,7 @@ void GB_phybix_steal
         {
             GB_sptr c = GB_sptr_get (C, GB_ARRAYS [k]) ;
             GB_sptr a = GB_sptr_get (A, GB_ARRAYS [k]) ;
-            GB_phbix_copy_scalars (C, A, GB_ARRAYS [k]) ;
+            GB_cow_copy_scalars (C, A, GB_ARRAYS [k]) ;
             if (GB_sptr_views (a, c))
             { 
                 // C keeps its own block; A just lets go of its view
@@ -1061,13 +1082,13 @@ void GB_phybix_steal
     // move the hyper_hash
     //--------------------------------------------------------------------------
 
-    if (which & GB_ARRAY_H)
+    if (which & GB_COW_PTR_H)
     {
         // neither C->h nor A->h are what they were, so the hyper_hash of each
         // is no longer valid, unless A->Y moves to C along with A->h
         GrB_Matrix Y = NULL ;
         bool Y_shallow = false ;
-        if (which & GB_ARRAY_Y)
+        if (which & GB_COW_PTR_Y)
         {
             if (C->Y == A->Y)
             { 
@@ -1085,22 +1106,22 @@ void GB_phybix_steal
             A->Y = NULL ;
             A->Y_shallow = false ;
         }
-        GB_phybix_drop_Y (C) ;
-        GB_phybix_drop_Y (A) ;
+        GB_cow_drop_Y (C) ;
+        GB_cow_drop_Y (A) ;
         C->Y = Y ;
         C->Y_shallow = Y_shallow ;
     }
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_can_share: true if an array can be shared instead of copied
+// GB_cow_can_share: true if an array can be shared instead of copied
 //------------------------------------------------------------------------------
 
-bool GB_phbix_can_share
+bool GB_cow_can_share
 (
     // input:
     const GrB_Matrix A,     // matrix that holds the array
-    GB_arrays a_which,      // a single array, not GB_ARRAY_Y
+    int a_which,            // a single array, not GB_COW_PTR_Y
     int data_arena          // data arena of the matrix that would share it
 )
 { 
@@ -1111,107 +1132,18 @@ bool GB_phbix_can_share
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_share_to_worker: share or view an array under a different name
+// GB_cow_share_to_worker: share or view an array under a different name
 //------------------------------------------------------------------------------
 
-#undef  GB_FREE_ALL
-#define GB_FREE_ALL ;
-
-static GrB_Info GB_phbix_share_to_worker
+static void GB_cow_share_to_worker
 (
     // input/output:
     GrB_Matrix C,           // matrix that shares the array
     // input:
-    GB_arrays c_which,      // a single array, not GB_ARRAY_Y
+    int c_which,            // a single array, not GB_COW_PTR_Y
     const GrB_Matrix A,     // matrix that holds the array
-    GB_arrays a_which,      // a single array, not GB_ARRAY_Y
+    int a_which,            // a single array, not GB_COW_PTR_Y
     bool view               // if true, view a block not in C's data arena
-)
-{
-
-    ASSERT (GB_IS_ONE_ARRAY (c_which)) ;
-    ASSERT (GB_IS_ONE_ARRAY (a_which)) ;
-    GB_sptr c = GB_sptr_get (C, c_which) ;
-    GB_sptr a = GB_sptr_get (A, a_which) ;
-    if (c.p == a.p)
-    { 
-        // the same array of the same matrix
-        return (GrB_SUCCESS) ;
-    }
-
-    // C is added as a holder before it drops its own array.  If out of
-    // memory, C is unchanged.
-    GrB_Info info ;
-    int64_t *refs = NULL ;
-    bool view_only = view && GB_sptr_in_other_arena (a, C->data_arena) ;
-    if (!view_only)
-    { 
-        GB_OK (GB_sptr_retain (a, &refs)) ;
-    }
-
-    bool is_32 = GB_phbix_is_32 (A, a_which) ;
-    if (!GB_sptr_views (a, c))
-    {
-        GB_sptr_drop (c) ;
-        if ((*(a.p)) != NULL)
-        { 
-            GB_sptr_set (c, *(a.p), *(a.mem), *(a.readonly) || view_only,
-                refs) ;
-        }
-    }
-
-    GB_phbix_copy_is_32 (C, c_which, is_32, a_which) ;
-    return (GrB_SUCCESS) ;
-}
-
-//------------------------------------------------------------------------------
-// GB_phbix_share_to: share an array under a different name
-//------------------------------------------------------------------------------
-
-GrB_Info GB_phbix_share_to
-(
-    // input/output:
-    GrB_Matrix C,           // matrix that shares the array
-    // input:
-    GB_arrays c_which,      // a single array, not GB_ARRAY_Y
-    const GrB_Matrix A,     // matrix that holds the array
-    GB_arrays a_which       // a single array, not GB_ARRAY_Y
-)
-{ 
-    return (GB_phbix_share_to_worker (C, c_which, A, a_which, false)) ;
-}
-
-//------------------------------------------------------------------------------
-// GB_phbix_view_to: view an array under a different name
-//------------------------------------------------------------------------------
-
-GrB_Info GB_phbix_view_to
-(
-    // input/output:
-    GrB_Matrix C,           // matrix that views the array
-    // input:
-    GB_arrays c_which,      // a single array, not GB_ARRAY_Y
-    const GrB_Matrix A,     // matrix that holds the array
-    GB_arrays a_which       // a single array, not GB_ARRAY_Y
-)
-{ 
-    return (GB_phbix_share_to_worker (C, c_which, A, a_which, true)) ;
-}
-
-//------------------------------------------------------------------------------
-// GB_phbix_steal_to: move an array to a different name
-//------------------------------------------------------------------------------
-
-void GB_phbix_steal_to
-(
-    // input/output:
-    GrB_Matrix C,           // matrix that receives the array
-    // input:
-    GB_arrays c_which,      // a single array, not GB_ARRAY_Y
-    // input/output:
-    GrB_Matrix A,           // matrix that gives it up
-    // input:
-    GB_arrays a_which       // a single array, not GB_ARRAY_Y
 )
 {
 
@@ -1225,7 +1157,86 @@ void GB_phbix_steal_to
         return ;
     }
 
-    bool is_32 = GB_phbix_is_32 (A, a_which) ;
+    // C is added as a holder before it drops its own array
+    bool view_only = view && GB_sptr_in_other_arena (a, C->data_arena) ;
+    int64_t *refs = view_only ? NULL : GB_sptr_retain (a) ;
+
+    bool is_32 = GB_cow_is_32 (A, a_which) ;
+    if (!GB_sptr_views (a, c))
+    {
+        GB_sptr_drop (c) ;
+        if ((*(a.p)) != NULL)
+        { 
+            GB_sptr_set (c, *(a.p), *(a.mem), *(a.readonly) || view_only,
+                refs) ;
+        }
+    }
+
+    GB_cow_copy_is_32 (C, c_which, is_32, a_which) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_cow_share_to: share an array under a different name
+//------------------------------------------------------------------------------
+
+void GB_cow_share_to
+(
+    // input/output:
+    GrB_Matrix C,           // matrix that shares the array
+    // input:
+    int c_which,            // a single array, not GB_COW_PTR_Y
+    const GrB_Matrix A,     // matrix that holds the array
+    int a_which             // a single array, not GB_COW_PTR_Y
+)
+{ 
+    GB_cow_share_to_worker (C, c_which, A, a_which, false) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_cow_view_to: view an array under a different name
+//------------------------------------------------------------------------------
+
+void GB_cow_view_to
+(
+    // input/output:
+    GrB_Matrix C,           // matrix that views the array
+    // input:
+    int c_which,            // a single array, not GB_COW_PTR_Y
+    const GrB_Matrix A,     // matrix that holds the array
+    int a_which             // a single array, not GB_COW_PTR_Y
+)
+{ 
+    GB_cow_share_to_worker (C, c_which, A, a_which, true) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_cow_steal_to: move an array to a different name
+//------------------------------------------------------------------------------
+
+void GB_cow_steal_to
+(
+    // input/output:
+    GrB_Matrix C,           // matrix that receives the array
+    // input:
+    int c_which,            // a single array, not GB_COW_PTR_Y
+    // input/output:
+    GrB_Matrix A,           // matrix that gives it up
+    // input:
+    int a_which             // a single array, not GB_COW_PTR_Y
+)
+{
+
+    ASSERT (GB_IS_ONE_ARRAY (c_which)) ;
+    ASSERT (GB_IS_ONE_ARRAY (a_which)) ;
+    GB_sptr c = GB_sptr_get (C, c_which) ;
+    GB_sptr a = GB_sptr_get (A, a_which) ;
+    if (c.p == a.p)
+    { 
+        // the same array of the same matrix
+        return ;
+    }
+
+    bool is_32 = GB_cow_is_32 (A, a_which) ;
     if (GB_sptr_views (a, c))
     { 
         // C keeps its own block; A just lets go of its view
@@ -1237,19 +1248,19 @@ void GB_phbix_steal_to
         GB_sptr_move (c, a) ;
     }
 
-    GB_phbix_copy_is_32 (C, c_which, is_32, a_which) ;
+    GB_cow_copy_is_32 (C, c_which, is_32, a_which) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phybix_drop: a matrix lets go of some of its arrays
+// GB_cow_drop: a matrix lets go of some of its arrays
 //------------------------------------------------------------------------------
 
-void GB_phybix_drop
+void GB_cow_drop
 (
     // input/output:
     GrB_Matrix C,           // matrix that drops the arrays
     // input:
-    GB_arrays which         // any combination of GB_ARRAY_*
+    int which               // any combination of GB_COW_PTR_*
 )
 {
     if (C == NULL)
@@ -1263,58 +1274,58 @@ void GB_phybix_drop
             GB_sptr_drop (GB_sptr_get (C, GB_ARRAYS [k])) ;
         }
     }
-    if (which & (GB_ARRAY_H | GB_ARRAY_Y))
+    if (which & (GB_COW_PTR_H | GB_COW_PTR_Y))
     { 
-        GB_phybix_drop_Y (C) ;
+        GB_cow_drop_Y (C) ;
     }
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_own: make arrays of a matrix writable in place
+// GB_cow_own: make arrays of a matrix writable in place
 //------------------------------------------------------------------------------
 
-GrB_Info GB_phbix_own
+GrB_Info GB_cow_own
 (
     // input/output:
     GrB_Matrix C,           // matrix about to be written in place
     // input:
-    GB_arrays which,        // any arrays, but not GB_ARRAY_Y
+    int which,              // any arrays, but not GB_COW_PTR_Y
     int nthreads            // # of threads to use for the copies
 )
 { 
-    return (GB_phbix_own_worker (C, which, true, nthreads)) ;
+    return (GB_cow_own_worker (C, which, true, nthreads)) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_own_for_overwrite: the same, discarding the contents
+// GB_cow_own_for_overwrite: the same, discarding the contents
 //------------------------------------------------------------------------------
 
-GrB_Info GB_phbix_own_for_overwrite
+GrB_Info GB_cow_own_for_overwrite
 (
     // input/output:
     GrB_Matrix C,           // matrix about to be overwritten in place
     // input:
-    GB_arrays which         // any arrays, but not GB_ARRAY_Y
+    int which               // any arrays, but not GB_COW_PTR_Y
 )
 { 
-    return (GB_phbix_own_worker (C, which, false, 1)) ;
+    return (GB_cow_own_worker (C, which, false, 1)) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_set_arena: move one array of a matrix to another arena
+// GB_cow_set_arena: move one array of a matrix to another arena
 //------------------------------------------------------------------------------
 
 // The reference counter of a block is always in the arena of the block, so a
 // shared block cannot be moved: the other matrices that hold it would then
 // hold a block in an arena that does not match their mem state.  A copy is
-// made instead.
+// made instead.  Either way the block gets a new counter in the new arena.
 
-GrB_Info GB_phbix_set_arena
+GrB_Info GB_cow_set_arena
 (
     // input/output:
     GrB_Matrix A,           // matrix with the array to move
     // input:
-    GB_arrays which,        // a single array, not GB_ARRAY_Y
+    int which,              // a single array, not GB_COW_PTR_Y
     int new_arena,          // arena to move it to
     uint64_t n,             // # of bytes to keep
     int nthreads            // # of threads to use for the copy
@@ -1329,38 +1340,57 @@ GrB_Info GB_phbix_set_arena
         return (GrB_SUCCESS) ;
     }
 
-    if ((*(s.refs)) == NULL)
+    // If out of memory, A is unchanged.
+    int64_t *refs = GB_refs_new (new_arena) ;
+    if (refs == NULL)
     { 
-        // A holds the block alone: move it, as GB_set_arena always has
-        return (GB_set_arena (s.p, s.mem, new_arena, n, n, nthreads)) ;
+        // out of memory
+        return (GrB_OUT_OF_MEMORY) ;
     }
 
-    // the block has a reference counter: copy it into the new arena, and let
-    // go of the old block (which is freed, with its counter, if A was its last
-    // holder)
+    if (GB_is_sptr_exclusive (s))
+    {
+        // A holds the block alone: move it, as GB_set_arena always has, and
+        // replace its counter
+        int old_arena = GB_sptr_arena (s) ;
+        GrB_Info info = GB_set_arena (s.p, s.mem, new_arena, n, n, nthreads) ;
+        if (info != GrB_SUCCESS)
+        { 
+            // out of memory
+            GB_refs_free (&refs, new_arena) ;
+            return (info) ;
+        }
+        GB_refs_free (s.refs, old_arena) ;
+        (*(s.refs)) = refs ;
+        return (GrB_SUCCESS) ;
+    }
+
+    // the block is shared: copy it into the new arena, and let go of the old
+    // block
     ASSERT (n <= GB_memsize (*(s.mem))) ;
     uint64_t p_new_mem = GB_mem (new_arena, 0) ;
     void *p_new = GB_MALLOC_MEMORY (n, sizeof (GB_void), &p_new_mem) ;
     if (p_new == NULL)
     { 
-        // out of memory: A is unchanged
+        // out of memory
+        GB_refs_free (&refs, new_arena) ;
         return (GrB_OUT_OF_MEMORY) ;
     }
     GB_BURBLE_MATRIX (A, "(cow copy %s) ",
         GB_ARRAY_NAMES [GB_sptr_index (which)]) ;
     GB_memcpy (p_new, new_arena, *(s.p), GB_arena (*(s.mem)), n, nthreads) ;
     GB_sptr_drop (s) ;
-    GB_sptr_set (s, p_new, p_new_mem, false, NULL) ;
+    GB_sptr_set (s, p_new, p_new_mem, false, refs) ;
     return (GrB_SUCCESS) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_snapshot_take / check: catch a write to an unclaimed shared array
+// GB_cow_snapshot_take / check: catch a write to an unclaimed shared array
 //------------------------------------------------------------------------------
 
 #ifdef GB_DEBUG
 
-static uint64_t GB_phbix_hash (const void *block, uint64_t nbytes)
+static uint64_t GB_cow_hash (const void *block, uint64_t nbytes)
 {
     // FNV-1a
     const uint8_t *b = (const uint8_t *) block ;
@@ -1373,39 +1403,39 @@ static uint64_t GB_phbix_hash (const void *block, uint64_t nbytes)
     return (h) ;
 }
 
-void GB_phbix_snapshot_take
+void GB_cow_snapshot_take
 (
     // output:
-    GB_phbix_snapshot *snap,
+    GB_cow_snapshot *snap,
     // input:
     const GrB_Matrix C,     // matrix about to be modified in place
-    GB_arrays which         // the arrays claimed with GB_phbix_own
+    int which               // the arrays claimed with GB_cow_own
 )
 {
-    memset (snap, 0, sizeof (GB_phbix_snapshot)) ;
+    memset (snap, 0, sizeof (GB_cow_snapshot)) ;
     if (C == NULL)
     { 
         return ;
     }
     for (int k = 0 ; k < GB_NARRAYS ; k++)
     {
-        GB_arrays a = GB_ARRAYS [k] ;
-        if (!(which & a) && GB_phbix_is_shared (C, a))
+        int a = GB_ARRAYS [k] ;
+        if (!(which & a) && GB_cow_is_shared (C, a))
         { 
             GB_sptr s = GB_sptr_get (C, a) ;
-            uint64_t n = GB_phbix_live_bytes (C, a, GB_memsize (*(s.mem))) ;
+            uint64_t n = GB_cow_live_bytes (C, a, GB_memsize (*(s.mem))) ;
             snap->block [k] = (*(s.p)) ;
             snap->mem [k] = (*(s.mem)) ;
             snap->nbytes [k] = n ;
-            snap->hash [k] = GB_phbix_hash (*(s.p), n) ;
+            snap->hash [k] = GB_cow_hash (*(s.p), n) ;
         }
     }
 }
 
-void GB_phbix_snapshot_check
+void GB_cow_snapshot_check
 (
     // input:
-    const GB_phbix_snapshot *snap,
+    const GB_cow_snapshot *snap,
     const GrB_Matrix C      // the same matrix, after the method
 )
 {
@@ -1421,7 +1451,7 @@ void GB_phbix_snapshot_check
         { 
             // the same block is still in C: it must be unchanged
             ASSERT (snap->hash [k] ==
-                GB_phbix_hash (*(s.p), snap->nbytes [k])) ;
+                GB_cow_hash (*(s.p), snap->nbytes [k])) ;
         }
     }
 }
@@ -1429,10 +1459,10 @@ void GB_phbix_snapshot_check
 #endif
 
 //------------------------------------------------------------------------------
-// GB_phbix_ok: check the reference counters of a matrix
+// GB_cow_ok: check the reference counters of a matrix
 //------------------------------------------------------------------------------
 
-bool GB_phbix_ok
+bool GB_cow_ok
 (
     // input:
     const GrB_Matrix A      // matrix to check
@@ -1445,14 +1475,23 @@ bool GB_phbix_ok
     for (int k = 0 ; k < GB_NARRAYS ; k++)
     {
         GB_sptr s = GB_sptr_get (A, GB_ARRAYS [k]) ;
-        int64_t *refs = GB_refs_load (s.refs) ;
-        if (refs == NULL)
+        int64_t *refs = (*(s.refs)) ;
+        if ((*(s.p)) == NULL)
         { 
+            // absent, with or without a spare counter
             continue ;
         }
-        if ((*(s.p)) == NULL || (*(s.readonly)) || GB_count_load (refs) < 1)
+        if (*(s.readonly))
+        {
+            if (refs != NULL)
+            { 
+                // a read-only array has no counter
+                return (false) ;
+            }
+        }
+        else if (refs == NULL || GB_count_load (refs) < 1)
         { 
-            // a counter on an absent or read-only array, or a bad count
+            // a held array has a counter, with a count of at least 1
             return (false) ;
         }
     }
@@ -1460,37 +1499,37 @@ bool GB_phbix_ok
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_count: the reference count of one array of a matrix
+// GB_cow_count: the reference count of one array of a matrix
 //------------------------------------------------------------------------------
 
-int64_t GB_phbix_count
+int64_t GB_cow_count
 (
     // input:
     const GrB_Matrix A,     // matrix to query
-    GB_arrays which         // a single array, not GB_ARRAY_Y
+    int which               // a single array, not GB_COW_PTR_Y
 )
 { 
     GB_sptr s = GB_sptr_get (A, which) ;
-    int64_t *refs = GB_refs_load (s.refs) ;
-    return ((refs == NULL) ? 0 : GB_count_load (refs)) ;
+    int64_t *refs = (*(s.refs)) ;
+    return (((*(s.p)) == NULL || refs == NULL) ? 0 : GB_count_load (refs)) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_phbix_is_shared: true if another matrix holds an array of this matrix
+// GB_cow_is_shared: true if another matrix holds an array of this matrix
 //------------------------------------------------------------------------------
 
-// A is only read, so another user thread may be installing a reference counter
-// in A at the same time.
+// A is only read, so another user thread may be sharing an array of A at the
+// same time, and changing its count.
 
-bool GB_phbix_is_shared
+bool GB_cow_is_shared
 (
     // input:
     const GrB_Matrix A,     // matrix to query
-    GB_arrays which         // any arrays, but not GB_ARRAY_Y
+    int which               // any arrays, but not GB_COW_PTR_Y
 )
 {
     ASSERT (A != NULL) ;
-    ASSERT ((which & GB_ARRAY_Y) == 0) ;
+    ASSERT ((which & GB_COW_PTR_Y) == 0) ;
     for (int k = 0 ; k < GB_NARRAYS ; k++)
     {
         if (which & GB_ARRAYS [k])
@@ -1498,7 +1537,7 @@ bool GB_phbix_is_shared
             GB_sptr s = GB_sptr_get (A, GB_ARRAYS [k]) ;
             if ((*(s.p)) != NULL && !(*(s.readonly)))
             {
-                int64_t *refs = GB_refs_load (s.refs) ;
+                int64_t *refs = (*(s.refs)) ;
                 if (refs != NULL && GB_count_load (refs) > 1)
                 { 
                     return (true) ;

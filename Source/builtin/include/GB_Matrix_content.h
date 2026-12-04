@@ -569,17 +569,17 @@ bool i_is_32 ;  // true if A->i is 32-bit, false if 64
 // reference counters for copy-on-write arrays
 //------------------------------------------------------------------------------
 
-// Each of A->[p,h,b,i,x] can be shared by several matrices.  A shared array
-// has a reference counter: a single int64_t, allocated in the arena of the
-// array it counts, holding the number of matrices that hold the array.  The
-// counter is lazy: it is allocated the first time the array is shared, and
-// then stays with the array until the array is freed.
+// Each of A->[p,h,b,i,x] can be shared by several matrices.  Each array that
+// a matrix holds has a reference counter: a single int64_t, allocated in the
+// arena of the array it counts, holding the number of matrices that hold the
+// array.  The counter is allocated when the matrix takes the array, and stays
+// with it until the array is freed.
 
-// If A->x_refs is NULL, A->x is absent, read-only (A->x_shallow is true), or
-// held by this matrix alone.  If A->x_refs is non-NULL, A->x is counted; it
-// may be written in place only if (*A->x_refs) is 1.  See
-// Source/phybix/GB_phybix.h, which holds the only functions that read or
-// modify these counters.
+// If A->x is present and not read-only (A->x_shallow is false), A->x_refs is
+// its counter, and A->x may be written in place only if (*A->x_refs) is 1.
+// A read-only A->x has no counter.  If A->x is absent, A->x_refs is NULL or a
+// spare counter for the next array A takes.  See Source/cow/GB_cow.h, which
+// holds the only functions that read or modify these counters.
 
 // These 5 pointers are placed at the end of the struct for now, so that the
 // offsets of all other components are unchanged.  They belong next to the
