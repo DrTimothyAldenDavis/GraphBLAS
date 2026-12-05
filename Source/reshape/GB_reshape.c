@@ -142,7 +142,7 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
                 A->i_is_32, A->j_is_32,
                 data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (T, type, by_col, A, false,
-                NULL, Werk)) ;
+                NULL, true, Werk)) ;
             // now T can be reshaped in-place to construct C
             in_place = true ;
         }

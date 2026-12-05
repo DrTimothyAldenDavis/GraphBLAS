@@ -211,7 +211,7 @@ GrB_Info GB_accum_mask          // C<M> = accum (C,T)
             ASSERT (GB_JUMBLED_OK (M)) ;
             GB_OK (GB_matrix_header_new (&MT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (MT, GrB_BOOL, C->is_csc, M, Mask_struct,
-                NULL, Werk)) ;
+                NULL, true, Werk)) ;
             // use the transposed mask
             M = MT ;
             ASSERT (GB_JUMBLED_OK (M)) ;

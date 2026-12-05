@@ -479,7 +479,7 @@ GrB_Info GB_sort
                 int C_pji_controls [3] ;
                 GB_pji_controls (C_pji_controls, C) ;
                 GB_OK (GB_transpose_cast (C, atype, true, A, false,
-                    C_pji_controls, Werk)) ;
+                    C_pji_controls, false, Werk)) ;
                 ASSERT_MATRIX_OK (C, "C transpose cast", GB0) ;
             }
         }
@@ -526,7 +526,7 @@ GrB_Info GB_sort
                 int C_pji_controls [3] ;
                 GB_pji_controls (C_pji_controls, C) ;
                 GB_OK (GB_transpose_cast (C, atype, false, A, false,
-                    C_pji_controls, Werk)) ;
+                    C_pji_controls, false, Werk)) ;
                 ASSERT_MATRIX_OK (C, "C transpose cast", GB0) ;
             }
         }

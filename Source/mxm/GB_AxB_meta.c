@@ -485,7 +485,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
         // If Mask_struct is true, MT = one(M') is iso.
         GBURBLE ("(M transpose) ") ;
         GB_OK (GB_transpose_cast (MT, GrB_BOOL, C_is_csc, M_in, Mask_struct,
-            NULL, Werk)) ;
+            NULL, true, Werk)) ;
         M = MT ;
         (*M_transposed) = true ;
     }
@@ -588,7 +588,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             // in case the swap_rule changes.
             GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (BT, btype_cast, true, B, B_is_pattern,
-                NULL, Werk)) ;
+                NULL, true, Werk)) ;
             B = BT ;
         }
 
@@ -609,7 +609,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             // AT = A', or AT=one(A') if only the pattern is needed.
             GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (AT, atype_cast, true, A, A_is_pattern,
-                NULL, Werk)) ;
+                NULL, true, Werk)) ;
             // do not use colscale if AT is now bitmap
             if (GB_IS_BITMAP (AT))
             { 
@@ -693,7 +693,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
             // BT = B', or BT=one(B') if only the pattern of B is needed
             GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (BT, btype_cast, true, B, B_is_pattern,
-                NULL, Werk)) ;
+                NULL, true, Werk)) ;
             // do not use rowscale if BT is now bitmap
             if (axb_method == GB_USE_ROWSCALE && GB_IS_BITMAP (BT))
             { 
@@ -727,7 +727,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                     "(transposed %s) ", M_str, A_str, B_str) ;
                 GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
                 GB_OK (GB_transpose_cast (AT, atype_cast, true, A, A_is_pattern,
-                    NULL, Werk)) ;
+                    NULL, true, Werk)) ;
                 GB_OK (GB_AxB_dot (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, AT, BT, semiring, flipxy,
                     mask_applied, done_in_place, C_pji_controls, Werk)) ;
@@ -843,7 +843,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
                     M_str, A_str) ;
                 GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
                 GB_OK (GB_transpose_cast (AT, atype_cast, true, A, A_is_pattern,
-                    NULL, Werk)) ;
+                    NULL, true, Werk)) ;
                 GB_OK (GB_AxB_dot (C, can_do_in_place ? C_in : NULL, M,
                     Mask_comp, Mask_struct, accum, AT, B, semiring, flipxy,
                     mask_applied, done_in_place, C_pji_controls, Werk)) ;

@@ -486,7 +486,7 @@ int32_t data_arena ;
 // bool / uint8 content
 //------------------------------------------------------------------------------
 
-// the remaining content of this struct is 18 bytes
+// the remaining content of this struct is 17 bytes
 
 // 5 bytes:
 int8_t sparsity_control ;   // controls sparsity structure: hypersparse,
@@ -550,7 +550,7 @@ bool jumbled ;          // true if the matrix may be jumbled.  bitmap and full
 // If A is full, A->x is the only component present, and thus a full iso matrix
 // takes only O(1) memory, regardless of its dimension.
 
-// 1 bytes:
+// 1 byte:
 bool iso ;          // true if all entries have the same value and only a
                     // single entry is stored in A->x
 

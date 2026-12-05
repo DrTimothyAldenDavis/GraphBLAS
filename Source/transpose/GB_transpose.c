@@ -67,6 +67,7 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
     const int C_pji_controls [3],
+    const bool copy_controls,       // if true, copy controls from A to C
     GB_Werk Werk
 )
 {
@@ -865,10 +866,13 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
     // transplant T into the result C
     //--------------------------------------------------------------------------
 
-    // transplant the control settings from A to C
-    C->hyper_switch = A_hyper_switch ;
-    C->bitmap_switch = A_bitmap_switch ;
-    C->sparsity_control = A_sparsity_control ;
+    if (copy_controls)
+    {
+        // transplant the control settings from A to C
+        C->hyper_switch = A_hyper_switch ;
+        C->bitmap_switch = A_bitmap_switch ;
+        C->sparsity_control = A_sparsity_control ;
+    }
     GB_OK (GB_transplant (C, ctype, &T, Werk)) ;
     ASSERT_MATRIX_OK (C, "C transplanted in GB_transpose", GB0) ;
     ASSERT_TYPE_OK (ctype, "C type in GB_transpose", GB0) ;

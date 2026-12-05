@@ -280,7 +280,7 @@ GrB_Info GB_apply                   // C<M> = accum (C, op(A)) or op(A')
         GBURBLE ("(transpose-op) ") ;
         GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
         info = GB_transpose (T, T_type, T_is_csc, A, op, scalar,
-            binop_bind1st, flipij, C_pji_controls, Werk) ;
+            binop_bind1st, flipij, C_pji_controls, false, Werk) ;
         ASSERT (GB_JUMBLED_OK (T)) ;
         // A positional op is applied to C after the transpose is computed,
         // using the T_is_csc format.  The ijflip is handled above.

@@ -25,6 +25,9 @@ if (isempty (threads))
     threads {1} = [4 1] ;
 end
 t = threads ;
+t8  {1} = [8  1] ;  %  8 threads, chunksize 1
+t16 {1} = [16 1] ;  % 16 threads, chunksize 1
+tdef {1} = [-2 -2] ; % default threads and chunksize
 
 if (nargin < 2)
     mdebug = false ;
@@ -121,7 +124,22 @@ F100 = {4,4,0,0} ;
 set_malloc_debug (mdebug, 1) ;
 
 % < 1 second: debug_on
-logstat ('test315'    ,t, J0   , F0   ) ; % per-matrix int hints persist
+logstat ('test329',    t, J4   , F1   ) ; % ensure build doesn't drop settings
+logstat ('test328',    t, J4   , F1   ) ; % setting string in builtin op
+logstat ('test327', tdef, J4   , F1   ) ; % set nthreads to zero
+logstat ('test326'    ,t, J4   , F1   ) ; % masked saxpy performance
+logstat ('test325'    ,t, J4   , F1   ) ; % mxm: C iso with empty inner dim
+logstat ('test324'    ,t, J4   , F1   ) ; % index binaryop with empty theta
+logstat ('test323'    ,t, J4   , F1   ) ; % import with Ax NULL
+logstat ('test322'    ,t, J4   , F1   ) ; % deserialize a mangled blob
+logstat ('test321'    ,t, J4   , F1   ) ; % build when JIT fails
+logstat ('test320'    ,t, J0   , F1   ) ; % bitmap C=A*D performance
+logstat ('test319'    ,t, J0   , F1   ) ; % assign empty sparsity control
+logstat ('test318'    ,t, J0   , F1   ) ; % C<M>+=A with full mask M, sparse C
+logstat ('test317'    ,t, J0   , F1   ) ; % C<M>+=A*B, C dense, zero inner dim
+logstat ('test316'    ,t, J0   , F1   ) ; % secure pack/import
+logstat ('test315'    ,t, J0   , F1   ) ; % per-matrix int hints persist
+
 logstat ('test01'     ,t, J40  , F10  ) ; % error handling
 logstat ('test314'    ,t, J0   , F0   ) ; % indexed op flip in generic saxpy
 logstat ('test313'    ,t, J0   , F0   ) ; % select with nonzombie UDT

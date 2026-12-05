@@ -100,7 +100,7 @@ GrB_Info GB_concat_bitmap           // concatenate into a bitmap matrix
                 // T = (ctype) A'
                 GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
                 GB_OK (GB_transpose_cast (T, ctype, csc, A, false,
-                    NULL, Werk)) ;
+                    NULL, true, Werk)) ;
                 A = T ;
                 GB_MATRIX_WAIT (A) ;
             }

@@ -242,7 +242,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         GBURBLE ("(M transpose) ") ;
         GB_OK (GB_matrix_header_new (&MT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (MT, GrB_BOOL, T_is_csc, M, Mask_struct,
-            NULL, Werk)) ;
+            NULL, true, Werk)) ;
         M1 = MT ;
     }
 
@@ -265,7 +265,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         GBURBLE ("(A transpose) ") ;
         GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (AT, op->xtype, T_is_csc, A, A_is_pattern,
-            NULL, Werk)) ;
+            NULL, true, Werk)) ;
         A1 = AT ;
         ASSERT_MATRIX_OK (AT, "AT from transpose", GB0) ;
     }
@@ -277,7 +277,7 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         GBURBLE ("(B transpose) ") ;
         GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (BT, op->ytype, T_is_csc, B, B_is_pattern,
-            NULL, Werk)) ;
+            NULL, true, Werk)) ;
         B1 = BT ;
         ASSERT_MATRIX_OK (BT, "BT from transpose", GB0) ;
     }

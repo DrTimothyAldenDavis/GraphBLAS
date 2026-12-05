@@ -702,7 +702,7 @@ GrB_Info GB_assign_prep
         GBURBLE ("(A transpose) ") ;
         GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
         GB_OK (GB_transpose_cast (AT, A->type, C_is_csc, A, false,
-            NULL, Werk)) ;
+            NULL, true, Werk)) ;
         GB_MATRIX_WAIT (AT) ;       // A cannot be jumbled
         A = AT ;
     }
@@ -732,7 +732,7 @@ GrB_Info GB_assign_prep
             GBURBLE ("(M transpose) ") ;
             GB_OK (GB_matrix_header_new (&MT, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (MT, GrB_BOOL, C_is_csc, M, Mask_struct,
-                NULL, Werk)) ;
+                NULL, true, Werk)) ;
             GB_MATRIX_WAIT (MT) ;       // M cannot be jumbled
             M = MT ;
         }

@@ -137,7 +137,7 @@ static GrB_Info GB_export_worker  // export a matrix
             // T = A'
             GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
             GB_OK (GB_transpose_cast (T, A->type, csc_requested, A, false,
-                NULL, Werk)) ;
+                NULL, true, Werk)) ;
         }
         else
         { 

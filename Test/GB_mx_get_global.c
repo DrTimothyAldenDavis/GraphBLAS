@@ -102,7 +102,15 @@ bool GB_mx_get_global       // true if doing malloc_debug
         if (nthreads == NULL) mexErrMsgTxt ("nthreads_builtin null!") ;
     }
 
-    GxB_Global_Option_set_(GxB_NTHREADS, nthreads [0]) ;
+    if (nthreads [0] >= -1)
+    {
+        GxB_Global_Option_set_(GxB_NTHREADS, nthreads [0]) ;
+    }
+    else
+    {
+        // restore the default # of threads
+        GxB_Global_Option_set_(GxB_NTHREADS, GB_omp_get_max_threads ( )) ;
+    }
 
     //--------------------------------------------------------------------------
     // get chunk
@@ -127,7 +135,15 @@ bool GB_mx_get_global       // true if doing malloc_debug
         if (chunk == NULL) mexErrMsgTxt ("chunk_builtin null!") ;
     }
 
-    GxB_Global_Option_set_(GxB_CHUNK, chunk [0]) ;
+    if (chunk [0] >= -1)
+    {
+        GxB_Global_Option_set_(GxB_CHUNK, chunk [0]) ;
+    }
+    else
+    {
+        // restore the default chunk size
+        GxB_Global_Option_set_(GxB_CHUNK, GB_CHUNK_DEFAULT) ;
+    }
 
     //--------------------------------------------------------------------------
     // get GraphBLAS_complex flag and allocate the complex type and operators

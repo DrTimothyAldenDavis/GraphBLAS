@@ -125,9 +125,11 @@ for pji_ctrl_trials = 1:length(pji_ctrls)
                 factory_control = 1 ;
             end
             GB_mex_factory_control (factory_control) ;
-            fprintf ('\nTrial: jit: %d factory: %d pji: %d:(%d,%d,%d)\n', ...
-                jit_control, factory_control, pji_ctrl, ...
-                p_control, j_control, i_control) ;
+            if (nargin ~= 0)
+                fprintf ('\nTrial: jit: %d factory: %d pji: %d:(%d,%d,%d)\n', ...
+                    jit_control, factory_control, pji_ctrl, ...
+                    p_control, j_control, i_control) ;
+            end
 
             clast = grb_get_coverage ;
 

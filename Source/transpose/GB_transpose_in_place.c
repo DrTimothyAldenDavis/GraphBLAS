@@ -61,7 +61,7 @@ GrB_Info GB_transpose_in_place  // A=A', to change A->is_csc
             /* new requested format: */ new_csc,
             /* in-place transpose: */ A,
             /* no operator: */ NULL, NULL, false, false,
-            AT_pji_controls, Werk)) ;
+            AT_pji_controls, /* copy controls: */ true, Werk)) ;
 
         ASSERT_MATRIX_OK (A, "A with new csc format", GB0) ;
         ASSERT (A->is_csc == new_csc) ;

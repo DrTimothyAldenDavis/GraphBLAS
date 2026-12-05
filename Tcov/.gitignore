@@ -1,2 +1,5 @@
 # ignore these files
 log_GB_mex_test21.txt
+
+# from GB_mex_test62:
+mre_cache_*

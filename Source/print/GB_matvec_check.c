@@ -11,8 +11,8 @@
 #define GB_DEVELOPER 0
 
 // For development only:
-// #undef  GB_DEVELOPER
-// #define GB_DEVELOPER 1
+#undef  GB_DEVELOPER
+#define GB_DEVELOPER 1  /* FIXME */
 
 #include "GB.h"
 #include "pending/GB_Pending.h"
@@ -427,6 +427,20 @@ GrB_Info GB_matvec_check    // check a GraphBLAS matrix or vector
         return (GrB_INVALID_OBJECT) ;
     }
 
+    if (A->b != NULL && (GB_memsize (A->b_mem) < (A->vdim * A->vlen)
+        * sizeof (int8_t)))
+    { 
+        GBPR0 ("  A->b is too small!\n") ;
+        return (GrB_INVALID_OBJECT) ;
+    }
+
+    int64_t anz_held = GB_nnz_held (A) ;
+    if (A->i != NULL && (GB_memsize (A->i_mem) < anz_held * isize))
+    { 
+        GBPR0 ("  A->i is too small!\n") ;
+        return (GrB_INVALID_OBJECT) ;
+    }
+
     //--------------------------------------------------------------------------
     // check p
     //--------------------------------------------------------------------------
@@ -542,14 +556,17 @@ GrB_Info GB_matvec_check    // check a GraphBLAS matrix or vector
     GBPR0 ("\n") ;
 
     //--------------------------------------------------------------------------
-    // print the iso value
+    // print the iso value (if iso) and ensure A->x is big enough (all cases)
     //--------------------------------------------------------------------------
 
     string_mem = GB_mem (A_data_arena, 0) ;
 
+    int64_t Ax_memsize = (A->x == NULL) ? 0 : GB_memsize (A->x_mem) ;
+
     if (A->iso)
     {
-        if (A->x == NULL || GB_memsize (A->x_mem) < A->type->size)
+        // A is iso: ensure A->x can contain at least one entry
+        if (A->x == NULL || Ax_memsize < A->type->size)
         { 
             #if GB_DEVELOPER
             GBPR0 ("A->x %p size " GBd " arena %d typesize %d\n", A->x,
@@ -559,6 +576,24 @@ GrB_Info GB_matvec_check    // check a GraphBLAS matrix or vector
             GBPR0 ("  invalid iso matrix\n") ;
             return (GrB_INVALID_OBJECT) ;
         }
+    }
+    else
+    {
+        // A is not iso: ensure A->x can contain all the entries
+        if (Ax_memsize < anz_held * A->type->size)
+        { 
+            GBPR0 ("  A->x is too small!\n") ;
+            return (GrB_INVALID_OBJECT) ;
+        }
+    }
+
+    //--------------------------------------------------------------------------
+    // print the iso value
+    //--------------------------------------------------------------------------
+
+    if (A->iso)
+    {
+        // print the iso value
         GBPR0 ("  iso value: ") ;
         if (pr > 0)
         { 

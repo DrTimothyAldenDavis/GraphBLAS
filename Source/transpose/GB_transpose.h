@@ -31,6 +31,7 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
         bool binop_bind1st,         // if true, binop(x,A) else binop(A,y)
         bool flipij,                // if true, flip i,j for user idxunop
     const int C_pji_controls [3],
+    const bool copy_controls,       // if true, copy controls from A to C
     GB_Werk Werk
 ) ;
 
@@ -49,6 +50,7 @@ GrB_Info GB_transpose_cast      // C= (ctype) A' or one (A'), not in-place
     const GrB_Matrix A,         // input matrix; C != A
     const bool iso_one,         // if true, C = one (A'), as iso
     const int C_pji_controls [3],
+    const bool copy_controls,   // if true, copy controls from A to C
     GB_Werk Werk
 ) ;
 

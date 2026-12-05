@@ -47,6 +47,8 @@
 //  GxB_load_Matrix_from_Container: the integer size of the row indices of a
 //      sparse CSR matrix is not kept; there is no A->h array.
 
+// Contributed by Gabe Gomez (FalkorDB); revised by Tim Davis.
+
 #include "GB_mex.h"
 #include "GB_mex_errors.h"
 

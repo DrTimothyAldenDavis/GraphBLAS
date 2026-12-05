@@ -16,7 +16,7 @@
 // both, or neither.  The result is checked against the same matrix whose
 // pending work was finished before the hint was changed.
 
-// Regression test for a bug in v10.0.0 to v10.5.x.
+// Regression test for a bug in v10.0.0 to v10.5.2.
 
 #include "GB_mex.h"
 #include "GB_mex_errors.h"

@@ -19,6 +19,7 @@ clean:
 
 distclean: clean
 	$(RM) *.mex* errlog*.txt spok/*.mex* log.txt fprint.txt spok/*/*.mex*
+	$(RM) mre_cache_*
 
 purge: distclean
 

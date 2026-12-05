@@ -102,7 +102,7 @@ GrB_Info GrB_transpose              // C<M> = accum(C,A') or accum(C,A)
             // If there is no accum operator, T is transplanted into Z and
             // typecasted into the C->type during the transpose.
             GB_OK (GB_transpose_cast (T, C->type, C_is_csc, A, false,
-                C_pji_controls, Werk)) ;
+                C_pji_controls, true, Werk)) ;
         }
         else
         { 
@@ -112,7 +112,7 @@ GrB_Info GrB_transpose              // C<M> = accum(C,A') or accum(C,A)
             // typecast of T (if any) must wait, and be done in call to GB_add
             // in GB_accum_mask.
             GB_OK (GB_transpose_cast (T, A->type, C_is_csc, A, false,
-                C_pji_controls, Werk)) ;
+                C_pji_controls, true, Werk)) ;
         }
 
         // no operator; typecasting done if accum is NULL

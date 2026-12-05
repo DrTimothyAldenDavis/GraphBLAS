@@ -60,6 +60,7 @@ clean:
 distclean: clean
 	$(RM) *.mex* tmp*/* errlog*.txt grbstat.mat fprint.txt
 	$(RM) libgraphblas_tcov.* log_GB_mex_test21.txt
+	$(RM) mre_cache_*
 
 purge: distclean
 	$(RM) log.txt
