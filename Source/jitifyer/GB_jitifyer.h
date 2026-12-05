@@ -230,9 +230,6 @@ struct GB_jit_encoding_struct
 
 typedef struct GB_jit_encoding_struct GB_jit_encoding ;
 
-// prejit_index could be int32_t, but making it int64_t rounds up the size of
-// the GB_jit_entry_struct to a multiple of 8 (56 bytes):
-
 struct GB_jit_entry_struct
 {
     uint64_t hash ;             // hash code for the problem
@@ -241,8 +238,9 @@ struct GB_jit_entry_struct
                                 // NULL for built-in kernels
     void *dl_handle ;           // handle from dlopen, to be passed to dlclose
     void *dl_function ;         // address of kernel function
-    int64_t prejit_index ;      // -1: JIT kernel or checked PreJIT kernel
+    int32_t prejit_index ;      // -1: JIT kernel or checked PreJIT kernel
                                 // >= 0: index of unchecked PreJIT kernel.
+    int32_t unused ;            // round up size of this struct to 56 bytes.
 } ;
 
 typedef struct GB_jit_entry_struct GB_jit_entry ;
@@ -306,7 +304,7 @@ GrB_Info GB_jitifyer_load
     GrB_Type type3
 ) ;
 
-GrB_Info GB_jitifyer_load2_worker
+GrB_Info GB_jitifyer_load_worker1
 (
     // output:
     void **dl_function,         // pointer to JIT kernel
@@ -325,7 +323,7 @@ GrB_Info GB_jitifyer_load2_worker
     GrB_Type type3
 ) ;
 
-GrB_Info GB_jitifyer_load_worker
+GrB_Info GB_jitifyer_load_worker2
 (
     // output:
     void **dl_function,         // pointer to JIT kernel

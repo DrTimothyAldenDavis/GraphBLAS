@@ -174,3 +174,25 @@ void GB_file_dlclose (void *dl_handle)
     }
 }
 
+//------------------------------------------------------------------------------
+// GB_getpid: get process id
+//------------------------------------------------------------------------------
+
+int64_t GB_getpid (void)
+{ 
+    #ifdef NJIT
+    {
+        // JIT disabled; GraphBLAS does not require getpid
+        return (-1) ;
+    }
+    #elif GB_WINDOWS
+    {
+        return ((int64_t) GetCurrentProcessId ( )) ;
+    }
+    #else
+    {
+        return ((int64_t) getpid ( )) ;
+    }
+    #endif
+}
+

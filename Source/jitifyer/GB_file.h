@@ -31,5 +31,7 @@ void *GB_file_dlsym (void *dl_handle, char *symbol) ;
 
 void GB_file_dlclose (void *dl_handle) ;
 
+int64_t GB_getpid (void) ;
+
 #endif
 

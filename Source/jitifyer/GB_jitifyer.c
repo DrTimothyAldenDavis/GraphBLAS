@@ -275,6 +275,10 @@ void GB_jitifyer_sanitize (char *string, uint64_t len)
 // GrB_SUCCESS is returned.  This is because GrB_init calls this method, and
 // GraphBLAS can continue without the JIT.
 
+// No OpenMP locks are used since this method is only called by GrB_init /
+// GxB_init.  It cannot be called by different OpenMP threads within the same
+// user process.
+
 GrB_Info GB_jitifyer_init (void)
 { 
     #if defined ( GRAPHBLAS_HAS_CUDA )
@@ -605,7 +609,8 @@ GrB_Info GB_jitifyer_init (void)
         // insert the PreJIT kernel in the hash table
         //----------------------------------------------------------------------
 
-        if (!GB_jitifyer_insert (hash, encoding, suffix, NULL, dl_function, k))
+        if (!GB_jitifyer_insert (hash, encoding, suffix, NULL, dl_function,
+            (int64_t) k))
         {
             // PreJIT error: out of memory
             GB_jit_control = GxB_JIT_PAUSE ;
@@ -941,7 +946,7 @@ GrB_Info GB_jitifyer_set_cache_path (const char *new_cache_path)
     }
 
     //--------------------------------------------------------------------------
-    // set the cache path in a critical section
+    // set the cache path in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -954,7 +959,7 @@ GrB_Info GB_jitifyer_set_cache_path (const char *new_cache_path)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_cache_path_worker: set cache path in a critical section
+// GB_jitifyer_set_cache_path_worker: set cache path in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_cache_path_worker (const char *new_cache_path)
@@ -999,7 +1004,7 @@ GrB_Info GB_jitifyer_set_error_log (const char *new_error_log)
 { 
 
     //--------------------------------------------------------------------------
-    // set the log file in a critical section
+    // set the log file in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1013,7 +1018,7 @@ GrB_Info GB_jitifyer_set_error_log (const char *new_error_log)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_error_log_worker: set log file in a critical section
+// GB_jitifyer_set_error_log_worker: set log file in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_error_log_worker (const char *new_error_log)
@@ -1059,7 +1064,7 @@ GrB_Info GB_jitifyer_set_C_compiler (const char *new_C_compiler)
     }
 
     //--------------------------------------------------------------------------
-    // set the C compiler in a critical section
+    // set the C compiler in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1072,7 +1077,7 @@ GrB_Info GB_jitifyer_set_C_compiler (const char *new_C_compiler)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_C_compiler_worker: set C compiler in a critical section
+// GB_jitifyer_set_C_compiler_worker: set C compiler in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_C_compiler_worker (const char *new_C_compiler)
@@ -1117,7 +1122,7 @@ GrB_Info GB_jitifyer_set_C_flags (const char *new_C_flags)
     }
 
     //--------------------------------------------------------------------------
-    // set the C flags in a critical section
+    // set the C flags in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1130,7 +1135,7 @@ GrB_Info GB_jitifyer_set_C_flags (const char *new_C_flags)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_C_flags_worker: set C flags in a critical section
+// GB_jitifyer_set_C_flags_worker: set C flags in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_C_flags_worker (const char *new_C_flags)
@@ -1175,7 +1180,7 @@ GrB_Info GB_jitifyer_set_C_link_flags (const char *new_C_link_flags)
     }
 
     //--------------------------------------------------------------------------
-    // set the C link flags in a critical section
+    // set the C link flags in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1188,7 +1193,7 @@ GrB_Info GB_jitifyer_set_C_link_flags (const char *new_C_link_flags)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_C_link_flags_worker: set C link flags in a critical section
+// GB_jitifyer_set_C_link_flags_worker: set C link flags in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_C_link_flags_worker (const char *new_C_link_flags)
@@ -1233,7 +1238,7 @@ GrB_Info GB_jitifyer_set_C_libraries (const char *new_C_libraries)
     }
 
     //--------------------------------------------------------------------------
-    // set the C libraries in a critical section
+    // set the C libraries in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1246,7 +1251,7 @@ GrB_Info GB_jitifyer_set_C_libraries (const char *new_C_libraries)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_C_libraries_worker: set C libraries in a critical section
+// GB_jitifyer_set_C_libraries_worker: set C libraries in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_C_libraries_worker (const char *new_C_libraries)
@@ -1328,7 +1333,7 @@ GrB_Info GB_jitifyer_set_C_cmake_libs (const char *new_cmake_libs)
     }
 
     //--------------------------------------------------------------------------
-    // set the cmake libs in a critical section
+    // set the cmake libs in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1341,7 +1346,7 @@ GrB_Info GB_jitifyer_set_C_cmake_libs (const char *new_cmake_libs)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_C_cmake_libs_worker: set cmake libs in a critical section
+// GB_jitifyer_set_C_cmake_libs_worker: set cmake libs in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_C_cmake_libs_worker (const char *new_cmake_libs)
@@ -1386,7 +1391,7 @@ GrB_Info GB_jitifyer_set_C_preface (const char *new_C_preface)
     }
 
     //--------------------------------------------------------------------------
-    // set the C preface in a critical section
+    // set the C preface in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1399,7 +1404,7 @@ GrB_Info GB_jitifyer_set_C_preface (const char *new_C_preface)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_C_preface_worker: set C preface in a critical section
+// GB_jitifyer_set_C_preface_worker: set C preface in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_C_preface_worker (const char *new_C_preface)
@@ -1443,7 +1448,7 @@ GrB_Info GB_jitifyer_set_CUDA_preface (const char *new_CUDA_preface)
     }
 
     //--------------------------------------------------------------------------
-    // set the C preface in a critical section
+    // set the C preface in JIT critical section
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
@@ -1456,7 +1461,7 @@ GrB_Info GB_jitifyer_set_CUDA_preface (const char *new_CUDA_preface)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_set_CUDA_preface_worker: set C preface in a critical section
+// GB_jitifyer_set_CUDA_preface_worker: set C preface in JIT critical section
 //------------------------------------------------------------------------------
 
 GrB_Info GB_jitifyer_set_CUDA_preface_worker (const char *new_CUDA_preface)
@@ -1570,6 +1575,8 @@ bool GB_jitifyer_query
 
 // Returns GxB_JIT_ERROR if the JIT should succeed, but fails.
 
+// This method can be called at the same time by different user threads.
+
 GrB_Info GB_jitifyer_load
 (
     // output:
@@ -1621,7 +1628,7 @@ GrB_Info GB_jitifyer_load
     }
 
     //--------------------------------------------------------------------------
-    // handle the GxB_JIT_RUN case: critical section not required
+    // handle the GxB_JIT_RUN case
     //--------------------------------------------------------------------------
 
     if ((GB_jit_control == GxB_JIT_RUN) &&
@@ -1634,10 +1641,26 @@ GrB_Info GB_jitifyer_load
         //----------------------------------------------------------------------
 
         int64_t k1 = -1, kk = -1 ;
-        (*dl_function) = GB_jitifyer_lookup (hash, encoding, suffix, &k1, &kk) ;
+
+        // If NJIT is enabled at compile time, the maximum JIT setting is RUN.
+        // In that case, the table is read-only (except for e->prejit_index,
+        // which is always accessed atomically) and GB_jitifyer_lookup can be
+        // safely called in parallel.
+
+        #ifndef NJIT
+        GB_OPENMP_LOCK_SET (1)      // JIT lookup (run case)
+        #endif
+        {
+            (*dl_function) = GB_jitifyer_lookup (hash, encoding, suffix,
+                &k1, &kk) ;
+        }
+        #ifndef NJIT
+        GB_OPENMP_LOCK_UNSET (1)    // JIT lookup (run case)
+        #endif
+
         if (k1 >= 0)
         { 
-            // an unchecked PreJIT kernel; check it inside critical section
+            // an unchecked PreJIT kernel; check with GB_jitifyer_load_worker1
         }
         else if ((*dl_function) != NULL)
         { 
@@ -1657,24 +1680,26 @@ GrB_Info GB_jitifyer_load
     }
 
     //--------------------------------------------------------------------------
-    // do the rest inside a critical section
+    // do the rest inside JIT critical section
     //--------------------------------------------------------------------------
 
-    GB_OPENMP_LOCK_SET (1)      // JIT compile/load
+    GB_OPENMP_LOCK_SET (1)      // JIT compile/load and check PreJIT
     { 
-        info = GB_jitifyer_load2_worker (dl_function, family, kname, hash,
+        info = GB_jitifyer_load_worker1 (dl_function, family, kname, hash,
             encoding, suffix, semiring, monoid, op, type1, type2, type3) ;
     }
-    GB_OPENMP_LOCK_UNSET (1)    // JIT compile/load
+    GB_OPENMP_LOCK_UNSET (1)    // JIT compile/load and check PreJIT
 
     return (info) ;
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_load2_worker: do the work for GB_jitifyer_load in a critical section
+// GB_jitifyer_load_worker1: work for GB_jitifyer_load in JIT critical section
 //------------------------------------------------------------------------------
 
-GrB_Info GB_jitifyer_load2_worker
+// This method is only called within the JIT critical section.
+
+GrB_Info GB_jitifyer_load_worker1
 (
     // output:
     void **dl_function,         // pointer to JIT kernel
@@ -1726,7 +1751,14 @@ GrB_Info GB_jitifyer_load2_worker
                 // PreJIT kernel is fine; flag it as checked by marking
                 // its prejit_index as negative.
                 GBURBLE ("(prejit: ok) ") ;
-                e->prejit_index = GB_PREJIT_CHECKED (k1) ;
+                int32_t my_k1 = (int32_t) GB_PREJIT_CHECKED (k1) ;
+                GB_ATOMIC_WRITE
+                {
+                    // Another thread might be reading e->prejit_index in
+                    // parallel, if NJIT is #define'd at compile time, so write
+                    // this value atomically.
+                    e->prejit_index = my_k1 ;
+                }
                 return (GrB_SUCCESS) ;
             }
             else
@@ -1882,7 +1914,7 @@ GrB_Info GB_jitifyer_load2_worker
     // load the kernel, compiling it if needed
     //--------------------------------------------------------------------------
 
-    GrB_Info info = GB_jitifyer_load_worker (dl_function, kernel_name, family,
+    GrB_Info info = GB_jitifyer_load_worker2 (dl_function, kernel_name, family,
         kname, hash, encoding, suffix, semiring, monoid, op, op1, op2,
         type1, type2, type3) ;
 
@@ -1891,12 +1923,14 @@ GrB_Info GB_jitifyer_load2_worker
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_load_worker: load/compile a kernel
+// GB_jitifyer_load_worker2: load/compile a kernel
 //------------------------------------------------------------------------------
 
-// This work is done inside a critical section for this process.
+// This work is done inside the JIT critical section for this process.  If NJIT
+// is #define'd at compile time, then the maximum JIT setting is RUN, so this
+// method is not needed.
 
-GrB_Info GB_jitifyer_load_worker
+GrB_Info GB_jitifyer_load_worker2
 (
     // output:
     void **dl_function,         // pointer to JIT kernel
@@ -2088,7 +2122,7 @@ GrB_Info GB_jitifyer_load_worker
 
     // insert the new kernel into the hash table
     if (!GB_jitifyer_insert (hash, encoding, suffix, dl_handle, (*dl_function),
-        -1))
+        (int64_t) -1))
     {
         // JIT error: unable to add kernel to hash table
         GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
@@ -2110,6 +2144,14 @@ GrB_Info GB_jitifyer_load_worker
 //------------------------------------------------------------------------------
 // GB_jitifyer_lookup:  find a jit entry in the hash table
 //------------------------------------------------------------------------------
+
+// If NJIT is #define'd at compile time, this method is safe to call in
+// parallel since the table is read-only after GB_jitifyer_init (except for
+// checking the validity of prejit kernels, done once per kernel, and this is
+// done via atomic read/write to e->prejit_index).
+
+// Otherwise, this method is protected by the JIT critical section since
+// reading the table while another thread is modifying it could cause an error.
 
 void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
 (
@@ -2151,10 +2193,15 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
             (builtin || (memcmp (e->suffix, suffix, suffix_len) == 0)))
         { 
             // found the right entry: return the corresponding dl_function
-            int64_t my_k1 ;
+            int32_t my_k1 ;
             GB_ATOMIC_READ
-            my_k1 = e->prejit_index ;   // >= 0: unchecked JIT kernel
-            (*k1) = my_k1 ;
+            {
+                // if NJIT is enabled, this method can be called in parallel.
+                // Another thread can be in the process of checking this same
+                // kernel, so the prejit_index is read atomically.
+                my_k1 = e->prejit_index ;   // >= 0: unchecked JIT kernel
+            }
+            (*k1) = (int64_t) my_k1 ;
             (*kk) = k ;
             return (e->dl_function) ;
         }
@@ -2165,6 +2212,9 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
 //------------------------------------------------------------------------------
 // GB_jitifyer_insert:  insert a jit entry in the hash table
 //------------------------------------------------------------------------------
+
+// This method cannot be called in parallel.  It is protected by the JIT
+// critical section.
 
 bool GB_jitifyer_insert         // return true if successful, false if failure
 (
@@ -2292,7 +2342,13 @@ bool GB_jitifyer_insert         // return true if successful, false if failure
             e->dl_handle = dl_handle ;              // NULL for PreJIT
             e->dl_function = dl_function ;
             GB_jit_table_populated++ ;
-            e->prejit_index = prejit_index ;        // -1 for JIT kernels
+            int32_t my_k1 = prejit_index ;
+            GB_ATOMIC_WRITE
+            {
+                // all reads/writes to e->prejit_index are accessed via atomic
+                // read/writes.
+                e->prejit_index = my_k1 ;           // -1 for JIT kernels
+            }
             ASSERT_TABLE_OK ;
             return (true) ;
         }
@@ -2322,7 +2378,7 @@ void GB_jitifyer_entry_free (GB_jit_entry *e)
 //------------------------------------------------------------------------------
 
 // Clears all runtime JIT kernels from the hash table.  PreJIT kernels and JIT
-// kernels containing user-defined operators are not freed if freall is true
+// kernels containing user-defined operators are not freed if freeall is true
 // (only done by GrB_finalize), but they are flagged as unchecked.  This allows
 // the application to call GxB_set to set the JIT control to OFF then ON again,
 // to indicate that a user-defined type or operator has been changed, and that
@@ -2344,8 +2400,19 @@ void GB_jitifyer_table_free (bool freeall)
                 // found an entry
                 if (e->dl_handle == NULL)
                 { 
-                    // flag the PreJIT kernel as unchecked
-                    e->prejit_index = GB_PREJIT_UNCHECKED (e->prejit_index) ;
+                    // flag the PreJIT kernel as unchecked.  Atomics here are
+                    // probably overkill, but all accesses to e->prejit_index
+                    // are done via atomics, so do it here for consistency.
+                    int32_t my_k1 ;
+                    GB_ATOMIC_READ
+                    {
+                        my_k1 = e->prejit_index ;
+                    }
+                    my_k1 = GB_PREJIT_UNCHECKED (my_k1) ;
+                    GB_ATOMIC_WRITE
+                    {
+                        e->prejit_index = my_k1 ;
+                    }
                 }
                 // free it if permitted
                 if (freeall || (e->dl_handle != NULL &&
