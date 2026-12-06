@@ -428,7 +428,7 @@ int main (void)
             OK (GrB_Matrix_setElement_UDT (A, &a, i, j)) ;
         }
     }
-    printgauss (A, "\n=============== Gauss A matrix:\n") ;
+    printgauss (A, "=============== Gauss A matrix") ;
 
     // a = sum (A)
     OK (GrB_Matrix_reduce_UDT (&a, NULL, AddMonoid, A, NULL)) ;
@@ -437,7 +437,7 @@ int main (void)
 
     // A = A*A
     OK (GrB_mxm (A, NULL, NULL, GaussSemiring, A, A, NULL)) ;
-    printgauss (A, "\n=============== Gauss A = A^2 matrix:\n") ;
+    printgauss (A, "=============== Gauss A = A^2 matrix") ;
     OK_JIT
 
     // a = sum (A)
@@ -448,12 +448,12 @@ int main (void)
     // C<D> = A*A' where A and D are sparse
     GrB_Matrix C ;
     OK (GrB_Matrix_new (&C, Gauss, 4, 4)) ;
-    printgauss (C, "\nGauss C empty matrix") ;
+    printgauss (C, "Gauss C empty matrix") ;
 
     OK (GrB_Matrix_set_INT32 (A, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
     OK (GrB_Matrix_set_INT32 (D, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
     OK (GrB_mxm (C, D, NULL, GaussSemiring, A, A, GrB_DESC_T1)) ;
-    printgauss (C, "\n=============== Gauss C = diag(AA') matrix:\n") ;
+    printgauss (C, "=============== Gauss C = diag(AA') matrix") ;
     OK_JIT
 
     // C = D*A
@@ -462,25 +462,25 @@ int main (void)
     OK (GrB_Matrix_set_INT32 (A, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
     OK (GrB_Matrix_set_INT32 (D, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
     OK (GrB_Matrix_select_INT64 (D, NULL, NULL, GrB_DIAG, A, 0, NULL)) ;
-    printgauss (D, "\nGauss D matrix") ;
+    printgauss (D, "Gauss D matrix") ;
     OK (GrB_mxm (C, NULL, NULL, GaussSemiring, D, A, NULL)) ;
-    printgauss (C, "\n=============== Gauss C = D*A matrix:\n") ;
+    printgauss (C, "=============== Gauss C = D*A matrix") ;
     OK_JIT
 
     // convert D to bitmap then back to sparse
     OK (GrB_Matrix_set_INT32 (D, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
     OK (GrB_Matrix_set_INT32 (D, GxB_BITMAP, GxB_SPARSITY_CONTROL)) ;
 
-    printgauss (D, "\nGauss D matrix (bitmap)") ;
+    printgauss (D, "Gauss D matrix (bitmap)") ;
     OK (GxB_Matrix_fprint (D, "D", GxB_COMPLETE, stdout)) ;
     OK (GrB_Matrix_set_INT32 (D, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
-    printgauss (D, "\nGauss D matrix (back to sparse)") ;
+    printgauss (D, "Gauss D matrix (back to sparse)") ;
     OK (GxB_Matrix_fprint (D, "D", GxB_COMPLETE, stdout)) ;
     OK_JIT
 
     // C = A*D
     OK (GrB_mxm (C, NULL, NULL, GaussSemiring, A, D, NULL)) ;
-    printgauss (C, "\n=============== Gauss C = A*D matrix:\n") ;
+    printgauss (C, "=============== Gauss C = A*D matrix") ;
     OK_JIT
 
     // C = (1,2) then C += A*A' where C is full
@@ -489,10 +489,10 @@ int main (void)
     ciso.imag = -2 ;
     OK (GrB_Matrix_assign_UDT (C, NULL, NULL, &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (C, "\n=============== Gauss C = (1,-2) matrix:\n") ;
-    printgauss (A, "\n=============== Gauss A matrix:\n") ;
+    printgauss (C, "=============== Gauss C = (1,-2) matrix") ;
+    printgauss (A, "=============== Gauss A matrix") ;
     OK (GrB_mxm (C, NULL, AddGauss, GaussSemiring, A, A, GrB_DESC_T1)) ;
-    printgauss (C, "\n=============== Gauss C += A*A' matrix:\n") ;
+    printgauss (C, "=============== Gauss C += A*A' matrix") ;
     OK_JIT
 
     // C += B*A where B is full and A is sparse
@@ -500,39 +500,39 @@ int main (void)
     OK (GrB_Matrix_new (&B, Gauss, 4, 4)) ;
     OK (GrB_Matrix_assign_UDT (B, NULL, NULL, &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (B, "\n=============== Gauss B = (1,-2) matrix:\n") ;
+    printgauss (B, "=============== Gauss B = (1,-2) matrix") ;
     OK (GrB_mxm (C, NULL, AddGauss, GaussSemiring, B, A, NULL)) ;
-    printgauss (C, "\n=============== Gauss C += B*A:\n") ;
+    printgauss (C, "=============== Gauss C += B*A") ;
     OK_JIT
 
     // C += A*B where B is full and A is sparse
     OK (GrB_mxm (C, NULL, AddGauss, GaussSemiring, A, B, NULL)) ;
-    printgauss (C, "\n=============== Gauss C += A*B:\n") ;
+    printgauss (C, "=============== Gauss C += A*B") ;
     OK_JIT
 
     // C = ciso+A
     printf ("\n###### do apply bind1st: gauss scalar &ciso is (%p)\n", &ciso) ;
     OK (GrB_Matrix_apply_BinaryOp1st_UDT (C, NULL, NULL, AddGauss,
         (void *) &ciso, A, NULL)) ;
-    printgauss (C, "\n=============== Gauss C = (1,-2) + A:\n") ;
+    printgauss (C, "=============== Gauss C = (1,-2) + A") ;
     OK_JIT
 
     // C = A*ciso
     OK (GrB_Matrix_apply_BinaryOp2nd_UDT (C, NULL, NULL, MultGauss, A,
         (void *) &ciso, NULL)) ;
-    printgauss (C, "\n=============== Gauss C = A*(1,-2):\n") ;
+    printgauss (C, "=============== Gauss C = A*(1,-2)") ;
     OK_JIT
 
     // C = A'*ciso
     OK (GrB_Matrix_apply_BinaryOp2nd_UDT (C, NULL, NULL, MultGauss, A,
         (void *) &ciso, GrB_DESC_T0)) ;
-    printgauss (C, "\n=============== Gauss C = A'*(1,-2):\n") ;
+    printgauss (C, "=============== Gauss C = A'*(1,-2)") ;
     OK_JIT
 
     // C = ciso*A'
     OK (GrB_Matrix_apply_BinaryOp1st_UDT (C, NULL, NULL, MultGauss,
         (void *) &ciso, A, GrB_DESC_T1)) ;
-    printgauss (C, "\n=============== Gauss C = (1,-2)*A':\n") ;
+    printgauss (C, "=============== Gauss C = (1,-2)*A'") ;
     OK_JIT
 
     // create the RealGauss unary op
@@ -550,7 +550,7 @@ int main (void)
     OK_JIT
 
     // R = RealGauss (C')
-    printgauss (C, "\n=============== R = RealGauss (C')\n") ;
+    printgauss (C, "=============== R = RealGauss (C')") ;
     OK (GrB_Matrix_apply (R, NULL, NULL, RealGauss, C, GrB_DESC_T0)) ;
     OK (GxB_Matrix_fprint (R, "R", GxB_COMPLETE, stdout)) ;
     GrB_Matrix_free (&R) ;
@@ -561,7 +561,7 @@ int main (void)
     OK (GxB_IndexUnaryOp_new (&IJGauss, (GxB_index_unary_function) ijgauss,
         GrB_INT64, Gauss, Gauss, "ijgauss", IJGAUSS_DEFN)) ;
     OK (GrB_Matrix_new (&R, GrB_INT64, 4, 4)) ;
-    printgauss (C, "\n=============== C \n") ;
+    printgauss (C, "=============== C") ;
     OK (GrB_Matrix_apply_IndexOp_UDT (R, NULL, NULL, IJGauss, C,
         (void *) &ciso, NULL)) ;
     printf ("\nR = ijgauss (C)\n") ;
@@ -578,9 +578,9 @@ int main (void)
     OK_JIT
 
     // C = C'
-    printgauss (C, "\n=============== C\n") ;
+    printgauss (C, "=============== C") ;
     OK (GrB_transpose (C, NULL, NULL, C, NULL)) ;
-    printgauss (C, "\n=============== C = C'\n") ;
+    printgauss (C, "=============== C = C'") ;
     OK_JIT
 
     for (int trial = 0 ; trial <= 1 ; trial++)
@@ -597,7 +597,7 @@ int main (void)
         Tiles [1][0] = E ; Tiles [1][1] = E ;
         Tiles [2][0] = D ; Tiles [2][1] = C ;
         OK (GxB_Matrix_concat (Z, (GrB_Matrix *) Tiles, 3, 2, NULL)) ;
-        printgauss (Z, "\n=============== Z = [C D ; E E ; D C]") ;
+        printgauss (Z, "=============== Z = [C D ; E E ; D C]") ;
         OK (GxB_Matrix_fprint (Z, "Z", GxB_COMPLETE, stdout)) ;
         OK_JIT
 
@@ -613,7 +613,7 @@ int main (void)
 
         for (int k = 0 ; k < 4 ; k++)
         {
-            printgauss (CTiles [k], "\n=============== C Tile from Z:\n") ;
+            printgauss (CTiles [k], "=============== C Tile from Z") ;
             OK (GxB_Matrix_fprint (CTiles [k], "CTiles [k]", GxB_COMPLETE,
                 stdout)) ;
             GrB_Matrix_free (& (CTiles [k])) ;
@@ -631,7 +631,7 @@ int main (void)
     // C += ciso
     OK (GrB_Matrix_assign_UDT (C, NULL, AddGauss, (void *) &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (C, "\n=============== C = C + ciso\n") ;
+    printgauss (C, "=============== C = C + ciso") ;
     OK_JIT
 
     // split the full matrix C
@@ -644,7 +644,7 @@ int main (void)
 
     for (int k = 0 ; k < 4 ; k++)
     {
-        printgauss (STiles [k], "\n=============== S Tile from C:\n") ;
+        printgauss (STiles [k], "=============== S Tile from C") ;
         OK (GxB_Matrix_fprint (STiles [k], "STiles [k]", GxB_COMPLETE,
             stdout)) ;
         GrB_Matrix_free (& (STiles [k])) ;
@@ -659,17 +659,17 @@ int main (void)
     OK_JIT
 
     // C += ciso
-    printgauss (C, "\n=============== C: \n") ;
+    printgauss (C, "=============== C") ;
     OK (GrB_Matrix_assign_UDT (C, NULL, AddGauss, (void *) &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (C, "\n=============== C = C + ciso (JIT paused):\n") ;
+    printgauss (C, "=============== C = C + ciso (JIT paused)") ;
     OK_JIT
 
     // C *= ciso
-    printgauss (C, "\n=============== C: \n") ;
+    printgauss (C, "=============== C") ;
     OK (GrB_Matrix_assign_UDT (C, NULL, MultGauss, (void *) &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (C, "\n=============== C = C * ciso (JIT paused):\n") ;
+    printgauss (C, "=============== C = C * ciso (JIT paused)") ;
     OK_JIT
 
     // re-enable the JIT, but not to compile anything new
@@ -682,13 +682,13 @@ int main (void)
     // C += ciso, using the previous loaded JIT kernel
     OK (GrB_Matrix_assign_UDT (C, NULL, AddGauss, (void *) &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (C, "\n=============== C = C + ciso (JIT run):\n") ;
+    printgauss (C, "=============== C = C + ciso (JIT run)") ;
     OK_JIT
 
     // C *= ciso, but using generic since it is not compiled
     OK (GrB_Matrix_assign_UDT (C, NULL, MultGauss, (void *) &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (C, "\n=============== C = C * ciso (JIT not loaded):\n") ;
+    printgauss (C, "=============== C = C * ciso (JIT not loaded)") ;
     OK_JIT
 
     // re-enable the JIT entirely
@@ -701,7 +701,7 @@ int main (void)
     // C *= ciso, compiling a new JIT kernel if needed
     OK (GrB_Matrix_assign_UDT (C, NULL, MultGauss, (void *) &ciso,
         GrB_ALL, 4, GrB_ALL, 4, NULL)) ;
-    printgauss (C, "\n=============== C = C * ciso (full JIT):\n") ;
+    printgauss (C, "=============== C = C * ciso (full JIT)") ;
     OK_JIT
 
     gauss result ;
@@ -724,6 +724,7 @@ int main (void)
     GrB_finalize ( ) ;
 
     // return result
+    printf ("result (%d,%d)\n", result.real, result.imag) ;
     bool ok = (result.real == 65 && result.imag == 1170) ;
     if (ok)
     {
