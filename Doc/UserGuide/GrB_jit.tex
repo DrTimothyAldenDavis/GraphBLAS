@@ -330,14 +330,15 @@ character (\verb':') to allow for the use of Windows drive letters.  Any
 character outside of these rules is converted into an underscore (\verb'_').
 
 If you run multiple user applications that each use the same version of
-GraphBLAS, then each of your applications must set their own unique JIT cache
-path.  Only one user application at a time may use the default JIT cache path.
-Prior versions of SuiteSparse:GraphBLAS used file locking to try to allow the
-sharing of the JIT cache, but this came with performance issues, and limits the
-cache folder to file systems that support file locking.  Those constraints are
-now removed in this version of GraphBLAS.  Instead, it is now the
-responsibility of the user application to ensure each one uses their own cache,
-if the user runs multiple applications simultaneously.
+GraphBLAS, they can all use the same JIT cache in a single shared folder.
+The entire JIT cache folder and its subfolders must all reside on a single
+file system.  If using Windows, you must use an NTFS filesystem, not FAT or
+exFAT.  This was revised in GraphBLAS v10.6.0 and later.  Versions 10.1 to
+10.5 required different cache folders for each user process.
+
+Note that even in GraphBLAS v10.6.0 and later, each process must be using
+the exact same version of GraphBLAS to share JIT caches.  Sharing the JIT
+cache between different versions of GraphBLAS will fail.
 
 %-------------------------------------------------------------------------------
 \subsection{Compilation options: {\sf GRAPHBLAS\_USE\_JIT} and {\sf GRAPHBLAS\_COMPACT}}

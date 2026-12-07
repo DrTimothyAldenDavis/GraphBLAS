@@ -391,6 +391,8 @@
 #define GB_FSE_versionNumber GM_FSE_versionNumber
 #define GB_FSE_writeNCount GM_FSE_writeNCount
 #define GB_get_arena_alias GM_get_arena_alias
+#define GB_gethostname GM_gethostname
+#define GB_getpid GM_getpid
 #define GB_Global_abort GM_Global_abort
 #define GB_Global_abort_set GM_Global_abort_set
 #define GB_Global_bitmap_switch_default GM_Global_bitmap_switch_default
@@ -569,9 +571,9 @@
 #define GB_jitifyer_hash GM_jitifyer_hash
 #define GB_jitifyer_init GM_jitifyer_init
 #define GB_jitifyer_insert GM_jitifyer_insert
-#define GB_jitifyer_load2_worker GM_jitifyer_load2_worker
 #define GB_jitifyer_load GM_jitifyer_load
-#define GB_jitifyer_load_worker GM_jitifyer_load_worker
+#define GB_jitifyer_load_worker1 GM_jitifyer_load_worker1
+#define GB_jitifyer_load_worker2 GM_jitifyer_load_worker2
 #define GB_jitifyer_lookup GM_jitifyer_lookup
 #define GB_jitifyer_nvcc_compile GM_jitifyer_nvcc_compile
 #define GB_jitifyer_path_256 GM_jitifyer_path_256

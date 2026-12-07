@@ -7,6 +7,9 @@
 
 //------------------------------------------------------------------------------
 
+// This file is #include'd only in Source/jitifyer/GB_file.c and
+// Source/jitifyer/GB_jitifyer.c
+
 #ifndef GB_FILE_H
 #define GB_FILE_H
 
@@ -32,6 +35,11 @@ void *GB_file_dlsym (void *dl_handle, char *symbol) ;
 void GB_file_dlclose (void *dl_handle) ;
 
 int64_t GB_getpid (void) ;
+
+#define GB_HOSTNAME_LEN 288
+void GB_gethostname (char hostname [GB_HOSTNAME_LEN]) ;
+
+bool GB_rename (char *source_path, char *dest_path) ;
 
 #endif
 

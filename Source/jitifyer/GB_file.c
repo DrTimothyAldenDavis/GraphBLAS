@@ -13,6 +13,10 @@
 // Windows references:
 // https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/mkdir-wmkdir
 
+// gethostname requires POSIX.1-2001 or later
+#undef  _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200112L
+
 #include "GB.h"
 #include "jitifyer/GB_file.h"
 
@@ -194,5 +198,82 @@ int64_t GB_getpid (void)
         return ((int64_t) getpid ( )) ;
     }
     #endif
+}
+
+//------------------------------------------------------------------------------
+// GB_gethostname: get name of this computer
+//------------------------------------------------------------------------------
+
+void GB_gethostname (char hostname [GB_HOSTNAME_LEN])
+{ 
+    // clear the hostname
+    memset (hostname, 0, GB_HOSTNAME_LEN) ;
+
+    // get the hostname
+    bool ok ;
+    #ifdef NJIT
+    {
+        // JIT disabled; GraphBLAS does not require the hostname
+        ok = false ;
+    }
+    #elif GB_WINDOWS
+    {
+        DWORD size = GB_HOSTNAME_LEN ;
+        ok = GetComputerNameExA (ComputerNameDnsHostname, hostname, &size) ;
+    }
+    #else
+    {
+        int status = gethostname (hostname, GB_HOSTNAME_LEN) ;
+        ok = (status == 0) ;
+    }
+    #endif
+
+    if (!ok)
+    {
+        // unable to determine the hostname (or not needed if NJIT defined)
+        hostname [0] = '\0' ;
+    }
+
+    // ensure the hostname is null-terminated
+    hostname [GB_HOSTNAME_LEN-1] = '\0' ;
+}
+
+//------------------------------------------------------------------------------
+// GB_rename: rename a file
+//------------------------------------------------------------------------------
+
+// The source_path and dest_path are on the same file-system.  GB_rename is
+// gauranteed to be atomic on Linux/Mac.  It is essentially atomic on Windows
+// since MoveFileExA is atomic if source and destination are on the same
+// filesystem (but not FAT/exFAT), and if the file is not multi-GB in size.
+
+bool GB_rename (char *source_path, char *dest_path)
+{ 
+    bool ok ;
+    #ifdef NJIT
+    {
+        // JIT disabled; GraphBLAS does not require the rename method
+        ok = false ;
+    }
+    #elif GB_WINDOWS
+    {
+        // More nasty workarounds for poorly-designed Windows methods.  The
+        // Windows rename(...) is garbage.  It fails if the destination already
+        // exists, so use MoveFileExA instead.  That method allows for a flag
+        // to get the "replace existing" behavior of the POSIX rename method.
+        // The only way this can fail is if the file is HUGE, but the JIT
+        // kernels and source files that GraphBLAS uses are all modest in size.
+        // So MoveFileExA with MOVEFILE_REPLACE_EXISTING is a suitable
+        // replacement for the POSIX rename, for its use in GraphBLAS.
+        ok = MoveFileExA (source_path, dest_path, MOVEFILE_REPLACE_EXISTING) ;
+    }
+    #else
+    {
+        // POSIX rename(...), which succeeds if the destination already exists
+        int status = rename (source_path, dest_path) ;
+        ok = (status == 0) ;
+    }
+    #endif
+    return (ok) ;
 }
 

@@ -102,6 +102,25 @@ static uint64_t GB_jit_temp_allocated = 0 ;
 static int GB_jit_control = GB_JIT_C_CONTROL_INIT ;
 
 //------------------------------------------------------------------------------
+// to allow the JIT cache folder to be shared by multiple processes and systems
+//------------------------------------------------------------------------------
+
+// unique suffix for temporary files in the shared JIT cache folder
+#define GB_JIT_UNIQUE_SUFFIX_LEN (GB_HOSTNAME_LEN + 128)
+static char GB_jit_unique_suffix [GB_JIT_UNIQUE_SUFFIX_LEN] ;
+
+// hostname of this system
+static char GB_jit_hostname [GB_HOSTNAME_LEN] ;
+
+// PID of this process
+static int64_t GB_jit_pid = 0 ;
+
+// The serial_number is incremented each time the JIT needs to compile a kernel.
+// It is not reset by GB_jitifyer_init, in case GrB_init is called multiple
+// times by the same process.
+static uint64_t GB_jit_serial_number = 0 ;
+
+//------------------------------------------------------------------------------
 // check_table: check if the hash table is OK
 //------------------------------------------------------------------------------
 
@@ -281,6 +300,19 @@ void GB_jitifyer_sanitize (char *string, uint64_t len)
 
 GrB_Info GB_jitifyer_init (void)
 { 
+
+    //--------------------------------------------------------------------------
+    // initialize the hostname and PID
+    //--------------------------------------------------------------------------
+
+    GB_gethostname (GB_jit_hostname) ;
+    GB_jit_pid = GB_getpid ( ) ;
+    memset (GB_jit_unique_suffix, 0, GB_JIT_UNIQUE_SUFFIX_LEN) ;
+
+    //--------------------------------------------------------------------------
+    // initialize CUDA
+    //--------------------------------------------------------------------------
+
     #if defined ( GRAPHBLAS_HAS_CUDA )
     int device = -1 ;
     GB_cuda_get_device (&device) ;
@@ -612,7 +644,7 @@ GrB_Info GB_jitifyer_init (void)
         if (!GB_jitifyer_insert (hash, encoding, suffix, NULL, dl_function,
             (int64_t) k))
         {
-            // PreJIT error: out of memory
+            // PreJIT error: out of memory; disable the JIT
             GB_jit_control = GxB_JIT_PAUSE ;
             return (GrB_OUT_OF_MEMORY) ;
         }
@@ -701,6 +733,164 @@ GrB_Info GB_jitifyer_establish_paths (GrB_Info error_condition)
 }
 
 //------------------------------------------------------------------------------
+// GB_jitifyer_unique_suffix: a file name suffix that no other process uses
+//------------------------------------------------------------------------------
+
+// This method is used within the JIT critical section to construct a unique
+// suffix for the temporary files: generatted source code, compiled lib*.so
+// file, and cmake folder if using cmake.
+
+static void GB_jitifyer_unique_suffix (void)
+{ 
+    #ifndef NJIT
+    GB_jit_serial_number++ ;
+    snprintf (GB_jit_unique_suffix, GB_JIT_UNIQUE_SUFFIX_LEN,
+        "_tmp_%s_%" PRId64 "_%" PRIu64, GB_jit_hostname, GB_jit_pid,
+        GB_jit_serial_number) ;
+    #endif
+}
+
+//------------------------------------------------------------------------------
+// GB_jitifyer_publish_or_perish: publish a file, or delete it
+//------------------------------------------------------------------------------
+
+static bool GB_jitifyer_publish_or_perish   // true if successful
+(
+    const char *kind,       // "c", "lib", or "src"
+    const int bucket,       // bucket (c or lib), or -1 if no bucket (src)
+    const char *prefix,     // "" or GB_LIB_PREFIX for a lib file
+    const char *name,       // name of the file
+    const char *filetype,   // ".c", ".cu", ".so", ".dylib", ..., empty if src
+    bool publish            // publish if true; else perish
+)
+{
+
+    //--------------------------------------------------------------------------
+    // construct the bucket, if present
+    //--------------------------------------------------------------------------
+
+    #define GB_BUCKET_LEN 32
+    char bucket_string [GB_BUCKET_LEN] ;
+    bucket_string [0] = '\0' ;
+    if (bucket >= 0)
+    { 
+        snprintf (bucket_string, GB_BUCKET_LEN, "%02x/", bucket) ;
+    }
+
+    //--------------------------------------------------------------------------
+    // construct the source path, with its unique suffic
+    //--------------------------------------------------------------------------
+
+    char *source_path = GB_jit_temp ;
+    uint64_t source_path_len = GB_jit_temp_allocated ;
+    int n = snprintf (source_path, source_path_len, "%s/%s/%s%s%s%s%s",
+        GB_jit_cache_path, kind, bucket_string, prefix, name,
+        GB_jit_unique_suffix, filetype) ;
+
+    //--------------------------------------------------------------------------
+    // publish or perish
+    //--------------------------------------------------------------------------
+
+    bool ok = true ;
+
+    if (publish)
+    { 
+
+        //----------------------------------------------------------------------
+        // publish this valid file
+        //----------------------------------------------------------------------
+
+        // use the trailing part of GB_jit_temp for the destination filename
+        source_path_len = GB_IMAX (n+1, 0) ;
+        char *dest_path = source_path + source_path_len ;
+        uint64_t dest_path_len = GB_jit_temp_allocated - source_path_len ;
+
+        // construct the destination file name, with no unique suffix
+        snprintf (dest_path, dest_path_len, "%s/%s/%s%s%s%s",
+            GB_jit_cache_path, kind, bucket_string, prefix, name, filetype) ;
+
+        // move the file to its final destination, silently overwriting the
+        // destination if needed.  If two processes write the same filename in
+        // the GraphBLAS JIT folder, the contents will be identical so this is
+        // is not an error.
+        ok = GB_rename (source_path, dest_path) ;
+        if (!ok)
+        {
+            // The move failed so perish instead.  This error is very unlikely.
+            publish = false ;
+        }
+    }
+
+    if (!publish)
+    { 
+
+        //----------------------------------------------------------------------
+        // perish: delete this file (with its unique suffix)
+        //----------------------------------------------------------------------
+
+        // only this process on this machine has access to this file, so
+        // removing it is safe in the shared JIT cache.  If this fails,
+        // the error is ignored.  The file is not needed anyway.
+        remove (source_path) ;
+    }
+
+    return (ok) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_jitifyer_extract_JITpackage_file: extract a source file
+//------------------------------------------------------------------------------
+
+static bool GB_jitifyer_extract_JITpackage_file
+(
+    int k,              // extract the kth file in the index
+    uint8_t *dst,       // workspace for decompression
+    size_t dst_memsize  // workspace size
+)
+{
+
+    // get the JITpackage
+    GB_JITpackage_index_struct *GB_JITpackage_index =
+        GB_JITpackage_index_get ( ) ;
+
+    // uncompress the blob
+    uint8_t *src = GB_JITpackage_index [k].blob ;
+    size_t src_memsize = GB_JITpackage_index [k].compressed_memsize ;
+    size_t u = ZSTD_decompress (dst, dst_memsize, src, src_memsize) ;
+    if (u != GB_JITpackage_index [k].uncompressed_memsize)
+    {
+        // JITPackage error: blob is invalid
+        return (false) ;
+    }
+
+    // construct the filename with a unique suffix
+    snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/src/%s%s",
+        GB_jit_cache_path, GB_JITpackage_index [k].filename,
+        GB_jit_unique_suffix) ;
+
+    // open the file
+    FILE *fp_src = fopen (GB_jit_temp, "w") ;
+    if (fp_src == NULL)
+    {
+        // JITPackage error: file cannot be created
+        return (false) ;
+    }
+
+    // write the uncompressed blob to the file
+    size_t nwritten = fwrite (dst, sizeof (uint8_t), u, fp_src) ;
+    fclose (fp_src) ;
+    if (nwritten != u)
+    {
+        // JITPackage error: file is invalid
+        return (false) ;
+    }
+
+    // publish the file to the src folder and return result
+    return (GB_jitifyer_publish_or_perish ("src", -1, "",
+        GB_JITpackage_index [k].filename, "", true)) ;
+}
+
+//------------------------------------------------------------------------------
 // GB_jitifyer_extract_JITpackage: extract the GraphBLAS source
 //------------------------------------------------------------------------------
 
@@ -769,40 +959,27 @@ GrB_Info GB_jitifyer_extract_JITpackage (GrB_Info error_condition)
     // uncompress each file into the src folder
     //--------------------------------------------------------------------------
 
+    // get a unique filename suffix to uncompress the source code
+    GB_jitifyer_unique_suffix ( ) ;
+
+    int GraphBLAS_h_index = 0 ;
     bool ok = true ;
-    for (int k = 0 ; k < GB_JITpackage_nfiles ; k++)
+    for (int k = 0 ; k < GB_JITpackage_nfiles && ok ; k++)
     { 
-        // uncompress the blob
-        uint8_t *src = GB_JITpackage_index [k].blob ;
-        size_t src_memsize = GB_JITpackage_index [k].compressed_memsize ;
-        size_t u = ZSTD_decompress (dst, dst_memsize, src, src_memsize) ;
-        if (u != GB_JITpackage_index [k].uncompressed_memsize)
+        if (GB_STRING_MATCH (GB_JITpackage_index [k].filename, "GraphBLAS.h"))
         {
-            // JITPackage error: blob is invalid
-            ok = false ;
-            break ;
+            // write the GraphBLAS.h file last, since GrB_init reads the file
+            // to check the version number, to check that the cache src folder
+            // is complete.
+            GraphBLAS_h_index = k ;
+            continue ;
         }
-        // construct the filename
-        snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/src/%s",
-            GB_jit_cache_path, GB_JITpackage_index [k].filename) ;
-        // open the file
-        FILE *fp_src = fopen (GB_jit_temp, "w") ;
-        if (fp_src == NULL)
-        {
-            // JITPackage error: file cannot be created
-            ok = false ;
-            break ;
-        }
-        // write the uncompressed blob to the file
-        size_t nwritten = fwrite (dst, sizeof (uint8_t), u, fp_src) ;
-        fclose (fp_src) ;
-        if (nwritten != u)
-        {
-            // JITPackage error: file is invalid
-            ok = false ;
-            break ;
-        }
+        ok = ok && GB_jitifyer_extract_JITpackage_file (k, dst, dst_memsize) ;
     }
+
+    // uncompress GraphBLAS.h into the src folder
+    ok = ok && GB_jitifyer_extract_JITpackage_file (GraphBLAS_h_index,
+        dst, dst_memsize) ;
 
     //--------------------------------------------------------------------------
     // free workspace
@@ -903,6 +1080,7 @@ GrB_Info GB_jitifyer_alloc_space (void)
         GB_jit_C_libraries_allocated +
         GB_jit_C_cmake_libs_allocated +
         GB_jit_error_log_allocated +
+        GB_JIT_UNIQUE_SUFFIX_LEN +
         300 ;
     GB_MALLOC_STUFF (GB_jit_temp, memsize) ;
 
@@ -1964,6 +2142,10 @@ GrB_Info GB_jitifyer_load_worker2
         GB_jit_cache_path, bucket, GB_LIB_PREFIX, kernel_name, GB_LIB_SUFFIX) ;
     void *dl_handle = GB_file_dlopen (GB_jit_temp) ;
     GB_jit_kcode kcode = encoding->kcode ;
+    bool jit_compilation_attempted = false ;
+    GrB_Info info = GrB_SUCCESS ;
+    (*dl_function) = NULL ;
+    const char *kernel_filetype = (kcode < GB_JIT_CUDA_KERNEL) ? ".c" : ".cu" ;
 
     //--------------------------------------------------------------------------
     // check if the kernel was found, but needs to be compiled anyway
@@ -1983,11 +2165,24 @@ GrB_Info GB_jitifyer_load_worker2
         }
         if (!ok)
         { 
-            // library is loaded but needs to change, so close it
+            // The library is loaded but needs to be recompiled, so close it.
+            // If the JIT control is GxB_JIT_ON, it will be recompiled below.
             GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
-            // remove the library itself so it doesn't cause the error again
-            remove (GB_jit_temp) ;
             GBURBLE ("(jit: loaded but must recompile) ") ;
+
+#if 0
+            if (GB_jit_control < GxB_JIT_ON)
+            {
+                // The prior JIT kernel has different definitions and must be
+                // recompiled, but the compiler is disabled with the JIT not
+                // the full in GxB_JIT_ON state.  The JIT must now be turned
+                // off.
+                GBURBLE ("(jit: compilation disabled so jit is now OFF) ") ;
+                GB_jit_control = GxB_JIT_OFF ;
+                GB_jitifyer_table_free (false) ;
+            }
+#endif
+
         }
     }
 
@@ -2015,13 +2210,17 @@ GrB_Info GB_jitifyer_load_worker2
         // create the source, compile it, and load it
         //----------------------------------------------------------------------
 
+        jit_compilation_attempted = true ;
         GBURBLE ("(jit: compile and load) ") ;
-        const char *kernel_filetype =
-            (kcode < GB_JIT_CUDA_KERNEL) ? "c" : "cu" ;
+
+        // get a unique filename suffix to compile this JIT kernel
+        GB_jitifyer_unique_suffix ( ) ;
 
         // create (or recreate) the kernel source, compile it, and load it
-        snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/c/%02x/%s.%s",
-            GB_jit_cache_path, bucket, kernel_name, kernel_filetype) ;
+        snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/c/%02x/%s%s%s",
+            GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix,
+            kernel_filetype) ;
+
         FILE *fp = fopen (GB_jit_temp, "w") ;
         if (fp != NULL)
         { 
@@ -2037,7 +2236,7 @@ GrB_Info GB_jitifyer_load_worker2
                          "#define GB_jit_kernel %s\n"
                          "#define GB_jit_query  %s_query\n"
                          "#endif\n"
-                         "#include \"template/GB_jit_kernel_%s.%s\"\n",
+                         "#include \"template/GB_jit_kernel_%s%s\"\n",
                          kernel_name, kernel_name, kname,
                          kernel_filetype) ;
 
@@ -2052,27 +2251,37 @@ GrB_Info GB_jitifyer_load_worker2
         // gracefully fail.
 
         // compile the kernel to get the lib*.so file
+        bool ok ;
         if (kcode >= GB_JIT_CUDA_KERNEL)
         {
             // use NVCC to directly compile the CUDA kernel
-            GB_jitifyer_nvcc_compile (kernel_name, bucket,
+            ok = GB_jitifyer_nvcc_compile (kernel_name, bucket,
                 encoding->major, encoding->minor) ;
         }
         else if (GB_jit_use_cmake)
         { 
             // use cmake to compile the CPU kernel
-            GB_jitifyer_cmake_compile (kernel_name, hash) ;
+            ok = GB_jitifyer_cmake_compile (kernel_name, hash) ;
         }
         else
         { 
             // use the compiler to directly compile the CPU kernel
-            GB_jitifyer_direct_compile (kernel_name, bucket) ;
+            ok = GB_jitifyer_direct_compile (kernel_name, bucket) ;
         }
 
-        // load the kernel from the lib*.so file
-        snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/lib/%02x/%s%s%s",
+        if (ok)
+        { 
+            GBURBLE ("(jit compilation ok) ") ;
+        }
+        else
+        { 
+            GBURBLE ("(jit compilation failed) ") ;
+        }
+
+        // load the kernel from the lib*.so file (from its unique suffix)
+        snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/lib/%02x/%s%s%s%s",
             GB_jit_cache_path, bucket, GB_LIB_PREFIX, kernel_name,
-            GB_LIB_SUFFIX) ;
+            GB_jit_unique_suffix, GB_LIB_SUFFIX) ;
         dl_handle = GB_file_dlopen (GB_jit_temp) ;
 
         //----------------------------------------------------------------------
@@ -2083,11 +2292,10 @@ GrB_Info GB_jitifyer_load_worker2
         { 
             // unable to create the kernel source or open lib*.so file
             // disable the JIT to avoid repeated compilation errors
+            // FIXME: add countdown to retry this case, say ~100 times? 
             GB_jit_control = GxB_JIT_LOAD ;
-            // remove the compiled library
-            remove (GB_jit_temp) ;
             GBURBLE ("\n(jit failure: compiler error; compilation disabled)\n");
-            return (GxB_JIT_ERROR) ;
+            info = GxB_JIT_ERROR ;
         }
 
     }
@@ -2107,34 +2315,77 @@ GrB_Info GB_jitifyer_load_worker2
     // get the GB_jit_kernel function pointer
     //--------------------------------------------------------------------------
 
-    (*dl_function) = GB_file_dlsym (dl_handle, "GB_jit_kernel") ;
-    if ((*dl_function) == NULL)
+    if (info == GrB_SUCCESS)
     {
-        // JIT error: dlsym unable to find GB_jit_kernel: punt to generic
-        GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
-        // disable the JIT to avoid repeated loading errors
-        GB_jit_control = GxB_JIT_RUN ;
-        // remove the compiled library
-        remove (GB_jit_temp) ;
-        GBURBLE ("\n(jit failure: load error; compilation disabled)\n") ;
-        return (GxB_JIT_ERROR) ;
+        (*dl_function) = GB_file_dlsym (dl_handle, "GB_jit_kernel") ;
+        if ((*dl_function) == NULL)
+        {
+            // JIT error: dlsym unable to find GB_jit_kernel: punt to generic
+            GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
+            // disable the JIT to avoid repeated loading errors
+            // FIXME: add countdown to retry this case, say ~100 times? 
+            GB_jit_control = GxB_JIT_RUN ;
+            GBURBLE ("\n(jit failure: load error; compilation disabled)\n") ;
+            info = GxB_JIT_ERROR ;
+        }
     }
 
+    //--------------------------------------------------------------------------
     // insert the new kernel into the hash table
-    if (!GB_jitifyer_insert (hash, encoding, suffix, dl_handle, (*dl_function),
-        (int64_t) -1))
+    //--------------------------------------------------------------------------
+
+    if (info == GrB_SUCCESS)
     {
-        // JIT error: unable to add kernel to hash table
-        GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
-        // disable the JIT to avoid repeated errors
-        GB_jit_control = GxB_JIT_PAUSE ;
-        // remove the compiled library
-        remove (GB_jit_temp) ;
-        // report the error: punt to generic or panic
-        return (GrB_OUT_OF_MEMORY) ;
+        if (!GB_jitifyer_insert (hash, encoding, suffix, dl_handle,
+            (*dl_function), (int64_t) -1))
+        {
+            // JIT error: unable to add kernel to hash table
+            GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
+            // disable the JIT to avoid repeated errors
+            // No countdown here since this is an out-of-memory condition.
+            GB_jit_control = GxB_JIT_PAUSE ;
+            // report the error: punt to generic or panic
+            info = GrB_OUT_OF_MEMORY ;
+        }
     }
 
-    return (GrB_SUCCESS) ;
+    //--------------------------------------------------------------------------
+    // publish the kernel if it was just compiled, or delete if it failed
+    //--------------------------------------------------------------------------
+
+    if (jit_compilation_attempted)
+    {
+        // move the newly compiled kernel and its source (both with their
+        // unique suffix in their names) to their final location, if the kernel
+        // was just now compiled and loaded successfully.  Otherwise, if an
+        // error occured, delete the newly compiled kernel.  If the publish
+        // or perish itself fails, it typically means that another process has
+        // simultaneously created the same JIT kernel.  That is not an error,
+        // so the return result of this method is ignored here.
+        bool publish = (info == GrB_SUCCESS) ;
+        bool ok = GB_jitifyer_publish_or_perish ("c", bucket, "",
+            kernel_name, kernel_filetype, publish) ;
+        ok = ok && GB_jitifyer_publish_or_perish ("lib", bucket, GB_LIB_PREFIX,
+            kernel_name, GB_LIB_SUFFIX, publish) ;
+
+        if (!ok) info = GxB_JIT_ERROR ;
+    }
+
+    //--------------------------------------------------------------------------
+    // return the result
+    //--------------------------------------------------------------------------
+
+#if 0
+    if (info == GxB_JIT_ERROR &&
+        (family != GB_jit_user_op_family) &&
+        (family != GB_jit_user_type_family))
+    {
+        GBURBLE ("(jit failure: punt to generic method) ") ;
+        info = GrB_NO_VALUE ;
+    }
+#endif
+
+    return (info) ;
     #else
     (*dl_function) = NULL ;
     return (GrB_INVALID_VALUE) ;
@@ -2374,7 +2625,7 @@ void GB_jitifyer_entry_free (GB_jit_entry *e)
 }
 
 //------------------------------------------------------------------------------
-// GB_jitifyer_table_free:  free the hash and clear all loaded kernels
+// GB_jitifyer_table_free:  free the hash table and clear all loaded kernels
 //------------------------------------------------------------------------------
 
 // Clears all runtime JIT kernels from the hash table.  PreJIT kernels and JIT
@@ -2439,8 +2690,6 @@ void GB_jitifyer_table_free (bool freeall)
 // GB_jitifyer_command: run a command in a child process
 //------------------------------------------------------------------------------
 
-// No error condition or status is returned.
-
 // If burble is on, stdout is left alone, so the stdout of the command is sent
 // to the stdout of the parent process.  If burble is off, stdout is sent to
 // /dev/null (nul on Windows).  If there is no error log file, stderr is not
@@ -2461,13 +2710,16 @@ void GB_jitifyer_table_free (bool freeall)
 // if fast user-defined kernels are required, they can be used with the PreJIT
 // mechanism; see the GraphBLAS User Guide for details.
 
-// The return result is unused.
-#include "include/GB_unused.h"
+// The method returns true if successful, false otherwise
 
-static void GB_jitifyer_command (char *command)
+static bool GB_jitifyer_command (char *command)
 { 
     #ifndef NJIT
-    int result = system (command) ;
+    bool ok = (system (command) == 0) ;
+    return (ok) ;
+    #else
+    // JIT load/compile is not available; this call always fails
+    return (false) ;
     #endif
 }
 
@@ -2475,17 +2727,22 @@ static void GB_jitifyer_command (char *command)
 // GB_jitifyer_cmake_compile: compile a kernel with cmake
 //------------------------------------------------------------------------------
 
-// This method does not return any error/success code.  If the compilation
-// fails for any reason, the subsequent load of the compiled kernel will fail.
+// This method returns true if succesful, false if any error occured.
 
 // This method works on most platforms (not yet on MINGW, so it is not used
 // there).  For Windows using MSVC, this method is always used.
 
 // FUTURE: get this method to work in MINGW.
 
-#define GB_BLD_DIR "%s/tmp/%016" PRIx64
+#define GB_BLD_DIR "%s/tmp/%016" PRIx64 "%s"
 
-void GB_jitifyer_cmake_compile (char *kernel_name, uint64_t hash)
+#if defined (__MINGW32__)
+#define GB_SH_C "sh -c "
+#else
+#define GB_SH_C
+#endif
+
+bool GB_jitifyer_cmake_compile (char *kernel_name, uint64_t hash)
 { 
 #ifndef NJIT
 
@@ -2496,30 +2753,23 @@ void GB_jitifyer_cmake_compile (char *kernel_name, uint64_t hash)
     char *err_redirect = have_log ?  " 2>> " : " 2>&1 " ;
     char *log_quote = have_log ? "\"" : "" ;
 
-#if defined (__MINGW32__)
-#define GB_SH_C "sh -c "
-#else
-#define GB_SH_C
-#endif
-
     // remove any prior build folder for this kernel, and all its contents
     snprintf (GB_jit_temp, GB_jit_temp_allocated,
         GB_SH_C "cmake -E remove_directory \"" GB_BLD_DIR "\" %s %s %s%s%s",
-        GB_jit_cache_path, hash,     // build path
-        burble_stdout, err_redirect,
-        log_quote, GB_jit_error_log, log_quote) ;
-    GB_jitifyer_command (GB_jit_temp) ; // OK: see security comment above
+        GB_jit_cache_path, hash, GB_jit_unique_suffix,    // build path
+        burble_stdout, err_redirect, log_quote, GB_jit_error_log, log_quote) ;
+    if (!GB_jitifyer_command (GB_jit_temp)) return (false) ;
 
     // create the build folder for this kernel
     snprintf (GB_jit_temp, GB_jit_temp_allocated, GB_BLD_DIR,
-        GB_jit_cache_path, hash) ;
-    if (!GB_file_mkdir (GB_jit_temp)) return ;
+        GB_jit_cache_path, hash, GB_jit_unique_suffix) ;
+    if (!GB_file_mkdir (GB_jit_temp)) return (false) ;
 
     // create the CMakeLists.txt file in the build folder for this kernel
     snprintf (GB_jit_temp, GB_jit_temp_allocated, GB_BLD_DIR "/CMakeLists.txt",
-        GB_jit_cache_path, hash) ;
+        GB_jit_cache_path, hash, GB_jit_unique_suffix) ;
     FILE *fp = fopen (GB_jit_temp, "w") ;
-    if (fp == NULL) return ;
+    if (fp == NULL) return (false) ;
     fprintf (fp,
         "cmake_minimum_required ( VERSION 3.13 )\n" // end user needs cmake 3.13
         "project ( GBjit LANGUAGES C )\n"
@@ -2539,26 +2789,26 @@ void GB_jitifyer_cmake_compile (char *kernel_name, uint64_t hash)
     }
     fprintf (fp, "\" )\n") ;
     fprintf (fp,
-        "add_library ( %s SHARED \"%s/c/%02x/%s.c\" )\n",
-        kernel_name,                // target name for add_library command
-        GB_jit_cache_path, bucket, kernel_name) ; // source file for add_library
+        "add_library ( %s%s SHARED \"%s/c/%02x/%s%s.c\" )\n",
+        kernel_name, GB_jit_unique_suffix,  // target name for add_library
+        GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix) ;// source
     if (GB_STRLEN (GB_jit_C_cmake_libs) > 0)
     {
         fprintf (fp,
-            "target_link_libraries ( %s PUBLIC %s )\n",
-            kernel_name,                // target name of the library
-            GB_jit_C_cmake_libs) ;      // libraries to link against
+            "target_link_libraries ( %s%s PUBLIC %s )\n",
+            kernel_name, GB_jit_unique_suffix,  // target name of the library
+            GB_jit_C_cmake_libs) ;              // libraries to link against
     }
 
     fprintf (fp, 
-        "set_target_properties ( %s PROPERTIES\n"
+        "set_target_properties ( %s%s PROPERTIES\n"
         "    C_STANDARD 11 C_STANDARD_REQUIRED ON )\n"
-        "install ( TARGETS %s\n"
+        "install ( TARGETS %s%s\n"
         "    LIBRARY DESTINATION \"%s/lib/%02x\"\n"
         "    ARCHIVE DESTINATION \"%s/lib/%02x\"\n"
         "    RUNTIME DESTINATION \"%s/lib/%02x\" )\n",
-        kernel_name,
-        kernel_name,
+        kernel_name, GB_jit_unique_suffix,
+        kernel_name, GB_jit_unique_suffix,
         GB_jit_cache_path, bucket,
         GB_jit_cache_path, bucket,
         GB_jit_cache_path, bucket) ;
@@ -2568,41 +2818,50 @@ void GB_jitifyer_cmake_compile (char *kernel_name, uint64_t hash)
     snprintf (GB_jit_temp, GB_jit_temp_allocated,
         GB_SH_C "cmake -S \"" GB_BLD_DIR "\" -B \"" GB_BLD_DIR "\""
         " -DCMAKE_C_COMPILER=\"%s\" %s %s %s%s%s",
-        GB_jit_cache_path, hash,     // -S source path
-        GB_jit_cache_path, hash,     // -B build path
+        GB_jit_cache_path, hash, GB_jit_unique_suffix,  // -S source path
+        GB_jit_cache_path, hash, GB_jit_unique_suffix,  // -B build path
         GB_jit_C_compiler,                  // C compiler to use
         burble_stdout, err_redirect, log_quote, GB_jit_error_log, log_quote) ;
-    GB_jitifyer_command (GB_jit_temp) ; // OK: see security comment above
+    bool ok = GB_jitifyer_command (GB_jit_temp) ;
 
     // compile the library for this kernel
     snprintf (GB_jit_temp, GB_jit_temp_allocated,
         GB_SH_C "cmake --build \"" GB_BLD_DIR
-        "\" --config Release %s %s %s%s%s",
+        "\" --verbose --config Release %s %s %s%s%s",
         // can add "--verbose" here too
-        GB_jit_cache_path, hash,     // build path
+        GB_jit_cache_path, hash, GB_jit_unique_suffix,    // build path
         burble_stdout, err_redirect, log_quote, GB_jit_error_log, log_quote) ;
-    GB_jitifyer_command (GB_jit_temp) ; // OK: see security comment above
+    ok = ok && GB_jitifyer_command (GB_jit_temp) ;
 
     // install the library
     snprintf (GB_jit_temp, GB_jit_temp_allocated,
         GB_SH_C "cmake --install \"" GB_BLD_DIR "\" %s %s %s%s%s",
-        GB_jit_cache_path, hash,     // build path
+        GB_jit_cache_path, hash, GB_jit_unique_suffix,     // build path
         burble_stdout, err_redirect, log_quote, GB_jit_error_log, log_quote) ;
-    GB_jitifyer_command (GB_jit_temp) ; // OK: see security comment above
+    ok = ok && GB_jitifyer_command (GB_jit_temp) ;
 
     // remove the build folder and all its contents
     snprintf (GB_jit_temp, GB_jit_temp_allocated,
         GB_SH_C "cmake -E remove_directory \"" GB_BLD_DIR "\" %s %s %s%s%s",
-        GB_jit_cache_path, hash,     // build path
+        GB_jit_cache_path, hash, GB_jit_unique_suffix,     // build path
         burble_stdout, err_redirect, log_quote, GB_jit_error_log, log_quote) ;
-    GB_jitifyer_command (GB_jit_temp) ; // OK: see security comment above
+    (void) GB_jitifyer_command (GB_jit_temp) ;
 
+    //--------------------------------------------------------------------------
+    // return the result
+    //--------------------------------------------------------------------------
+
+    return (ok) ;
+#else
+    return (false) ;
 #endif
 }
 
 //------------------------------------------------------------------------------
 // GB_jitifyer_nvcc_compile: compile a CUDA kernel with nvcc
 //------------------------------------------------------------------------------
+
+// This method returns true if succesful, false if any error occured.
 
 // Compiles a CUDA JIT kernel in a *.cu file, containing host code that
 // launches one or more device kernels.
@@ -2617,7 +2876,7 @@ void GB_jitifyer_cmake_compile (char *kernel_name, uint64_t hash)
 //
 // All other temporary files (including *.o object files) are removed.
 
-void GB_jitifyer_nvcc_compile
+bool GB_jitifyer_nvcc_compile
 (
     char *kernel_name,
     uint32_t bucket,
@@ -2649,17 +2908,17 @@ void GB_jitifyer_nvcc_compile
 #if 0
     // HACK fixme for CUDA:
     " -g "
-    " --device-debug "          // HACK fixme for CUDA
+    " --device-debug "                  // HACK fixme for CUDA
     " --generate-line-info "            // HACK fixme for CUDA
-    " --source-in-ptx "         // HACK fixme for CUDA
-    " --ptxas-options=-v "          // HACK fixme for CUDA
+    " --source-in-ptx "                 // HACK fixme for CUDA
+    " --ptxas-options=-v "              // HACK fixme for CUDA
 #endif
     "-I'%s/src' "                       // include source directory
     "-I'%s/src/template' "
     "-I'%s/src/include' "
     "%s "                               // openmp -I flags
-    "-o '%s/c/%02x/%s%s' "              // *.o output file
-    "-c '%s/c/%02x/%s.cu' "             // *.cu input file
+    "-o '%s/c/%02x/%s%s%s' "            // *.o output file
+    "-c '%s/c/%02x/%s%s.cu' "           // *.cu input file
     "%s "                               // burble stdout
     "%s %s%s%s ; "                      // error log file
 
@@ -2671,8 +2930,8 @@ void GB_jitifyer_nvcc_compile
     " --gpu-architecture=compute_%d%d"  // major,minor
     " --gpu-code=sm_%d%d "              // major,minor
     " -shared "
-    "-o '%s/lib/%02x/%s%s%s' "          // lib*.so output file
-    "'%s/c/%02x/%s%s' "                 // *.o input file
+    "-o '%s/lib/%02x/%s%s%s%s' "        // lib*.so output file
+    "'%s/c/%02x/%s%s%s' "               // *.o input file
     " -cudart=shared "
     "%s "                               // libraries to link with
     "%s "                               // burble stdout
@@ -2688,8 +2947,10 @@ void GB_jitifyer_nvcc_compile
     GB_jit_cache_path,                  // include cache/src/template
     GB_jit_cache_path,                  // include cache/src/include
     GB_OMP_INC,                         // openmp -I flags
-    GB_jit_cache_path, bucket, kernel_name, GB_OBJ_SUFFIX,  // *.o output file
-    GB_jit_cache_path, bucket, kernel_name,                 // *.cu input file
+    GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix,
+        GB_OBJ_SUFFIX,                  // *.o output file
+    GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix,
+                                        // *.cu input file
     burble_stdout,                      // burble stdout
     err_redirect, log_quote, GB_jit_error_log, log_quote,   // error log file
 
@@ -2700,21 +2961,31 @@ void GB_jitifyer_nvcc_compile
     (int) major, (int) minor,           // CUDA compute_xy architecture
     (int) major, (int) minor,           // CUDA sm_xy code
     GB_jit_cache_path, bucket,  
-    GB_LIB_PREFIX, kernel_name, GB_LIB_SUFFIX,              // lib*.so file
-    GB_jit_cache_path, bucket, kernel_name, GB_OBJ_SUFFIX,  // *.o input file
+    GB_LIB_PREFIX, kernel_name, GB_jit_unique_suffix, GB_LIB_SUFFIX,
+                                        // lib*.so
+    GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix, GB_OBJ_SUFFIX,
+                                        // *.o input file
     GB_jit_C_libraries,                 // libraries to link with
     burble_stdout,                      // burble stdout
     err_redirect, log_quote, GB_jit_error_log, log_quote) ; // error log file
 
     // compile the library and return result
     GBURBLE ("(jit compile cuda:)\n%s\n", GB_jit_temp) ;
-    GB_jitifyer_command (GB_jit_temp) ; // OK: see security comment above
+    bool ok = GB_jitifyer_command (GB_jit_temp) ;
 
     // remove the *.o file
-    snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/c/%02x/%s%s",
-        GB_jit_cache_path, bucket, kernel_name, GB_OBJ_SUFFIX) ;
+    snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/c/%02x/%s%s%s",
+        GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix,
+        GB_OBJ_SUFFIX) ;
     remove (GB_jit_temp) ;
 
+    //--------------------------------------------------------------------------
+    // return the result
+    //--------------------------------------------------------------------------
+
+    return (ok) ;
+#else
+    return (false) ;
 #endif
 }
 
@@ -2722,16 +2993,13 @@ void GB_jitifyer_nvcc_compile
 // GB_jitifyer_direct_compile: compile a kernel with just the compiler
 //------------------------------------------------------------------------------
 
-// This method does not return any error/success code.  If the compilation
-// fails for any reason, the subsequent load of the compiled kernel will fail.
-
 // This method does not work on Windows with MSVC.  It works for Linux, Mac,
 // or Windows with MINGW (for which it is currently the only option).
 
 // FUTURE: get this method to work in MSVC, since it's much faster than using
 // cmake on Windows.
 
-void GB_jitifyer_direct_compile (char *kernel_name, uint32_t bucket)
+bool GB_jitifyer_direct_compile (char *kernel_name, uint32_t bucket)
 { 
 
 #ifndef NJIT
@@ -2751,8 +3019,8 @@ void GB_jitifyer_direct_compile (char *kernel_name, uint32_t bucket)
     "-I'%s/src/template' "
     "-I'%s/src/include' "
     "%s "                               // openmp -I flags
-    "-o '%s/c/%02x/%s%s' "              // *.o output file
-    "-c '%s/c/%02x/%s.c' "              // *.c input file
+    "-o '%s/c/%02x/%s%s%s' "            // *.o output file
+    "-c '%s/c/%02x/%s%s.c' "            // *.c input file
     "%s "                               // burble stdout
     "%s %s%s%s ; "                      // error log file
 
@@ -2760,8 +3028,8 @@ void GB_jitifyer_direct_compile (char *kernel_name, uint32_t bucket)
     "%s "                               // C compiler
     "%s "                               // C flags
     "%s "                               // C link flags
-    "-o '%s/lib/%02x/%s%s%s' "          // lib*.so output file
-    "'%s/c/%02x/%s%s' "                 // *.o input file
+    "-o '%s/lib/%02x/%s%s%s%s' "        // lib*.so output file
+    "'%s/c/%02x/%s%s%s' "               // *.o input file
     "%s "                               // libraries to link with
     "%s "                               // burble stdout
     "%s %s%s%s\"",                      // error log file
@@ -2773,8 +3041,9 @@ void GB_jitifyer_direct_compile (char *kernel_name, uint32_t bucket)
     GB_jit_cache_path,                  // include cache/src/template
     GB_jit_cache_path,                  // include cache/src/include
     GB_OMP_INC,                         // openmp -I flags
-    GB_jit_cache_path, bucket, kernel_name, GB_OBJ_SUFFIX,  // *.o output file
-    GB_jit_cache_path, bucket, kernel_name,                 // *.c input file
+    GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix, GB_OBJ_SUFFIX,
+                                        // *.o output file
+    GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix, // *.c file
     burble_stdout,                      // burble stdout
     err_redirect, log_quote, GB_jit_error_log, log_quote,   // error log file
 
@@ -2783,21 +3052,30 @@ void GB_jitifyer_direct_compile (char *kernel_name, uint32_t bucket)
     GB_jit_C_flags,                     // C flags
     GB_jit_C_link_flags,                // C link flags
     GB_jit_cache_path, bucket,  
-    GB_LIB_PREFIX, kernel_name, GB_LIB_SUFFIX,              // lib*.so file
-    GB_jit_cache_path, bucket, kernel_name, GB_OBJ_SUFFIX,  // *.o input file
+    GB_LIB_PREFIX, kernel_name, GB_jit_unique_suffix, GB_LIB_SUFFIX, // lib*.so
+    GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix,
+        GB_OBJ_SUFFIX,                  // *.o input file
     GB_jit_C_libraries,                 // libraries to link with
     burble_stdout,                      // burble stdout
     err_redirect, log_quote, GB_jit_error_log, log_quote) ; // error log file
 
     // compile the library and return result
     GBURBLE ("(jit compile:)\n%s\n", GB_jit_temp) ;
-    GB_jitifyer_command (GB_jit_temp) ; // OK: see security comment above
+    bool ok = GB_jitifyer_command (GB_jit_temp) ;
 
     // remove the *.o file
-    snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/c/%02x/%s%s",
-        GB_jit_cache_path, bucket, kernel_name, GB_OBJ_SUFFIX) ;
+    snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/c/%02x/%s%s%s",
+        GB_jit_cache_path, bucket, kernel_name, GB_jit_unique_suffix,
+        GB_OBJ_SUFFIX) ;
     remove (GB_jit_temp) ;
 
+    //--------------------------------------------------------------------------
+    // return the result
+    //--------------------------------------------------------------------------
+
+    return (ok) ;
+#else
+    return (false) ;
 #endif
 }
 
