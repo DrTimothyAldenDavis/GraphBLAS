@@ -826,7 +826,7 @@ GrB_Info GB_matvec_check    // check a GraphBLAS matrix or vector
     if (pr_short && truncated) GBPR ("    ...\n") ;
 
     //--------------------------------------------------------------------------
-    // check the entry count in the bitmap
+    // check the entry count
     //--------------------------------------------------------------------------
 
     if (is_bitmap && anz != anz_actual)

@@ -7,21 +7,21 @@
 
 //------------------------------------------------------------------------------
 
-// Performance: C<M> = A*B with a very sparse mask M and full A and B held by
-// row runs a masked saxpy that does all of A*B's work.
+// In GraphBLAS v10.5.3 and earlier, C<M> = A*B with a very sparse mask M and
+// full A and B held by row runs a masked saxpy that does all of A*B's work.
+// GB_AxB_meta's auto selection for C<M>=A*B (no transposes, after the by-row
+// operands are seen as their by-column transposes) is saxpy unless A is
+// hypersparse and B bitmap/full; the mask is not considered.  The masked saxpy
+// still forms every product A(i,k)*B(k,j) (axbwork m*k*n) and keeps the few
+// the mask allows.  For C<M>=A'*B, GB_AxB_dot3_control picks the masked dot
+// product (dot3) whenever M is sparse and not complemented, which costs about
+// nnz(M)*k.  GxB_AxB_DOT on C<M>=A*B transposes B and runs dot3: the same
+// answer, hundreds of times faster here.  This is an SDDMM (sampled
+// dense-dense matrix multiply), the core of graph attention and of factor
+// models evaluated at the observed entries.
 //
-// In GraphBLAS v10.5.3 and earlier, GB_AxB_meta's auto selection for C<M>=A*B
-// (no transposes, after the by-row operands are seen as their by-column
-// transposes) is saxpy unless A is hypersparse and B bitmap/full; the mask is
-// not considered.  The masked saxpy still forms every product A(i,k)*B(k,j)
-// (axbwork m*k*n) and keeps the few the mask allows.  For C<M>=A'*B,
-// GB_AxB_dot3_control picks the masked dot product (dot3) whenever M is sparse
-// and not complemented, which costs about nnz(M)*k.  GxB_AxB_DOT on C<M>=A*B
-// transposes B and runs dot3: the same answer, hundreds of times faster here.
-// This is an SDDMM (sampled dense-dense matrix multiply), the core of graph
-// attention and of factor models evaluated at the observed entries.
-//
-// In v10.6.0 and later, the algorithmic selection has changed.
+// In v10.6.0 and later, the algorithmic selection has changed, and now the
+// default selection uses the dot method instead.
 //
 // Cases (FP64, every matrix held by row):
 //   A: n x k full, B: k x n full, M: n x n with nnz(M) random entries (BOOL,
@@ -32,12 +32,9 @@
 // Each time is the best of 5, at 1 and 8 threads:
 //   default:        C<M> = A*B, GxB_DEFAULT method
 //   dot:            C<M> = A*B, GxB_AxB_DOT (SuiteSparse transposes B)
-//   transpose+dot3: Bt = B' (GrB_transpose), then C<M> = A*Bt' with
+//   trans+dot:      Bt = B' (GrB_transpose), then C<M> = A*Bt' with
 //                   GrB_DESC_RST1, both counted
-//
-// status: 0 if the default is never more than 10x slower than the
-// faster of the other two; 1 if it is (the slow choice reproduces); 2 a
-// GraphBLAS call failed; 3 the methods disagree on the result.
+//   saxpy:          C<M> = A*B, GxB_AxB_SAXPY method (this will be slow)
 //
 // This test exercises the fix for this bug, and it passes in v10.6.0.
 // Contributed by Erik Welch; revised by Tim Davis.
@@ -46,7 +43,7 @@
 #include "GB_mex_errors.h"
 
 #define NREPS 5
-static const char *names [3] = { "default", "dot", "transpose+dot3" } ;
+static const char *name [4] = { "default", "dot", "trans+dot", "saxpy" } ;
 
 //------------------------------------------------------------------------------
 // random number generator
@@ -62,8 +59,10 @@ static uint64_t next (void)     // splitmix64
 }
 
 //------------------------------------------------------------------------------
-// full: a full nrows x ncols FP64 matrix held by row, values in [0.5, 1.5)
+// get_matrix: a nrows x ncols FP64 matrix held by row, values in [0.5, 1.5)
 //------------------------------------------------------------------------------
+
+// The matrix is returned as full, or as bitmap with 50% entries present.
 
 #undef  FREE_WORKSPACE
 #define FREE_WORKSPACE                              \
@@ -80,7 +79,7 @@ static uint64_t next (void)     // splitmix64
     GrB_Matrix_free (&A) ;                          \
 }
 
-static GrB_Matrix full (GrB_Index nrows, GrB_Index ncols)
+static GrB_Matrix get_matrix (GrB_Index nrows, GrB_Index ncols, bool bitmap)
 {
     GrB_Info info ;
     GrB_Matrix A = NULL ;
@@ -92,14 +91,19 @@ static GrB_Matrix full (GrB_Index nrows, GrB_Index ncols)
     Jc = mxMalloc (nz * sizeof (GrB_Index)) ;
     X  = mxMalloc (nz * sizeof (double)) ;
 
+    GrB_Index anz = 0 ;
     for (GrB_Index p = 0 ; p < nz ; p++)
     {
-        Ir [p] = p / ncols ;
-        Jc [p] = p % ncols ;
-        X  [p] = 0.5 + (next ( ) >> 11) * 0x1.0p-53 ;
+        if (bitmap && (next ( ) % 2) == 1) continue ;
+        Ir [anz] = p / ncols ;
+        Jc [anz] = p % ncols ;
+        X  [anz] = 0.5 + (next ( ) >> 11) * 0x1.0p-53 ;
+        anz++ ;
     }
     OK (GrB_Matrix_new (&A, GrB_FP64, nrows, ncols)) ;
-    OK (GrB_Matrix_build_FP64 (A, Ir, Jc, X, nz, GrB_PLUS_FP64)) ;
+    OK (GrB_Matrix_build_FP64 (A, Ir, Jc, X, anz, GrB_PLUS_FP64)) ;
+    OK (GrB_Matrix_set_INT32 (A, bitmap ? GxB_BITMAP : GxB_FULL,
+        GxB_SPARSITY_CONTROL)) ;
     OK (GrB_wait (A, GrB_MATERIALIZE)) ;
 
     FREE_WORKSPACE ;
@@ -166,9 +170,20 @@ static double run (GrB_Matrix C, GrB_Matrix M, GrB_Matrix A, GrB_Matrix B,
     OK (GrB_Descriptor_set_INT32 (d, GrB_STRUCTURE, GrB_MASK)) ;
     double t0 = GB_omp_get_wtime ( ) ;
 
-    if (method == 2)
+    if (method == 0)
     {
-        // transpose+dot3: Bt = B', then C<M> = A*Bt' (dot3 on A and Bt by row)
+        // default
+        OK (GrB_mxm (C, M, NULL, GrB_PLUS_TIMES_SEMIRING_FP64, A, B, d)) ;
+    }
+    else if (method == 1)
+    {
+        // dot
+        OK (GrB_Descriptor_set_INT32 (d, GxB_AxB_DOT, GxB_AxB_METHOD)) ;
+        OK (GrB_mxm (C, M, NULL, GrB_PLUS_TIMES_SEMIRING_FP64, A, B, d)) ;
+    }
+    else if (method == 2)
+    {
+        // trans+dot: Bt = B', then C<M> = A*Bt' (dot3 on A and Bt by row)
         GrB_Index k, n ;
         OK (GrB_Matrix_nrows (&k, B)) ;
         OK (GrB_Matrix_ncols (&n, B)) ;
@@ -177,12 +192,10 @@ static double run (GrB_Matrix C, GrB_Matrix M, GrB_Matrix A, GrB_Matrix B,
         OK (GrB_Descriptor_set_INT32 (d, GrB_TRAN, GrB_INP1)) ;
         OK (GrB_mxm (C, M, NULL, GrB_PLUS_TIMES_SEMIRING_FP64, A, Bt, d)) ;
     }
-    else
+    else if (method == 3)
     {
-        if (method == 1)
-        {
-            OK (GrB_Descriptor_set_INT32 (d, GxB_AxB_DOT, GxB_AxB_METHOD)) ;
-        }
+        // saxpy: this will be slow
+        OK (GrB_Descriptor_set_INT32 (d, GxB_AxB_SAXPY, GxB_AxB_METHOD)) ;
         OK (GrB_mxm (C, M, NULL, GrB_PLUS_TIMES_SEMIRING_FP64, A, B, d)) ;
     }
     OK (GrB_wait (C, GrB_MATERIALIZE)) ;
@@ -230,15 +243,15 @@ static double diff (GrB_Matrix C1, GrB_Matrix C2)
 //------------------------------------------------------------------------------
 
 #undef  FREE_ALL
-#define FREE_ALL                        \
-{                                       \
-    for (int m = 0 ; m < 3 ; m++)       \
-    {                                   \
-        GrB_Matrix_free (&C [m]) ;      \
-    }                                   \
-    GrB_Matrix_free (&A) ;              \
-    GrB_Matrix_free (&B) ;              \
-    GrB_Matrix_free (&M) ;              \
+#define FREE_ALL                            \
+{                                           \
+    for (int i = 0 ; i < 4 ; i++)           \
+    {                                       \
+        GrB_Matrix_free (&C [i]) ;          \
+    }                                       \
+    GrB_Matrix_free (&A) ;                  \
+    GrB_Matrix_free (&B) ;                  \
+    GrB_Matrix_free (&M) ;                  \
 }
 
 void mexFunction
@@ -256,8 +269,9 @@ void mexFunction
 
     GrB_Info info ;
     bool malloc_debug = GB_mx_get_global (true) ;
-    bool burble = true ;
-    GrB_Matrix A = NULL, B = NULL, M = NULL, C [3] = { NULL, NULL, NULL } ;
+    bool burble = false ;
+    GrB_Matrix A = NULL, B = NULL, M = NULL,
+        C [4] = { NULL, NULL, NULL, NULL } ;
 
     OK (GrB_Global_set_INT32 (GrB_GLOBAL, GxB_BY_ROW, GxB_FORMAT)) ;
     int nmax ;
@@ -271,12 +285,27 @@ void mexFunction
     // test each case
     //--------------------------------------------------------------------------
 
-    struct { GrB_Index n, k, nzm ; } cases [2] =
-        { { 4000, 32, 40000 }, { 1899, 32, 20000 } } ;
-    int threads [2] = { 1, 8 } ;
-    int status = 0 ;
+    #define NCASES 5
+    struct
+    {
+        GrB_Index n, k, nzm ;
+        bool a_bitmap, b_bitmap ;
+    }
+    cases [NCASES] =
+    {
+        //   n   k    nzm  a_bitmap b_bitmap
+        { 4000, 32, 40000, false,   false },
+        { 1899, 32, 20000, false,   false },
+        { 1899, 32, 20000, true ,   false },
+        { 1899, 32, 20000, false,   true  },
+        { 1899, 32, 20000, true ,   true  }
+    } ;
+    #define NTHREAD_CASES 4
+    int threads [NTHREAD_CASES] = { 1, 4, 8, 16 } ;
+    bool performance_ok = true ;
+    bool accuracy_ok = true ;
 
-    for (int c = 0 ; c < 2 ; c++)
+    for (int c = 0 ; c < NCASES ; c++)
     {
 
         //----------------------------------------------------------------------
@@ -284,19 +313,22 @@ void mexFunction
         //----------------------------------------------------------------------
 
         GrB_Index n = cases [c].n, k = cases [c].k ;
-        A = full (n, k) ;
-        B = full (k, n) ;
+        printf ("\n=================== C<M,struct,replace> = A*B, A %s, B %s\n",
+            cases [c].a_bitmap ? "bitmap" : "full",
+            cases [c].b_bitmap ? "bitmap" : "full") ;
+
+        A = get_matrix (n, k, cases [c].a_bitmap) ;
+        B = get_matrix (k, n, cases [c].b_bitmap) ;
         M = mask (n, cases [c].nzm) ;
         GrB_Index nzm ;
         OK (GrB_Matrix_nvals (&nzm, M)) ;
-        GrB_Matrix C [3] ;
-        for (int m = 0 ; m < 3 ; m++)
+        for (int i = 0 ; i < 4 ; i++)
         {
-            OK (GrB_Matrix_new (&C [m], GrB_FP64, n, n)) ;
+            OK (GrB_Matrix_new (&C [i], GrB_FP64, n, n)) ;
         }
-        printf ("\nn = %lu, k = %lu, nnz(M) = %lu (A*B has %.1e products)\n",
-            (unsigned long) n, (unsigned long) k, (unsigned long) nzm,
-            (double) n * n * k) ;
+
+        printf ("n = %lu, k = %lu, nnz(M) = %lu\n",
+            (unsigned long) n, (unsigned long) k, (unsigned long) nzm) ;
 
         //----------------------------------------------------------------------
         // run with burble enabled
@@ -305,37 +337,38 @@ void mexFunction
         if (burble)
         {
             OK (GrB_Global_set_INT32 (GrB_GLOBAL, true, GxB_BURBLE)) ;
-            for (int m = 0 ; m < 3 ; m++)
+            for (int i = 0 ; i < 4 ; i++)
             {
-                printf ("%s:\n", names [m]) ;
-                run (C [m], M, A, B, m) ;
+                printf ("%s:\n", name [i]) ;
+                run (C [i], M, A, B, i) ;
             }
             OK (GrB_Global_set_INT32 (GrB_GLOBAL, false, GxB_BURBLE)) ;
         }
-        printf ("%-8s %12s %12s %16s %10s\n", "threads", "default", "dot",
-            "transpose+dot3", "ratio") ;
+        printf ("threads  %-12s %-12s %-12s %-12s    ratio\n",
+            name [0], name [1], name [2], name [3]) ;
 
         //----------------------------------------------------------------------
         // run for performance
         //----------------------------------------------------------------------
 
-        for (int ti = 0 ; ti < 2 ; ti++)
+        for (int ti = 0 ; ti < NTHREAD_CASES ; ti++)
         {
-            int nth = threads [ti] < nmax ? threads [ti] : nmax ;
+            int nth = (threads [ti] < nmax) ? threads [ti] : nmax ;
             OK (GrB_Global_set_INT32 (GrB_GLOBAL, nth, GxB_NTHREADS)) ;
-            double t [3] ;
-            for (int m = 0 ; m < 3 ; m++)
+            double t [4] ;
+            for (int i = 0 ; i < 4 ; i++)
             {
-                t [m] = INFINITY ;
+                t [i] = INFINITY ;
                 for (int r = 0 ; r < NREPS ; r++)
                 {
-                    t [m] = fmin (t [m], run (C [m], M, A, B, m)) ;
+                    t [i] = fmin (t [i], run (C [i], M, A, B, i)) ;
                 }
             }
             double ratio = t [0] / fmin (t [1], t [2]) ;
-            printf ("%-8d %9.3f ms %9.3f ms %13.3f ms %9.0fx\n", nth,
-                1e3 * t [0], 1e3 * t [1], 1e3 * t [2], ratio) ;
-            if (ratio > 10) status = (status == 0) ? 1 : status ;
+            printf ("%4d %9.3f ms %9.3f ms %9.3f ms %12.3f ms %12.3fx\n", nth,
+                1e3 * t [0], 1e3 * t [1], 1e3 * t [2], 1e3 * t [3], ratio) ;
+            if (ratio > 10) performance_ok = false ;
+            if (threads [ti] > nmax) break ;
         }
 
         //----------------------------------------------------------------------
@@ -343,20 +376,24 @@ void mexFunction
         //----------------------------------------------------------------------
 
         OK (GrB_Global_set_INT32 (GrB_GLOBAL, nmax, GxB_NTHREADS)) ;
-        double d1, d2 ;
-        d1 = diff (C [0], C [1]) ;
-        d2 = diff (C [0], C [2]) ;
-        printf ("max |default - dot| = %g, max |default - transpose+dot3| = "
-            "%g\n", d1, d2) ;
-        if (!(d1 <= 1e-12 * k && d2 <= 1e-12 * k)) status = 3 ;
+        double d1 = diff (C [0], C [1]) ;
+        double d2 = diff (C [0], C [2]) ;
+        double d3 = diff (C [0], C [3]) ;
+        printf ("max |%s - %-10s| = %g\n", d1, name [0], name [1]) ;
+        printf ("max |%s - %-10s| = %g\n", d2, name [0], name [2]) ;
+        printf ("max |%s - %-10s| = %g\n", d3, name [0], name [3]) ;
+        if (!(d1 <= 1e-12*k && d2 <= 1e-12*k && d3 <= 1e-12*k))
+        {
+            accuracy_ok = false ;
+        }
 
         FREE_ALL ;
     }
 
-    printf ("\n%s\n", status == 0 ? "default within 10x of the dot product: OK"
-        : status == 1 ? "default more than 10x slower than the dot product: "
-          "the slow choice reproduces" : "the methods disagree") ;
-    CHECK (status == 0) ;
+    printf ("Performance: %s\n", performance_ok ? "OK" : "bad, tests fail") ;
+    printf ("Accuraccy:   %s\n", accuracy_ok    ? "OK" : "bad, tests fail") ;
+    CHECK (performance_ok) ;
+    CHECK (accuracy_ok) ;
 
     //--------------------------------------------------------------------------
     // finalize GraphBLAS

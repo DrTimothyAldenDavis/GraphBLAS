@@ -124,6 +124,7 @@ F100 = {4,4,0,0} ;
 set_malloc_debug (mdebug, 1) ;
 
 % < 1 second: debug_on
+logstat ('test332',    t, J4   , F1   ) ; % print mangled matrix
 logstat ('test331',    t, J4   , F1   ) ; % complex expm1 and log1p accuracy
 logstat ('test330',    t, J4   , F1   ) ; % vector load
 logstat ('test329',    t, J4   , F1   ) ; % ensure build doesn't drop settings

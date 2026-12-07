@@ -88,11 +88,11 @@ bool GB_mx_get_global       // true if doing malloc_debug
     nthreads_builtin = mexGetVariablePtr ("global", "GraphBLAS_nthreads") ;
     if (nthreads_builtin == NULL || mxIsEmpty (nthreads_builtin))
     {
-        // doesn't exist; create it and set it to 1
+        // doesn't exist; create it and set it to the default
         nthreads_builtin = GB_mx_create_full (1, 1, GrB_INT32) ;
         nthreads = (int32_t *) mxGetData (nthreads_builtin) ;
         if (nthreads == NULL) mexErrMsgTxt ("nthreads_builtin null?!") ;
-        nthreads [0] = 1 ;
+        nthreads [0] = GB_omp_get_max_threads ( ) ;
         // copy it into the global workspace
         mexPutVariable ("global", "GraphBLAS_nthreads", nthreads_builtin) ;
     }
