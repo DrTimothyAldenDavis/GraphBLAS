@@ -138,7 +138,7 @@ logstat ('test321'    ,t, J4   , F1   ) ; % build when JIT fails
 logstat ('test320'    ,t, J0   , F1   ) ; % bitmap C=A*D performance
 logstat ('test319'    ,t, J0   , F1   ) ; % assign empty sparsity control
 logstat ('test318'    ,t, J0   , F1   ) ; % C<M>+=A with full mask M, sparse C
-logstat ('test317'    ,t, J0   , F1   ) ; % C<M>+=A*B, C dense, zero inner dim
+logstat ('test317'    ,t, J4040, F1100) ; % C<M>+=A*B, C dense, zero inner dim
 logstat ('test316'    ,t, J0   , F1   ) ; % secure pack/import
 logstat ('test315'    ,t, J0   , F1   ) ; % per-matrix int hints persist
 

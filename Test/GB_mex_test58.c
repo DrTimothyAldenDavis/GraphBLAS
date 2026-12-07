@@ -27,7 +27,7 @@
 #include "GB_mex.h"
 #include "GB_mex_errors.h"
 
-static int burble = 0 ;
+static int burble = 1 ;
 
 //------------------------------------------------------------------------------
 // out_vector: construct a test vector
@@ -122,7 +122,7 @@ static void check (const char *what, GrB_Info info, GrB_Vector w, int full)
 
 static void mxv_case (const char *what, GrB_Type t, GrB_BinaryOp accum,
     GrB_Semiring semiring, GrB_Index k, int full, int masked,
-    GrB_Descriptor desc)
+    GrB_Descriptor desc, bool csr)
 {
     GrB_Info info ;
     GrB_Vector w = NULL, m = NULL, v = NULL ;
@@ -135,13 +135,15 @@ static void mxv_case (const char *what, GrB_Type t, GrB_BinaryOp accum,
     OK (GrB_Vector_wait (m, GrB_MATERIALIZE)) ;
     OK (GrB_Matrix_new (&A, t, 3, k)) ;
     OK (GrB_Vector_new (&v, t, k)) ;
+    OK (GrB_Matrix_set_INT32 (A, csr ? GrB_ROWMAJOR : GrB_COLMAJOR,
+        GrB_STORAGE_ORIENTATION_HINT)) ;
     char label [128] ;
     snprintf (label, sizeof (label), "%s, C %s", what, sparsity (w)) ;
     if (burble)
     {
         OK (GrB_set (GrB_GLOBAL, true, GxB_BURBLE)) ;
     }
-    info = GrB_mxv (w, masked ? m : NULL, accum, semiring, A, v, desc);
+    info = GrB_mxv (w, masked ? m : NULL, accum, semiring, A, v, desc) ;
     if (burble)
     {
         OK (GrB_set (GrB_GLOBAL, false, GxB_BURBLE)) ; printf ("\n") ;
@@ -162,7 +164,7 @@ static void mxv_case (const char *what, GrB_Type t, GrB_BinaryOp accum,
     GrB_Matrix_free (&A) ;                          \
 }
 
-static void reduce_case (void)
+static void reduce_case (GrB_Descriptor desc_s, bool csr)
 {
     GrB_Info info ;
     GrB_Vector w = NULL, m = NULL ;
@@ -173,12 +175,14 @@ static void reduce_case (void)
     OK (GrB_Vector_setElement_BOOL (m, true, 0)) ;
     OK (GrB_Vector_setElement_BOOL (m, true, 1)) ;
     OK (GrB_Matrix_new (&A, GrB_INT32, 3, 0)) ;
+    OK (GrB_Matrix_set_INT32 (A, csr ? GrB_ROWMAJOR : GrB_COLMAJOR,
+        GrB_STORAGE_ORIENTATION_HINT)) ;
     if (burble)
     {
         OK (GrB_set (GrB_GLOBAL, true, GxB_BURBLE)) ;
     }
     info = GrB_Matrix_reduce_Monoid (w, m, GrB_PLUS_INT32,
-        GrB_PLUS_MONOID_INT32, A, GrB_DESC_S) ;
+        GrB_PLUS_MONOID_INT32, A, desc_s) ;
     if (burble)
     {
         OK (GrB_set (GrB_GLOBAL, false, GxB_BURBLE)) ; printf ("\n") ;
@@ -192,7 +196,12 @@ static void reduce_case (void)
 //------------------------------------------------------------------------------
 
 #undef  FREE_ALL
-#define FREE_ALL ;
+#define FREE_ALL                        \
+{                                       \
+    GrB_Descriptor_free (&desc) ;       \
+    GrB_Descriptor_free (&desc_s) ;     \
+    GrB_Descriptor_free (&desc_sc) ;    \
+}
 
 void mexFunction
 (
@@ -209,36 +218,78 @@ void mexFunction
 
     GrB_Info info ;
     bool malloc_debug = GB_mx_get_global (true) ;
+    GrB_Descriptor desc = NULL, desc_s = NULL, desc_sc = NULL ;
 
-    OK (GrB_set (GrB_GLOBAL, (int32_t) GxB_JIT_OFF, GxB_JIT_C_CONTROL)) ;
+//  OK (GrB_set (GrB_GLOBAL, (int32_t) GxB_JIT_OFF, GxB_JIT_C_CONTROL)) ;
 
     int32_t ver [3] ;
     OK (GrB_get (GrB_GLOBAL, ver, GrB_LIBRARY_VER_MAJOR)) ;
     OK (GrB_get (GrB_GLOBAL, ver + 1, GrB_LIBRARY_VER_MINOR)) ;
     OK (GrB_get (GrB_GLOBAL, ver + 2, GrB_LIBRARY_VER_PATCH)) ;
-    printf ("SuiteSparse:GraphBLAS %d.%d.%d, JIT off\n\n", ver [0], ver [1],
+    printf ("SuiteSparse:GraphBLAS %d.%d.%d\n\n", ver [0], ver [1],
         ver [2]) ;
 
-    // the bug in v10.5.3: an inner dimension of 0 with C full
-    mxv_case ("w<m> += A*v, A 3x0, INT32, mask structural", GrB_INT32,
-        GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32, 0, 1, 1, GrB_DESC_S) ;
-    mxv_case ("w<!m> += A*v, A 3x0, INT32, mask complemented", GrB_INT32,
-        GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32, 0, 1, 1, GrB_DESC_SC) ;
-    mxv_case ("w<m> += A*v, A 3x0, FP64, mask valued", GrB_FP64,
-        GrB_PLUS_FP64, GrB_PLUS_TIMES_SEMIRING_FP64, 0, 1, 1, NULL) ;
-    mxv_case ("w += A*v, A 3x0, UINT8, no mask", GrB_UINT8,
-        GrB_PLUS_UINT8, GrB_PLUS_TIMES_SEMIRING_UINT8, 0, 1, 0, NULL) ;
-    reduce_case ( ) ;
+    OK (GrB_Descriptor_new (&desc)) ;
 
-    // controls: the same calls with an inner dimension of 1, with C sparse,
-    // and unmasked INT32 (dot4 has a kernel for it)
-    printf ("\ncontrols:\n") ;
-    mxv_case ("w<m> += A*v, A 3x1 empty, INT32, mask structural", GrB_INT32,
-        GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32, 1, 1, 1, GrB_DESC_S) ;
-    mxv_case ("w<m> += A*v, A 3x0, INT32, mask structural", GrB_INT32,
-        GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32, 0, 0, 1, GrB_DESC_S) ;
-    mxv_case ("w += A*v, A 3x0, INT32, no mask", GrB_INT32,
-        GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32, 0, 1, 0, NULL) ;
+    OK (GrB_Descriptor_new (&desc_s)) ;
+    OK (GrB_set (desc_s, GrB_STRUCTURE, GrB_MASK)) ;
+
+    OK (GrB_Descriptor_new (&desc_sc)) ;
+    OK (GrB_set (desc_s, GrB_STRUCTURE + GrB_COMP, GrB_MASK)) ;
+
+    for (int dot = 0 ; dot <= 1 ; dot++)
+    {
+        for (int csr = 0 ; csr <= 1 ; csr++)
+        {
+            printf ("\n=============================== dot: %d, by row: %d\n",
+                csr, dot) ;
+
+            int method = dot ? GxB_AxB_DOT : GrB_DEFAULT ;
+            OK (GrB_set (desc,    method, GxB_AxB_METHOD)) ;
+            OK (GrB_set (desc_s,  method, GxB_AxB_METHOD)) ;
+            OK (GrB_set (desc_sc, method, GxB_AxB_METHOD)) ;
+
+            //------------------------------------------------------------------
+            // the bug in v10.5.3: an inner dimension of 0 with C full
+            //------------------------------------------------------------------
+
+            mxv_case ("w<m> += A*v, A 3x0, INT32, mask structural",
+                GrB_INT32, GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32,
+                0, 1, 1, desc_s, csr) ;
+
+            mxv_case ("w<!m> += A*v, A 3x0, INT32, mask complemented",
+                GrB_INT32, GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32,
+                0, 1, 1, desc_sc, csr) ;
+
+            mxv_case ("w<m> += A*v, A 3x0, FP64, mask valued",
+                GrB_FP64, GrB_PLUS_FP64, GrB_PLUS_TIMES_SEMIRING_FP64,
+                0, 1, 1, desc, csr) ;
+
+            mxv_case ("w += A*v, A 3x0, UINT8, no mask",
+                GrB_UINT8, GrB_PLUS_UINT8, GrB_PLUS_TIMES_SEMIRING_UINT8,
+                0, 1, 0, desc, csr) ;
+
+            reduce_case (desc_s, csr) ;
+
+            //------------------------------------------------------------------
+            // controls: the same calls with an inner dimension of 1, with C
+            // sparse, and unmasked INT32 (dot4 has a kernel for it)
+            //------------------------------------------------------------------
+
+            printf ("\ncontrols:\n") ;
+            mxv_case ("w<m> += A*v, A 3x1 empty, INT32, mask structural",
+                GrB_INT32, GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32,
+                1, 1, 1, desc_s, csr) ;
+
+            mxv_case ("w<m> += A*v, A 3x0, INT32, mask structural",
+                GrB_INT32, GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32,
+                0, 0, 1, desc_s, csr) ;
+
+            mxv_case ("w += A*v, A 3x0, INT32, no mask",
+                GrB_INT32, GrB_PLUS_INT32, GrB_PLUS_TIMES_SEMIRING_INT32,
+                0, 1, 0, desc, csr) ;
+        }
+    }
 
     //--------------------------------------------------------------------------
     // free workspace and finalize GraphBLAS
