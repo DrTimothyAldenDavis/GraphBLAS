@@ -737,7 +737,7 @@ GrB_Info GB_jitifyer_establish_paths (GrB_Info error_condition)
 //------------------------------------------------------------------------------
 
 // This method is used within the JIT critical section to construct a unique
-// suffix for the temporary files: generatted source code, compiled lib*.so
+// suffix for the temporary files: generated source code, compiled lib*.so
 // file, and cmake folder if using cmake.
 
 static void GB_jitifyer_unique_suffix (void)
@@ -2169,20 +2169,6 @@ GrB_Info GB_jitifyer_load_worker2
             // If the JIT control is GxB_JIT_ON, it will be recompiled below.
             GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
             GBURBLE ("(jit: loaded but must recompile) ") ;
-
-#if 0
-            if (GB_jit_control < GxB_JIT_ON)
-            {
-                // The prior JIT kernel has different definitions and must be
-                // recompiled, but the compiler is disabled with the JIT not
-                // the full in GxB_JIT_ON state.  The JIT must now be turned
-                // off.
-                GBURBLE ("(jit: compilation disabled so jit is now OFF) ") ;
-                GB_jit_control = GxB_JIT_OFF ;
-                GB_jitifyer_table_free (false) ;
-            }
-#endif
-
         }
     }
 

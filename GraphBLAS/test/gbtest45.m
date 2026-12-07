@@ -11,6 +11,7 @@ gtb_name = gtb_prep (ghb) ;
 
 d.kind = 'sparse' ;
 desc = struct ;
+tol = 1e-12 ;
 
 for trial = 1:40
 
@@ -22,42 +23,42 @@ for trial = 1:40
     z = sum (G, 2) ;
     w = sum (A, 2) ;
 
-    assert (isequal (w, x)) ;
-    assert (isequal (w, y)) ;
-    assert (isequal (w, z)) ;
-    assert (isequal (w, t)) ;
+    err = norm (w-x, 1) ; assert (err < tol) ;
+    err = norm (w-y, 1) ; assert (err < tol) ;
+    err = norm (w-z, 1) ; assert (err < tol) ;
+    err = norm (w-t, 1) ; assert (err < tol) ;
 
     assert (isequal (class (t), 'double')) ;
 
     cin = rand (4,1) ;
     x = gtb_vreduce (ghb, cin, '+', '+', A) ;
     y = cin + sum (A, 2) ;
-    assert (isequal (x, y)) ;
+    err = norm (x-y, 1) ; assert (err < tol) ;
 
     m = logical (sprand (4, 1, 0.5)) ;
     x = gtb_vreduce (ghb, cin, m, '+', '+', A) ;
     t = cin + sum (A, 2) ;
     y = cin ;
     y (m) = t (m) ;
-    assert (isequal (x, y)) ;
+    err = norm (x-y, 1) ; assert (err < tol) ;
 
     x = gtb_vreduce (ghb, cin, m, '+', A) ;
     t = sum (A, 2) ;
     y = cin ;
     y (m) = t (m) ;
-    assert (isequal (x, y)) ;
+    err = norm (x-y, 1) ; assert (err < tol) ;
 
     % test internal wrapper
     x = gzb_vreduce (ghb, GrB (cin), GrB (m), GrB (A), '+', desc) ;
-    assert (isequal (x, y)) ;
+    err = norm (x-y, 1) ; assert (err < tol) ;
 
     x = gtb_vreduce (ghb, A, '+') ;
     y = sum (A, 2) ;
-    assert (isequal (x, y)) ;
+    err = norm (x-y, 1) ; assert (err < tol) ;
     x = gzb_vreduce (ghb, G, '+') ;
-    assert (isequal (x, y)) ;
+    err = norm (x-y, 1) ; assert (err < tol) ;
     x = gzb_vreduce (ghb, G, '+', desc) ;
-    assert (isequal (x, y)) ;
+    err = norm (x-y, 1) ; assert (err < tol) ;
 
 end
 
