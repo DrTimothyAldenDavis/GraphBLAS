@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// GB_memcpy: parallel memcpy on the CPU (not for CUDA)
+// GB_memcpy: parallel memcpy on the CPU or GPU
 //------------------------------------------------------------------------------
 
 // SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2026, All Rights Reserved.
@@ -7,8 +7,8 @@
 
 //------------------------------------------------------------------------------
 
-// This function uses its own hard-coded chunk size.
-// The work is always done on the CPU; CUDA requires its own memcpy method.
+// This function uses its own hard-coded chunk size on the CPU.
+// The GPU of destination arena is used if that arena is on a GPU.
 
 #include "GB.h"
 

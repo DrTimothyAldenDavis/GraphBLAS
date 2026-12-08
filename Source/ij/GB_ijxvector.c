@@ -393,7 +393,7 @@ GrB_Info GB_ijxvector
             GB_FREE_ALL ;
             return (GrB_OUT_OF_MEMORY) ;
         }
-        GB_OK (GB_iso_expand (I2, ni, I, I_type)) ;
+        GB_OK (GB_iso_expand (I2, GB_arena (I2_mem), ni, I, I_type)) ;
         // replace I with the newly-allocated and expanded I2
         I = I2 ;
         I_mem = I2_mem ;

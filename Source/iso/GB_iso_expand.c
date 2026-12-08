@@ -15,6 +15,7 @@
 GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
 (
     void *restrict X,       // output array to expand into
+    const int X_arena,      // arena of X
     int64_t n,              // # of entries in X
     void *restrict scalar,  // scalar to expand into X
     GrB_Type xtype          // the type of the X and the scalar
@@ -137,8 +138,7 @@ GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
         // the scalar is zero: use memset
         //----------------------------------------------------------------------
 
-        GB_memset (X, /* FIXME need arena of X: */ -1, 0, n*size,
-            nthreads_max) ;
+        GB_memset (X, X_arena, 0, n*size, nthreads_max) ;
     }
 
     return (info) ;

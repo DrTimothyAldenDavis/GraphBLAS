@@ -1930,13 +1930,11 @@ GrB_Info GB_jitifyer_load_worker1
                 // its prejit_index as negative.
                 GBURBLE ("(prejit: ok) ") ;
                 int32_t my_k1 = (int32_t) GB_PREJIT_CHECKED (k1) ;
+                // Another thread might be reading e->prejit_index in parallel,
+                // if NJIT is #define'd at compile time, so write this value
+                // atomically.
                 GB_ATOMIC_WRITE
-                {
-                    // Another thread might be reading e->prejit_index in
-                    // parallel, if NJIT is #define'd at compile time, so write
-                    // this value atomically.
-                    e->prejit_index = my_k1 ;
-                }
+                e->prejit_index = my_k1 ;
                 return (GrB_SUCCESS) ;
             }
             else
@@ -2431,13 +2429,11 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
         { 
             // found the right entry: return the corresponding dl_function
             int32_t my_k1 ;
+            // if NJIT is enabled, this method can be called in parallel.
+            // Another thread can be in the process of checking this same
+            // kernel, so the prejit_index is read atomically.
             GB_ATOMIC_READ
-            {
-                // if NJIT is enabled, this method can be called in parallel.
-                // Another thread can be in the process of checking this same
-                // kernel, so the prejit_index is read atomically.
-                my_k1 = e->prejit_index ;   // >= 0: unchecked JIT kernel
-            }
+            my_k1 = e->prejit_index ;   // >= 0: unchecked JIT kernel
             (*k1) = (int64_t) my_k1 ;
             (*kk) = k ;
             return (e->dl_function) ;
@@ -2580,12 +2576,9 @@ bool GB_jitifyer_insert         // return true if successful, false if failure
             e->dl_function = dl_function ;
             GB_jit_table_populated++ ;
             int32_t my_k1 = prejit_index ;
+            // all reads/writes to e->prejit_index are accessed via atomics
             GB_ATOMIC_WRITE
-            {
-                // all reads/writes to e->prejit_index are accessed via atomic
-                // read/writes.
-                e->prejit_index = my_k1 ;           // -1 for JIT kernels
-            }
+            e->prejit_index = my_k1 ;           // -1 for JIT kernels
             ASSERT_TABLE_OK ;
             return (true) ;
         }
@@ -2642,14 +2635,10 @@ void GB_jitifyer_table_free (bool freeall)
                     // are done via atomics, so do it here for consistency.
                     int32_t my_k1 ;
                     GB_ATOMIC_READ
-                    {
-                        my_k1 = e->prejit_index ;
-                    }
+                    my_k1 = e->prejit_index ;
                     my_k1 = GB_PREJIT_UNCHECKED (my_k1) ;
                     GB_ATOMIC_WRITE
-                    {
-                        e->prejit_index = my_k1 ;
-                    }
+                    e->prejit_index = my_k1 ;
                 }
                 // free it if permitted
                 if (freeall || (e->dl_handle != NULL &&

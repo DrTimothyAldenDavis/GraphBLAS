@@ -12,8 +12,8 @@
 // in C.  C and T can have any sparsity structure on input.  If T is iso, then
 // so is C.
 
-// FIXME: GB_tranplant uses CUDA (except GB_xalloc_memory); GB_conform
-// does not.
+// GB_tranplant uses CUDA if the arenas are on the GPU(s).
+// fixme for CUDA: GB_conform does not use the GPU.
 
 #include "GB.h"
 

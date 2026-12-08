@@ -44,6 +44,7 @@ void GB_unop_iso            // Cx [0] = unop (A), binop (s,A) or binop (A,s)
 GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
 (
     void *restrict X,       // output array to expand into
+    const int X_arena,      // arena of X
     int64_t n,              // # of entries in X
     void *restrict scalar,  // scalar to expand into X
     GrB_Type xtype          // the type of the X and the scalar

@@ -7,8 +7,8 @@
 
 //------------------------------------------------------------------------------
 
-// A wrapper for calloc.  Space is set to zero on the CPU.
-// CUDA will rely on its own method and will not call this method.
+// A wrapper for calloc.  Space is set to zero on the CPU or GPU, depending on
+// the arena.
 
 #include "GB.h"
 

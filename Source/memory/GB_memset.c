@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// GB_memset: parallel memset on the CPU (not for CUDA)
+// GB_memset: parallel memset on the CPU or GPU
 //------------------------------------------------------------------------------
 
 // SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2026, All Rights Reserved.
@@ -7,8 +7,8 @@
 
 //------------------------------------------------------------------------------
 
-// This function uses its own hard-coded chunk size.
-// The work is always done on the CPU; CUDA requires its own memset method.
+// This function uses its own hard-coded chunk size on the GPU.
+// The GPU is used if the memory is in a GPU arena.
 
 #include "GB.h"
 

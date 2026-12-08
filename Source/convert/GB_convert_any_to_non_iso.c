@@ -71,7 +71,8 @@ GrB_Info GB_convert_any_to_non_iso // convert iso matrix to non-iso
     if (initialize)
     { 
         // Ax [0:anz-1] = scalar
-        GB_OK (GB_iso_expand (A->x, anz, scalar, A->type)) ;
+        int Ax_arena = GB_arena (A->x_mem) ;
+        GB_OK (GB_iso_expand (A->x, Ax_arena, anz, scalar, A->type)) ;
     }
     else
     { 
@@ -100,7 +101,9 @@ GrB_Info GB_convert_any_to_non_iso // convert iso matrix to non-iso
             return (GrB_OUT_OF_MEMORY) ;
         }
         // Pending_x [0:(A->Pending->n)-1] = scalar
-        GB_OK (GB_iso_expand (A->Pending->x, A->Pending->n, scalar, A->type)) ;
+        int APendingx_arena = GB_arena (A->Pending->x_mem) ;
+        GB_OK (GB_iso_expand (A->Pending->x, APendingx_arena, A->Pending->n,
+            scalar, A->type)) ;
     }
 
     //--------------------------------------------------------------------------

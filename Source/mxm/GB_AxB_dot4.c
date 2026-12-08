@@ -286,7 +286,8 @@ GrB_Info GB_AxB_dot4                // C+=A'*B, dot product method
             GB_void cscalar [GB_VLA(csize)] ;
             int64_t cnz = GB_nnz_held (C) ;
             memcpy (cscalar, C->x, csize) ;
-            GB_OK (GB_iso_expand (C->x, cnz, cscalar, C->type)) ;
+            GB_OK (GB_iso_expand (C->x, GB_arena (C->x_mem), cnz,
+                cscalar, C->type)) ;
             info = GrB_NO_VALUE ;
         }
         GBURBLE ("(punt) ") ;

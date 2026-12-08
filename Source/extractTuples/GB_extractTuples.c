@@ -154,7 +154,7 @@ GrB_Info GB_extractTuples       // extract all tuples from a matrix
             const size_t xsize = xtype->size ;
             GB_void scalar [GB_VLA(xsize)] ;
             GB_cast_scalar (scalar, xcode, A->x, acode, asize) ;
-            GB_OK (GB_iso_expand (X, anz, scalar, xtype)) ;
+            GB_OK (GB_iso_expand (X, X_arena, anz, scalar, xtype)) ;
         }
 
     }
@@ -220,7 +220,7 @@ GrB_Info GB_extractTuples       // extract all tuples from a matrix
                 const size_t xsize = xtype->size ;
                 GB_void scalar [GB_VLA(xsize)] ;
                 GB_cast_scalar (scalar, xcode, A->x, acode, asize) ;
-                GB_OK (GB_iso_expand (X, anz, scalar, xtype)) ;
+                GB_OK (GB_iso_expand (X, X_arena, anz, scalar, xtype)) ;
             }
             else if (xcode == acode)
             { 

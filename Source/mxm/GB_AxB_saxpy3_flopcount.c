@@ -80,12 +80,12 @@
 GrB_Info GB_AxB_saxpy3_flopcount
 (
     int64_t *Mwork,             // amount of work to handle the mask M
-    int64_t *Bflops,            // size B->nvec+1
+    int64_t *Bflops,            // size B->nvec+1, in the data_arena
     const GrB_Matrix M,         // optional mask matrix
     const bool Mask_comp,       // if true, mask is complemented
     const GrB_Matrix A,
     const GrB_Matrix B,
-    const int data_arena,       // arena for workspace
+    const int data_arena,       // arena for workspace and Bflops
     GB_Werk Werk
 )
 {
@@ -124,7 +124,7 @@ GrB_Info GB_AxB_saxpy3_flopcount
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
 
-    GB_memset (Bflops, /* FIXME: need Bflops arena: */ -1, 0,
+    GB_memset (Bflops, /* Bflops is in the given data_arena: */ data_arena, 0,
         (bnvec+1) * sizeof (int64_t), nthreads_max) ;
 
     //--------------------------------------------------------------------------

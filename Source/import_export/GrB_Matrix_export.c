@@ -209,11 +209,12 @@ static GrB_Info GB_export_worker  // export a matrix
             { 
                 // expand the iso A->x into the non-iso array Ax
                 ASSERT (nvals > 0) ;
-                GB_OK (GB_iso_expand (Ax, nvals, A->x, A->type)) ;
+                GB_OK (GB_iso_expand (Ax, /* Ax arena: */ -1, nvals,
+                    A->x, A->type)) ;
             }
             else
             { 
-                GB_memcpy (Ax, -1, A->x, GB_arena (A->x_mem),
+                GB_memcpy (Ax, /* Ax arena: */ -1, A->x, GB_arena (A->x_mem),
                     nvals * A->type->size, nthreads_max) ;
             }
             break ;
