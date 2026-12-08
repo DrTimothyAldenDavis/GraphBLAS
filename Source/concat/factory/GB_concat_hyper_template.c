@@ -18,14 +18,18 @@
 
     if (csc)
     {
-        GB_OK (GB_extractTuples (WORK_I + pC, Ci_is_32, WORK_J + pC, Cj_is_32,
-            (C_iso) ? NULL : (Wx + pC * csize),
+        GB_OK (GB_extractTuples (
+            WORK_I + pC, data_arena, Ci_is_32,
+            WORK_J + pC, data_arena, Cj_is_32,
+            (C_iso) ? NULL : (Wx + pC * csize), (C_iso) ? -1 : data_arena,
             (uint64_t *) (&anz), ctype, A, data_arena, Werk)) ;
     }
     else
     {
-        GB_OK (GB_extractTuples (WORK_J + pC, Cj_is_32, WORK_I + pC, Ci_is_32,
-            (C_iso) ? NULL : (Wx + pC * csize),
+        GB_OK (GB_extractTuples (
+            WORK_J + pC, data_arena, Cj_is_32,
+            WORK_I + pC, data_arena, Ci_is_32,
+            (C_iso) ? NULL : (Wx + pC * csize), (C_iso) ? -1 : data_arena,
             (uint64_t *) (&anz), ctype, A, data_arena, Werk)) ;
     }
 

@@ -85,12 +85,16 @@ GrB_Info GxB_Matrix_extractTuples_Vector    // [I,J,X] = find (A)
     void *J = (J_vector == NULL) ? NULL : J_vector->x ;
     void *X = (X_vector == NULL) ? NULL : X_vector->x ;
 
+    int I_arena = (I_vector == NULL) ? -1 : GB_arena (I_vector->x_mem) ;
+    int J_arena = (J_vector == NULL) ? -1 : GB_arena (J_vector->x_mem) ;
+    int X_arena = (X_vector == NULL) ? -1 : GB_arena (X_vector->x_mem) ;
+
     //--------------------------------------------------------------------------
     // extract tuples into the I, J, X vectors
     //--------------------------------------------------------------------------
 
-    GB_OK (GB_extractTuples (I, I_is_32, J, J_is_32, X, &nvals, X_type, A,
-        data_arena, Werk)) ;
+    GB_OK (GB_extractTuples (I, I_arena, I_is_32, J, J_arena, J_is_32,
+        X, X_arena, &nvals, X_type, A, data_arena, Werk)) ;
 
     //--------------------------------------------------------------------------
     // return results

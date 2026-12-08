@@ -1217,6 +1217,7 @@
 #define GB_reduce_to_scalar_jit GM_reduce_to_scalar_jit
 #define GB_reduce_to_vector GM_reduce_to_vector
 #define GB_reduce_worker_iso GM_reduce_worker_iso
+#define GB_rename GM_rename
 #define GB_reshape GM_reshape
 #define GB_resize GM_resize
 #define GB_rmm_free_0 GM_rmm_free_0

@@ -54,6 +54,7 @@ GrB_Info GB_I_inverse           // invert the I list for C=A(I,:)
     GB_MDECL (W, , u) ; uint64_t W_mem = mem ;
     (*R_handle) = NULL ;
     GB_IDECL (I, const, u) ; GB_IPTR (I, I_is_32) ;
+    int I_arena = -1 ;      // arena unknown
 
     //--------------------------------------------------------------------------
     // construct R matrix to hold the inverse of I
@@ -75,6 +76,7 @@ GrB_Info GB_I_inverse           // invert the I list for C=A(I,:)
         GB_FREE_ALL ;
         return (GrB_OUT_OF_MEMORY) ;
     }
+    int W_arena = data_arena ;
 
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
@@ -97,6 +99,7 @@ GrB_Info GB_I_inverse           // invert the I list for C=A(I,:)
 
     uint64_t S_input [1] ;
     S_input [0] = 1 ;
+    int S_input_arena = -1 ;      // S_input is on the stack, not in an arena
 
     void *no_I_work = NULL    ; uint64_t I_work_mem = 0 ;   // OK: not used
     void *no_J_work = NULL    ; uint64_t J_work_mem = 0 ;   // OK: not used
@@ -128,13 +131,12 @@ GrB_Info GB_I_inverse           // invert the I list for C=A(I,:)
         // is_matrix
         true,               // R is a matrix
         // I_input
-        W,                  // column indices are W [0..nI-1] = (0:nI-1)
+        W, W_arena,         // column indices are W [0..nI-1] = (0:nI-1)
         // J_input
-        I,                  // row indices are in I [0..nI-1]
+        I, I_arena,         // row indices are in I [0..nI-1]
         // S_input
         (const GB_void *) S_input,  // values of R (iso-valued)
-        // S_input_arena
-        -1,                 // S_input is on the stack, not in an arena
+        S_input_arena,
         // S_iso
         true,               // R is iso-valued
         // nvals

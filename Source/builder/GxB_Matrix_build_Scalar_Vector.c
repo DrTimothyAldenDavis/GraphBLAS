@@ -88,12 +88,16 @@ GrB_Info GxB_Matrix_build_Scalar_Vector // build a matrix from (I,J,s) tuples
         &J, &nj, &J_mem, &J_type, data_arena, Werk)) ;
     bool I_is_32 = (I_type == GrB_UINT32) ;
     bool J_is_32 = (J_type == GrB_UINT32) ;
+    int I_arena = GB_arena (I_mem) ;
+    int J_arena = GB_arena (J_mem) ;
+    int X_arena = GB_arena (scalar->x_mem) ;
 
     //--------------------------------------------------------------------------
     // build the matrix, ignoring duplicates
     //--------------------------------------------------------------------------
 
-    GB_OK (GB_build (C, I, J, scalar->x, nvals, GxB_IGNORE_DUP, scalar->type,
+    GB_OK (GB_build (C, I, I_arena, J, J_arena, scalar->x, X_arena, nvals,
+        GxB_IGNORE_DUP, scalar->type,
         /* is_matrix: */ true, /* X_iso: */ true, I_is_32, J_is_32, Werk)) ;
 
     //--------------------------------------------------------------------------

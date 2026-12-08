@@ -246,7 +246,7 @@ GrB_Info GB_transpose_builder       // T=A', T=(ctype)A' or T=op(A')
         true,       // tuples have no duplicates
         anz,        // size of iwork, jwork, and Swork
         true,       // is_matrix: unused
-        NULL, NULL, // original I,J indices: not used here
+        NULL, -1, NULL, -1, // original I,J indices: not used here
         S_input,    // array of values of type stype, not modified
         S_input_arena,  // the arena that contains S_input
         C_iso,      // iso property of T is the same as C->iso

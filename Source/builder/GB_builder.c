@@ -161,10 +161,12 @@ GrB_Info GB_builder                 // build a matrix from tuples
     int64_t ijslen,                 // size of I_work and J_work arrays
     const bool is_matrix,           // true if T a GrB_Matrix, false if vector
     const void *restrict I_input,   // original indices, size nvals
+    const int I_input_arena,        // arena of I_input, (-1 if not known)
     const void *restrict J_input,   // original indices, size nvals
+    const int J_input_arena,        // arena of J_input, (-1 if not known)
     const GB_void *restrict S_input,// array of values of tuples, size nvals,
                                     // or size 1 if S_input or S_work are iso
-    const uint64_t S_input_arena,   // arena of S_input, (-1 if not known)
+    const int S_input_arena,        // arena of S_input, (-1 if not known)
     const bool S_iso,               // true if S_input or S_work are iso
     const int64_t nvals,            // number of tuples, and size of K_work
     GrB_BinaryOp dup,               // binary function to assemble duplicates,
@@ -523,7 +525,7 @@ GrB_Info GB_builder                 // build a matrix from tuples
                     J_work, J_is_32_new ? GB_UINT32_code : GB_UINT64_code,
                     GB_arena (*J_work_mem_handle),
                     J_input,    J_is_32 ? GB_UINT32_code : GB_UINT64_code,
-                    -1, // J_input arena, FIXME: sometimes it is known
+                    J_input_arena,
                     nvals, nthreads) ;
                 J_is_32 = J_is_32_new ;
             }

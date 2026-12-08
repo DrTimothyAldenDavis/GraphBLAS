@@ -28,15 +28,16 @@
     GB_FREE_MEMORY (&Cp, Cp_mem) ;  \
 }
 
-// FIXME: some callers know the arenas for I, J, and X
-
 GrB_Info GB_extractTuples       // extract all tuples from a matrix
 (
     void *I_out,                // array for returning row indices of tuples
+    int I_out_arena,            // arena of I_out (-1 if not known)
     bool I_is_32_out,           // if true, I is 32-bit; else 64 bit
     void *J_out,                // array for returning col indices of tuples
+    int J_out_arena,            // arena of J_out (-1 if not known)
     bool J_is_32_out,           // if true, J is 32-bit; else 64 bit
     void *X,                    // array for returning values of tuples
+    int X_arena,                // arena of X (-1 if not known)
     uint64_t *p_nvals,          // I,J,X size on input; # tuples on output
     const GrB_Type xtype,       // type of array X
     const GrB_Matrix A,         // matrix to extract tuples from
@@ -99,19 +100,16 @@ GrB_Info GB_extractTuples       // extract all tuples from a matrix
 
     void *I, *J ;
     bool I_is_32, J_is_32 ;
+    int I_arena, J_arena ;
     if (A->is_csc)
     { 
-        I = I_out ;
-        J = J_out ;
-        I_is_32 = I_is_32_out ;
-        J_is_32 = J_is_32_out ;
+        I = I_out ; I_arena = I_out_arena ; I_is_32 = I_is_32_out ;
+        J = J_out ; J_arena = J_out_arena ; J_is_32 = J_is_32_out ;
     }
     else
     { 
-        I = J_out ;
-        J = I_out ;
-        I_is_32 = J_is_32_out ;
-        J_is_32 = I_is_32_out ;
+        I = J_out ; I_arena = J_out_arena ; I_is_32 = J_is_32_out ;
+        J = I_out ; J_arena = I_out_arena ; J_is_32 = I_is_32_out ;
     }
 
     //--------------------------------------------------------------------------
@@ -190,11 +188,11 @@ GrB_Info GB_extractTuples       // extract all tuples from a matrix
             else
             { 
                 // A is sparse or hypersparse; copy/cast A->i into I
-                GB_cast_int (
-                    I,       I_is_32 ? GB_UINT32_code : GB_UINT64_code,
-                    -1, // I arena; FIXME: sometimes it is known
-                    A->i, A->i_is_32 ? GB_UINT32_code : GB_UINT64_code,
-                    GB_arena (A->i_mem),
+                GB_Type_code
+                    icode  =    I_is_32 ? GB_UINT32_code : GB_UINT64_code,
+                    aicode = A->i_is_32 ? GB_UINT32_code : GB_UINT64_code ;
+                int Ai_arena = GB_arena (A->i_mem) ;
+                GB_cast_int (I, icode, I_arena, A->i, aicode, Ai_arena,
                     anz, nthreads_max) ;
             }
         }
@@ -205,6 +203,7 @@ GrB_Info GB_extractTuples       // extract all tuples from a matrix
 
         if (J != NULL)
         { 
+            // TODO: does it need J_arena?
             GB_OK (GB_extract_vector_list (J, J_is_32, A, data_arena, Werk)) ;
         }
 
@@ -226,17 +225,16 @@ GrB_Info GB_extractTuples       // extract all tuples from a matrix
             else if (xcode == acode)
             { 
                 // copy the values from A into X, no typecast
-                GB_memcpy (X, /* FIXME: X arena */ -1,
-                    A->x, GB_arena (A->x_mem),
-                    anz * asize, nthreads) ;
+                GB_memcpy (X, X_arena, A->x, GB_arena (A->x_mem), anz * asize,
+                    nthreads) ;
             }
             else
             { 
                 // typecast the values from A into X
                 ASSERT (X != NULL) ;
                 ASSERT_MATRIX_OK (A, "A to cast_array", GB0) ;
-                GB_OK (GB_cast_array ((GB_void *) X, /* FIXME: X arena: */ -1,
-                    xcode, A, nthreads)) ;
+                GB_OK (GB_cast_array ((GB_void *) X, X_arena, xcode,
+                    A, nthreads)) ;
             }
         }
     }

@@ -438,8 +438,8 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
             true,           // no duplicates exist
             nvals,          // number of entries in T and C
             true,           // C is a matrix
-            NULL,           // I_input is not used
-            NULL,           // J_input is not used
+            NULL, -1,       // I_input is not used
+            NULL, -1,       // J_input is not used
             S_input,        // S_input is used if not in-place; NULL if in-place
             S_input_arena,
             T_iso,          // true if T and C are iso-valued
@@ -473,7 +473,7 @@ GrB_Info GB_reshape         // reshape a GrB_Matrix into another GrB_Matrix
     // transpose C if needed, to change its format to match the format of A
     //--------------------------------------------------------------------------
 
-    // FIXME: if C needs to be transposed, swap I and J in the builder
+    // TODO: if C needs to be transposed, swap I and J in the builder
     // above, instead.
 
     ASSERT_MATRIX_OK (C, "C for reshape before transpose", GB0) ;

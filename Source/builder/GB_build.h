@@ -15,8 +15,11 @@ GrB_Info GB_build               // build matrix
 (
     GrB_Matrix C,               // matrix to build
     const void *I,              // row indices of tuples
+    const int I_arena,          // I arena, (-1 if not known)
     const void *J,              // col indices of tuples (NULL for vector)
+    const int J_arena,          // J arena, (-1 if not known)
     const void *X,              // values, size 1 if iso
+    const int X_arena,          // X arena, (-1 if not known)
     const uint64_t nvals,       // number of tuples
     const GrB_BinaryOp dup,     // binary op to assemble duplicates (or NULL)
     const GrB_Type xtype,       // type of X array
@@ -46,10 +49,12 @@ GrB_Info GB_builder                 // build a matrix from tuples
     int64_t ijslen,                 // size of I_work and J_work arrays
     const bool is_matrix,           // true if T a GrB_Matrix, false if vector
     const void *restrict I_input,   // original indices, size nvals
+    const int I_input_arena,        // arena of I_input, (-1 if not known)
     const void *restrict J_input,   // original indices, size nvals
+    const int J_input_arena,        // arena of J_input, (-1 if not known)
     const GB_void *restrict S_input,// array of values of tuples, size nvals,
                                     // or size 1 if S_input or S_work are iso
-    const uint64_t S_input_arena,   // arena of S_input, (-1 if not known)
+    const int S_input_arena,        // arena of S_input, (-1 if not known)
     const bool S_iso,               // true if S_input or S_work are iso
     const int64_t nvals,            // number of tuples, and size of K_work
     GrB_BinaryOp dup,               // binary function to assemble duplicates,

@@ -12,6 +12,8 @@
 // "static __forceinline__ __device__ __host__" on the GPU (both host code
 // and device code)
 
+// fixme for CUDA: create a separate file just for CUDA
+
 #ifndef GB_BINARY_SEARCH_H
 #define GB_BINARY_SEARCH_H
 
@@ -41,7 +43,7 @@ GB_STATIC_INLINE_BOTH void GB_trim_binary_search_32
             // binary search on the GPU
             int64_t pmiddle = (*pleft + *pright) >> 1 ;
             bool less = (X [pmiddle] < i) ;
-            // FIXME: remove ternary
+            // fixme for cuda: remove ternary
             *pleft  = less ? (pmiddle+1) : *pleft ;
             *pright = less ? *pright : pmiddle ;
         #else

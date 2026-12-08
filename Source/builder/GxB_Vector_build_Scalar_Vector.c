@@ -72,13 +72,16 @@ GrB_Info GxB_Vector_build_Scalar_Vector // build a vector from (I,s) tuples
     GB_OK (GB_ijxvector (I_vector, need_copy, 0, desc, true,
         &I, &ni, &I_mem, &I_type, data_arena, Werk)) ;
     bool I_is_32 = (I_type == GrB_UINT32) ;
+    int I_arena = GB_arena (I_mem) ;
+    int J_arena = -1 ;
+    int X_arena = GB_arena (scalar->x_mem) ;
 
     //--------------------------------------------------------------------------
     // build the vector
     //--------------------------------------------------------------------------
 
-    GB_OK (GB_build ((GrB_Matrix) w, I, NULL, scalar->x, ni,
-        GxB_IGNORE_DUP, scalar->type,
+    GB_OK (GB_build ((GrB_Matrix) w, I, I_arena, NULL, J_arena,
+        scalar->x, X_arena, ni, GxB_IGNORE_DUP, scalar->type,
         /* is_matrix: */ false, /* X_iso: */ true,
         /* I,J is 32: */ I_is_32, false, Werk)) ;
 

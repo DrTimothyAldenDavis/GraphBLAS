@@ -226,9 +226,10 @@ static GrB_Info GB_export_worker  // export a matrix
                 return (GrB_INSUFFICIENT_SPACE) ;
             }
             GB_OK (GB_extractTuples (
-                Ap, /* OK; 64-bit only: */ false,
-                Ai, /* OK; 64-bit only: */ false,
-                Ax, &nvals, A->type, A, data_arena, Werk)) ;
+                Ap, /* arena unknown: */ -1, /* OK; 64-bit only: */ false,
+                Ai, /* arena unknown: */ -1, /* OK; 64-bit only: */ false,
+                Ax, /* arena unknown: */ -1,
+                &nvals, A->type, A, data_arena, Werk)) ;
             (*Ap_len) = nvals ;
             (*Ai_len) = nvals ;
             (*Ax_len) = nvals ;

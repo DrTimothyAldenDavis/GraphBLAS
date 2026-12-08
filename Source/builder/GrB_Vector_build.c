@@ -28,8 +28,9 @@ GrB_Info function_name          /* build a vector from tuples */              \
     GB_RETURN_IF_NULL (w) ;  /* check now so w->type can be done */           \
     GB_BURBLE_START (GB_STR(function_name)) ;                                 \
     ASSERT (GB_VECTOR_OK (w)) ;                                               \
-    info = GB_build ((GrB_Matrix) w, I, NULL, X, nvals, dup, xtype,           \
-        /* is_matrix: */ false, /* X_iso: */ false,                           \
+    int I_arena = -1, J_arena = -1, X_arena = -1 ; /* arenas are unknown */   \
+    info = GB_build ((GrB_Matrix) w, I, I_arena, NULL, J_arena, X, X_arena,   \
+        nvals, dup, xtype, /* is_matrix: */ false, /* X_iso: */ false,        \
         /* I,J is 32: */ false, false, Werk) ;                                \
     GB_BURBLE_END ;                                                           \
     return (info) ;                                                           \

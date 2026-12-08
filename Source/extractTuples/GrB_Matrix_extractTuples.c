@@ -37,8 +37,10 @@ GrB_Info function_name      /* extract tuples from a matrix */              \
     GB_RETURN_IF_NULL (p_nvals) ;                                           \
     GB_BURBLE_START (GB_STR(function_name)) ;                               \
     int data_arena = A->data_arena ;                                        \
-    info = GB_extractTuples (I, false, J, false, X, p_nvals, xtype, A,      \
-        data_arena, Werk);                                                  \
+    int I_arena = -1, J_arena = -1, X_arena = -1 ; /* arenas unknown */     \
+    info = GB_extractTuples (I, I_arena, /* I_is_32: */ false,              \
+        J, J_arena, /* J_is_32: */ false, X, X_arena,                       \
+        p_nvals, xtype, A, data_arena, Werk) ;                              \
     GB_BURBLE_END ;                                                         \
     GB_PRAGMA (omp flush)                                                   \
     return (info) ;                                                         \
@@ -83,8 +85,10 @@ GrB_Info GrB_Matrix_extractTuples_UDT
         return (GrB_DOMAIN_MISMATCH) ;
     }
     int data_arena = A->data_arena ;
-    info = GB_extractTuples (I, false, J, false, X, p_nvals, A->type, A,
-        data_arena, Werk) ;
+    int I_arena = -1, J_arena = -1, X_arena = -1 ; // arenas unknown
+    info = GB_extractTuples (I, I_arena, /* I_is_32: */ false,
+        J, J_arena, /* J_is_32: */ false, X, X_arena,
+        p_nvals, A->type, A, data_arena, Werk) ;
     GB_BURBLE_END ;
     GB_PRAGMA (omp flush)
     return (info) ;

@@ -83,6 +83,9 @@ GrB_Info GxB_Vector_build_Vector // build a vector from (I,X) tuples
     GB_OK (GB_ijxvector (X_vector, need_copy, 2, desc, true,
         &X, &nx, &X_mem, &X_type, data_arena, Werk)) ;
     bool I_is_32 = (I_type == GrB_UINT32) ;
+    int I_arena = GB_arena (I_mem) ;
+    int J_arena = -1 ;
+    int X_arena = GB_arena (X_mem) ;
 
     // FUTURE: if they come from List->i, then I,X are known to be sorted
     // with no duplicates.  Exploit this in GB_build.
@@ -94,8 +97,9 @@ GrB_Info GxB_Vector_build_Vector // build a vector from (I,X) tuples
     // build the vector
     //--------------------------------------------------------------------------
 
-    GB_OK (GB_build ((GrB_Matrix) w, I, NULL, X, nvals, dup, X_type,
-        /* is_matrix: */ false, /* X iso: */ false, I_is_32, false, Werk)) ;
+    GB_OK (GB_build ((GrB_Matrix) w, I, I_arena, NULL, J_arena, X, X_arena,
+        nvals, dup, X_type, /* is_matrix: */ false, /* X iso: */ false,
+        I_is_32, false, Werk)) ;
 
     //--------------------------------------------------------------------------
     // free workspace and return result

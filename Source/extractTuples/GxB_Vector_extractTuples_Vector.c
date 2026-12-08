@@ -42,7 +42,7 @@ GrB_Info GxB_Vector_extractTuples_Vector    // [I,~,X] = find (V)
     GB_RETURN_IF_OUTPUT_IS_READONLY (I_vector) ;
     GB_RETURN_IF_OUTPUT_IS_READONLY (X_vector) ;
     GB_WHERE_3 (I_vector, X_vector, V,
-        "GxB_Vector_extractTuples_Vector (I, J, X, A, desc)") ;
+        "GxB_Vector_extractTuples_Vector (I, X, A, desc)") ;
     GB_BURBLE_START ("GxB_Vector_extractTuples_Vector") ;
     ASSERT_VECTOR_OK (V, "V for GxB_Vector_extractTuples_Vector", GB0) ;
 
@@ -74,14 +74,19 @@ GrB_Info GxB_Vector_extractTuples_Vector    // [I,~,X] = find (V)
     GB_OK (GB_extractTuples_prep (X_vector, nvals, X_type)) ;
 
     void *I = (I_vector == NULL) ? NULL : I_vector->x ;
+    void *J = NULL ;
     void *X = (X_vector == NULL) ? NULL : X_vector->x ;
+
+    int I_arena = (I_vector == NULL) ? -1 : GB_arena (I_vector->x_mem) ;
+    int J_arena = -1 ;
+    int X_arena = (X_vector == NULL) ? -1 : GB_arena (X_vector->x_mem) ;
 
     //--------------------------------------------------------------------------
     // extract tuples into the I, X vectors
     //--------------------------------------------------------------------------
 
-    GB_OK (GB_extractTuples (I, I_is_32, NULL, false, X, &nvals, X_type,
-        (GrB_Matrix) V, data_arena, Werk)) ;
+    GB_OK (GB_extractTuples (I, I_arena, I_is_32, J, J_arena, false,
+        X, X_arena, &nvals, X_type, (GrB_Matrix) V, data_arena, Werk)) ;
 
     //--------------------------------------------------------------------------
     // return results

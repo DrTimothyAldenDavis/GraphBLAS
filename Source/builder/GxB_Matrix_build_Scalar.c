@@ -46,7 +46,11 @@ GrB_Info GxB_Matrix_build_Scalar
     // build the matrix, ignoring duplicates
     //--------------------------------------------------------------------------
 
-    info = GB_build (C, I, J, scalar->x, nvals, GxB_IGNORE_DUP, scalar->type,
+    int I_arena = -1, J_arena = -1 ;            // I and J arenas unknown
+    int X_arena = GB_arena (scalar->x_mem) ;
+
+    info = GB_build (C, I, I_arena, J, J_arena, scalar->x, X_arena, nvals,
+        GxB_IGNORE_DUP, scalar->type,
         /* is_matrix: */ true, /* X_iso: */ true,
         /* I,J is 32: */ false, false, Werk) ;
     GB_BURBLE_END ;

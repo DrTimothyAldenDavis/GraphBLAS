@@ -204,9 +204,9 @@ GrB_Info GB_concat_hyper            // concatenate into a hypersparse matrix
         true,                   // no duplicates
         cnz,                    // size of Wi and Wj in # of tuples
         true,                   // is_matrix: unused
-        NULL, NULL,             // original I,J tuples
+        NULL, -1, NULL, -1,     // original I,J tuples and their arenas
         S_input,                // cscalar if C is iso, or NULL
-        -1,                     // S_input arena (FIXME: should be known)
+        -1,                     // cscalar is on the stack, not in an arena
         C_iso,                  // true if C is iso
         cnz,                    // # of tuples
         NULL,                   // no duplicates, so dup is NUL

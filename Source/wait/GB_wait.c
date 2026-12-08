@@ -200,8 +200,9 @@ GrB_Info GB_wait                // finish all pending computations
             false,                  // there might be duplicates; look for them
             A->Pending->nmax,       // size of Pending->[ijx] arrays
             true,                   // is_matrix: unused
-            NULL, NULL, S_input,    // original I,J,S_input tuples
-            S_input_arena,
+            NULL, -1, NULL, -1,     // I, J not used here
+            S_input,                // original S_input tuples
+            S_input_arena,          // arena of S_input
             A_iso,                  // pending tuples are iso if A is iso
             npending,               // # of tuples
             A->Pending->op,         // dup operator for assembling duplicates,

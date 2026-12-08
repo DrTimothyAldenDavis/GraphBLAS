@@ -50,8 +50,11 @@ GrB_Info GxB_Vector_build_Scalar    // build a vector from (i,scalar) tuples
     // build the vector
     //--------------------------------------------------------------------------
 
-    info = GB_build ((GrB_Matrix) w, I, NULL, scalar->x, nvals,
-        GxB_IGNORE_DUP, scalar->type,
+    int I_arena = -1, J_arena = -1 ;            // I arena unknown
+    int X_arena = GB_arena (scalar->x_mem) ;
+
+    info = GB_build ((GrB_Matrix) w, I, I_arena, NULL, J_arena,
+        scalar->x, X_arena, nvals, GxB_IGNORE_DUP, scalar->type,
         /* is_matrix: */ false, /* X_iso: */ true,
         /* I,J is 32: */ false, false, Werk) ;
     GB_BURBLE_END ;

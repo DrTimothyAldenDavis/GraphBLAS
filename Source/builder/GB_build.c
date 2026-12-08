@@ -103,8 +103,11 @@ GrB_Info GB_build               // build matrix
 (
     GrB_Matrix C,               // matrix to build
     const void *I,              // row indices of tuples
+    const int I_arena,          // I arena, (-1 if not known)
     const void *J,              // col indices of tuples (NULL for vector)
+    const int J_arena,          // J arena, (-1 if not known)
     const void *X,              // values, size 1 if iso
+    const int X_arena,          // X arena, (-1 if not known)
     const uint64_t nvals,       // number of tuples
     const GrB_BinaryOp dup,     // binary op to assemble duplicates (or NULL)
     const GrB_Type xtype,       // type of X array
@@ -293,9 +296,11 @@ GrB_Info GB_build               // build matrix
             is_matrix,  // true if T is a GrB_Matrix
             NULL,       // Key_input: not used
             C->is_csc ? I : J,      // size nvals
+//          C->is_csc ? I_arena : J_arena,  // fixme for CUDA
             C->is_csc ? J : I,      // size nvals, or NULL for vector
+//          C->is_csc ? J_arena : I_arena,  // fixme for CUDA
             (const GB_void *) X,    // values, size nvals or 1 if iso
-//          -1,         // X arena  FIXME
+//          -1,         // X arena  fixme for CUDA
             X_iso,      // true if X is iso
             nvals,      // number of tuples
             dup2,       // op to assemble duplicates (may be NULL)
@@ -354,10 +359,12 @@ GrB_Info GB_build               // build matrix
             false,                  // known_no_duplicates: not yet known
             0,                      // I_work, J_work, and X_work not used here
             is_matrix,              // true if T is a GrB_Matrix
-            C->is_csc ? I : J,      // size nvals
-            C->is_csc ? J : I,      // size nvals, or NULL for vector
-            (const GB_void *) X,    // values, size nvals or 1 if iso
-            -1,                     // X arena (FIXME: sometimes known)
+            C->is_csc ? I : J,              // I, of size nvals
+            C->is_csc ? I_arena : J_arena,  // I arena
+            C->is_csc ? J : I,              // J, size nvals, or NULL for vector
+            C->is_csc ? J_arena : I_arena,  // J arena
+            (const GB_void *) X,            // X: values, size nvals or 1 if iso
+            X_arena,                        // X arena
             X_iso,                  // true if X is iso
             nvals,                  // number of tuples
             dup2,                   // op to assemble duplicates (may be NULL)
