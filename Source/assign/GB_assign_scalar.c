@@ -28,10 +28,10 @@ GrB_Info GB_assign_scalar           // C<M>(Rows,Cols) += x
     const GrB_BinaryOp accum,       // accum for Z=accum(C(Rows,Cols),T)
     const void *scalar,             // scalar to assign to C(Rows,Cols)
     const GB_Type_code scalar_code, // type code of scalar to assign
-    const void *Rows,               // row indices
+    const void *Rows,               // row indices (arena is not known)
     const bool Rows_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nRows,           // number of row indices
-    const void *Cols,               // column indices
+    const void *Cols,               // column indices (arena is not known)
     const bool Cols_is_32,          // if true, Cols is 32-bit; else 64-bit
     const uint64_t nCols,           // number of column indices
     const GrB_Descriptor desc,      // descriptor for C and M
@@ -57,6 +57,8 @@ GrB_Info GB_assign_scalar           // C<M>(Rows,Cols) += x
     // get the mask
     GrB_Matrix M = GB_get_mask (M_in, &Mask_comp, &Mask_struct) ;
 
+    int Rows_arena = -1, Cols_arena = -1 ;  // arenas unknown
+
     //--------------------------------------------------------------------------
     // C<M>(Rows,Cols) = accum (C(Rows,Cols), scalar)
     //--------------------------------------------------------------------------
@@ -77,8 +79,8 @@ GrB_Info GB_assign_scalar           // C<M>(Rows,Cols) += x
             false,                      // do not transpose the mask
             accum,                      // for accum (C(Rows,Cols),scalar)
             NULL, false,                // no explicit matrix A
-            Rows, Rows_is_32, nRows,    // row indices
-            Cols, Cols_is_32, nCols,    // column indices
+            Rows, Rows_arena, Rows_is_32, nRows,    // row indices
+            Cols, Cols_arena, Cols_is_32, nCols,    // column indices
             true,                       // do scalar expansion
             scalar,                     // scalar to assign, expands to become A
             scalar_code,                // type code of scalar to expand

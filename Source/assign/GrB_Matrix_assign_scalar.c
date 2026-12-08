@@ -99,8 +99,10 @@ GrB_Info GrB_Matrix_assign_Scalar   // C<Mask>(I,J) = accum (C(I,J),s)
     // C<M>(I,J) = accum (C(I,J), scalar)
     //--------------------------------------------------------------------------
 
+    int I_arena = -1, J_arena = -1 ;        /* arenas unknown */
     GB_OK (GB_Matrix_assign_scalar (C, Mask, accum, scalar,
-        I, false, ni, J, false, nj, desc, Werk)) ;
+        I, I_arena, /* I_is_32: */ false, ni,
+        J, J_arena, /* J_is_32: */ false, nj, desc, Werk)) ;
 
     //--------------------------------------------------------------------------
     // return result

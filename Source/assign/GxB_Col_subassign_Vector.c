@@ -64,6 +64,8 @@ GrB_Info GxB_Col_subassign_Vector   // C(I,j)<M> = accum (C(I,j),u)
     GB_OK (GB_ijxvector (I_vector, false, 0, desc, false,
         &I, &ni, &I_mem, &I_type, data_arena, Werk)) ;
     bool I_is_32 = (I_type == GrB_UINT32) ;
+    int I_arena = GB_arena (I_mem) ;
+    int J_arena = -1 ;      // J is on the stack
 
     //--------------------------------------------------------------------------
     // C(I,j)<M> = accum (C(I,j), u)
@@ -79,8 +81,8 @@ GrB_Info GxB_Col_subassign_Vector   // C(I,j)<M> = accum (C(I,j),u)
         false,                          // do not transpose the mask
         accum,                          // for accum (C(I,j),u)
         (GrB_Matrix) u, false,          // u as a matrix; never transposed
-        I, I_is_32, ni,                 // row indices
-        J, false, 1,                    // a single column index
+        I, I_arena, I_is_32, ni,        // row indices
+        J, J_arena, false, 1,           // a single column index
         false, NULL, GB_ignore_code,    // no scalar expansion
         Werk)) ;
 

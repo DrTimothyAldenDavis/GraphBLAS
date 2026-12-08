@@ -46,6 +46,8 @@ GrB_Info GxB_Vector_subassign       // w(Rows)<M> = accum (w(Rows),u)
     // get the mask
     GrB_Matrix M = GB_get_mask ((GrB_Matrix) mask, &Mask_comp, &Mask_struct) ;
 
+    int Rows_arena = -1 ;       // arena unknown
+
     //--------------------------------------------------------------------------
     // w(Rows)<M> = accum (w(Rows), u)
     //--------------------------------------------------------------------------
@@ -56,8 +58,8 @@ GrB_Info GxB_Vector_subassign       // w(Rows)<M> = accum (w(Rows),u)
         false,                          // do not transpose the mask
         accum,                          // for accum (C(Rows,:),A)
         (GrB_Matrix) u, false,          // u as a matrix; never transposed
-        Rows, false, nRows,             // row indices
-        GrB_ALL, false, 1,              // all column indices
+        Rows, Rows_arena, false, nRows, // row indices
+        GrB_ALL, -1, false, 1,          // all column indices
         false, NULL, GB_ignore_code,    // no scalar expansion
         Werk) ;
 

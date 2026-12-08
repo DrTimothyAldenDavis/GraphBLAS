@@ -79,9 +79,11 @@ GrB_Info GB_assign_prep
     const GrB_Matrix A_in,          // input matrix
     bool A_transpose,               // true if A is transposed
     const void *Rows,               // row indices
+    const int Rows_arena,           // arena of Rows
     const bool Rows_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nRows_in,        // number of row indices
     const void *Cols,               // column indices
+    const int Cols_arena,           // arena of Cols
     const bool Cols_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nCols_in,        // number of column indices
     const bool scalar_expansion,    // if true, expand scalar to A
@@ -382,7 +384,7 @@ GrB_Info GB_assign_prep
     }
 
     // get the I and J index lists
-    int Ikind, Jkind ;
+    int Ikind, Jkind, I_arena, J_arena ;
     GB_MDECL (I, const, u) ;
     GB_MDECL (J, const, u) ;
     int64_t ni, nj, nI, nJ ;
@@ -394,6 +396,7 @@ GrB_Info GB_assign_prep
         ni     = nRows_in ;     nj     = nCols_in ;
         Ikind  = RowsKind ;     Jkind  = ColsKind ;
         nI     = nRows    ;     nJ     = nCols    ;
+        I_arena = Rows_arena ;  J_arena = Cols_arena ;
         memcpy (Icolon, RowColon, 3 * sizeof (int64_t)) ;
         memcpy (Jcolon, ColColon, 3 * sizeof (int64_t)) ;
     }
@@ -404,6 +407,7 @@ GrB_Info GB_assign_prep
         ni      = nCols_in ;    nj      = nRows_in ;
         Ikind   = ColsKind ;    Jkind   = RowsKind ;
         nI      = nCols    ;    nJ      = nRows    ;
+        I_arena = Cols_arena ;  J_arena = Rows_arena ;
         memcpy (Icolon, ColColon, 3 * sizeof (int64_t)) ;
         memcpy (Jcolon, RowColon, 3 * sizeof (int64_t)) ;
         // flip the sense of row/col assign
@@ -833,7 +837,7 @@ GrB_Info GB_assign_prep
             bool I2_is_32 ;
             int64_t ni2 ;
             ASSERT (Ikind == GB_LIST) ;
-            GB_OK (GB_ijsort (I, I_is_32, ni, imax,
+            GB_OK (GB_ijsort (I, I_arena, I_is_32, ni, imax,
                 &ni2, &I2 , &I2_is_32 , &I2_mem,
                       &I2k, &I2k_is_32, &I2k_mem, data_arena, Werk)) ;
             // Recheck the length and properties of the new I2.  This may
@@ -847,6 +851,7 @@ GrB_Info GB_assign_prep
             I = I2 ;
             ni = ni2 ;
             I_is_32 = I2_is_32 ;
+            I_arena = GB_arena (I2_mem) ;
         }
 
         if (J_unsorted_or_has_dupl)
@@ -855,7 +860,7 @@ GrB_Info GB_assign_prep
             bool J2_is_32 ;
             int64_t nj2 ;
             ASSERT (Jkind == GB_LIST) ;
-            GB_OK (GB_ijsort (J, J_is_32, nj, jmax,
+            GB_OK (GB_ijsort (J, J_arena, J_is_32, nj, jmax,
                 &nj2, &J2 , &J2_is_32 , &J2_mem,
                       &J2k, &J2k_is_32, &J2k_mem, data_arena, Werk)) ;
             // Recheck the length and properties of the new J2.  This may
@@ -869,6 +874,7 @@ GrB_Info GB_assign_prep
             J = J2 ;
             nj = nj2 ;
             J_is_32 = J2_is_32 ;
+            J_arena = GB_arena (J2_mem) ;
         }
 
         // inverse index lists to create the Awork and Mwork submatrices:

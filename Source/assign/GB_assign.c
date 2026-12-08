@@ -52,9 +52,11 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
     const GrB_Matrix A_in,          // input matrix
     const bool A_transpose,         // true if A is transposed
     const void *Rows,               // row indices
+    const int Rows_arena,           // arena of Rows
     const bool Rows_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nRows_in,        // number of row indices
     const void *Cols,               // column indices
+    const int Cols_arena,           // arena of Cols
     const bool Cols_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nCols_in,        // number of column indices
     const bool scalar_expansion,    // if true, expand scalar to A
@@ -103,8 +105,8 @@ GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
         &scalar_type, C_in, &C_replace, &assign_kind,
         M_in, Mask_comp, Mask_struct, M_transpose, accum,
         A_in, A_transpose,
-        Rows, Rows_is_32, nRows_in,
-        Cols, Cols_is_32, nCols_in,
+        Rows, Rows_arena, Rows_is_32, nRows_in,
+        Cols, Cols_arena, Cols_is_32, nCols_in,
         scalar_expansion, scalar, scalar_code, C_pji_controls, Werk)) ;
 
     ASSERT_MATRIX_OK (C, "initial C for assign", GB0) ;

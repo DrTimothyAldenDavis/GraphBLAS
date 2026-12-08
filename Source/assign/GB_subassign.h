@@ -24,9 +24,11 @@ GrB_Info GB_subassign               // C(Rows,Cols)<M> += A or A'
     const GrB_Matrix A_in,          // input matrix
     const bool A_transpose,         // true if A is transposed
     const void *Rows,               // row indices
+    const int Rows_arena,           // arena of Rows
     const bool Rows_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nRows_in,        // number of row indices
     const void *Cols,               // column indices
+    const int Cols_arena,           // arena of Cols
     const bool Cols_is_32,          // if true, Cols is 32-bit; else 64-bit
     const uint64_t nCols_in,        // number of column indices
     const bool scalar_expansion,    // if true, expand scalar to A
@@ -59,9 +61,11 @@ GrB_Info GB_Matrix_subassign_scalar   // C(I,J)<M> = accum (C(I,J),s)
     const GrB_BinaryOp accum,       // optional accum for Z=accum(C(I,J),x)
     const GrB_Scalar scalar,        // scalar to assign to C(I,J)
     const void *I,                  // row indices
+    const int I_arena,
     const bool I_is_32,
     uint64_t ni,                    // number of row indices
     const void *J,                  // column indices
+    const int J_arena,
     const bool J_is_32,
     uint64_t nj,                    // number of column indices
     const GrB_Descriptor desc,      // descriptor for C and Mask
@@ -75,6 +79,7 @@ GrB_Info GB_Vector_subassign_scalar // w(I)><Mask> = accum (w(I),s)
     const GrB_BinaryOp accum,       // optional accum for Z=accum(w(I),x)
     const GrB_Scalar scalar,        // scalar to assign to w(I)
     const void *I,                  // row indices
+    const int I_arena,
     const bool I_is_32,
     uint64_t ni,                    // number of row indices
     const GrB_Descriptor desc,      // descriptor for w and Mask
@@ -182,9 +187,11 @@ GrB_Info GB_assign_prep
     const GrB_Matrix A_in,          // input matrix
     bool A_transpose,               // true if A is transposed
     const void *Rows,               // row indices
+    const int Rows_arena,           // arena of Rows
     const bool Rows_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nRows_in,        // number of row indices
     const void *Cols,               // column indices
+    const int Cols_arena,           // arena of Cols
     const bool Cols_is_32,          // if true, Rows is 32-bit; else 64-bit
     const uint64_t nCols_in,        // number of column indices
     const bool scalar_expansion,    // if true, expand scalar to A

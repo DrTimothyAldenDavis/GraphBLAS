@@ -66,6 +66,7 @@ GrB_Info GxB_Vector_assign_Vector   // w<mask>(I) = accum (w(I),u)
     GB_OK (GB_ijxvector (I_vector, (w == I_vector), 0, desc, false,
         &I, &ni, &I_mem, &I_type, data_arena, Werk)) ;
     bool I_is_32 = (I_type == GrB_UINT32) ;
+    int I_arena = GB_arena (I_mem) ;
 
     //--------------------------------------------------------------------------
     // w(I)<M> = accum (w(I), u)
@@ -77,8 +78,8 @@ GrB_Info GxB_Vector_assign_Vector   // w<mask>(I) = accum (w(I),u)
         false,                          // do not transpose the mask
         accum,                          // for accum (C(I,:),A)
         (GrB_Matrix) u, false,          // u as a matrix; never transposed
-        I, I_is_32, ni,                 // row indices
-        GrB_ALL, false, 1,              // all column indices
+        I, I_arena, I_is_32, ni,        // row indices
+        GrB_ALL, -1, false, 1,          // all column indices
         false, NULL, GB_ignore_code,    // no scalar expansion
         GB_ASSIGN,
         Werk)) ;

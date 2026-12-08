@@ -44,6 +44,8 @@ GrB_Info GrB_Row_assign             // C<mask'>(i,J) = accum (C(i,J),u')
     // get the mask
     GrB_Matrix M = GB_get_mask ((GrB_Matrix) mask, &Mask_comp, &Mask_struct) ;
 
+    int I_arena = -1, J_arena = -1 ;    // I on the stack; J arena unknown
+
     //--------------------------------------------------------------------------
     // C<M'>(i,J) = accum (C(i,J), u')
     //--------------------------------------------------------------------------
@@ -58,8 +60,8 @@ GrB_Info GrB_Row_assign             // C<mask'>(i,J) = accum (C(i,J),u')
         true,                           // transpose the mask
         accum,                          // for accum (C(i,J),u)
         (GrB_Matrix) u, true,           // u as a matrix; always transposed
-        I, false, 1,                    // a single row index (64-bit)
-        J, false, nj,                   // column indices (64-bit)
+        I, I_arena, false, 1,           // a single row index (64-bit)
+        J, J_arena, false, nj,          // column indices (64-bit)
         false, NULL, GB_ignore_code,    // no scalar expansion
         GB_ROW_ASSIGN,
         Werk) ;

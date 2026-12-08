@@ -179,6 +179,7 @@ GrB_Info GB_ijxvector
         // List of NULL denotes GrB_ALL, or ":"; descriptor is ignored
         (*I_handle) = (uint64_t *) GrB_ALL ;
         (*I_type_handle) = GrB_UINT64 ;
+        (*I_mem_handle) = GB_mem (-1, 0) ;
         return (GrB_SUCCESS) ;
     }
 

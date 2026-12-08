@@ -59,13 +59,15 @@ GrB_Info GxB_Matrix_assign_Scalar_Vector   // C<Mask>(I,J) = accum (C(I,J),x)
         &J, &nj, &J_mem, &J_type, data_arena, Werk)) ;
     bool I_is_32 = (I_type == GrB_UINT32) ;
     bool J_is_32 = (J_type == GrB_UINT32) ;
+    int I_arena = GB_arena (I_mem) ;
+    int J_arena = GB_arena (J_mem) ;
 
     //--------------------------------------------------------------------------
     // C<M>(I,J) = accum (C(I,J), scalar)
     //--------------------------------------------------------------------------
 
     GB_OK (GB_Matrix_assign_scalar (C, Mask, accum, scalar,
-        I, I_is_32, ni, J, J_is_32, nj, desc, Werk)) ;
+        I, I_arena, I_is_32, ni, J, J_arena, J_is_32, nj, desc, Werk)) ;
 
     //--------------------------------------------------------------------------
     // free workspace and return result

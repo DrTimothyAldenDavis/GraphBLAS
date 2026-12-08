@@ -377,8 +377,8 @@ GrB_Info GB_accum_mask          // C<M> = accum (C,T)
         GB_OK (GB_subassign (C, C_replace, M, Mask_comp, Mask_struct,
             /* M_transpose: */ false, accum,
             /* A: */ T, /* A_transpose: */ false,
-            /* Rows: */ GrB_ALL, false, 0,
-            /* Cols: */ GrB_ALL, false, 0,
+            /* Rows: */ GrB_ALL, -1, false, 0,
+            /* Cols: */ GrB_ALL, -1, false, 0,
             /* scalar_expansion: */ false, /* scalar: */ NULL,
             /* scalar type code: */ GB_ignore_code,
             Werk)) ;

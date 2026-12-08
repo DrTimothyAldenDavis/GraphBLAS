@@ -12,9 +12,9 @@
 #include "GB.h"
 #include "math/GB_math.h"
 
-GrB_Info GB_assign                  // C<M>(I,J) += A or A'
+GrB_Info GB_assign                  // C<M>(Rows,Cols) += A or A'
 (
-    GrB_Matrix C,                   // input/output matrix for results
+    GrB_Matrix C_in,                // input/output matrix for results
     bool C_replace,                 // descriptor for C
     const GrB_Matrix M_in,          // optional mask for C
     const bool Mask_comp,           // true if mask is complemented
@@ -23,16 +23,18 @@ GrB_Info GB_assign                  // C<M>(I,J) += A or A'
     const GrB_BinaryOp accum,       // optional accum for accum(C,T)
     const GrB_Matrix A_in,          // input matrix
     const bool A_transpose,         // true if A is transposed
-    const void *I,                  // row indices
-    const bool I_is_32,             // if true, I is 32-bit; else 64-bit
-    const uint64_t nI_in,           // number of row indices
-    const void *J,                  // column indices
-    const bool J_is_32,             // if true, J is 32-bit; else 64-bit
-    const uint64_t nJ_in,           // number of column indices
+    const void *Rows,               // row indices
+    const int Rows_arena,           // arena of Rows
+    const bool Rows_is_32,          // if true, Rows is 32-bit; else 64-bit
+    const uint64_t nRows_in,        // number of row indices
+    const void *Cols,               // column indices
+    const int Cols_arena,           // arena of Cols
+    const bool Cols_is_32,          // if true, Rows is 32-bit; else 64-bit
+    const uint64_t nCols_in,        // number of column indices
     const bool scalar_expansion,    // if true, expand scalar to A
     const void *scalar,             // scalar to be expanded
     const GB_Type_code scalar_code, // type code of scalar to expand
-    int assign_kind,                // row, col, or matrix/vector assign
+    int assign_kind,                // row assign, col assign, or assign
     GB_Werk Werk
 ) ;
 
@@ -60,9 +62,11 @@ GrB_Info GB_Matrix_assign_scalar    // C<Mask>(I,J) = accum (C(I,J),s)
     const GrB_BinaryOp accum,       // optional accum for Z=accum(C(I,J),x)
     const GrB_Scalar scalar,        // scalar to assign to C(I,J)
     const void *I,                  // row indices
+    const int I_arena,              // arena of I (-1 if not known)
     const bool I_is_32,
     uint64_t ni,                    // number of row indices
     const void *J,                  // column indices
+    const int J_arena,              // arena of J (-1 if not known)
     const bool J_is_32,
     uint64_t nj,                    // number of column indices
     const GrB_Descriptor desc,
@@ -76,6 +80,7 @@ GrB_Info GB_Vector_assign_scalar    // w<Mask>(I) = accum (w(I),s)
     const GrB_BinaryOp accum,       // optional accum for Z=accum(w(I),x)
     const GrB_Scalar scalar,        // scalar to assign to w(I)
     const void *I,                  // row indices
+    const int I_arena,              // arena of I
     const bool I_is_32,
     uint64_t ni,                    // number of row indices
     const GrB_Descriptor desc,      // descriptor for w and Mask

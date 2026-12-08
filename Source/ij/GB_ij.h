@@ -50,6 +50,7 @@ GrB_Info GB_ijsort
 (
     // input:
     const void *I,              // size ni, where ni > 1 always holds
+    const int I_arena,          // arena of I
     const bool I_is_32,
     const int64_t ni,           // length I
     const int64_t imax,         // maximum value in I 

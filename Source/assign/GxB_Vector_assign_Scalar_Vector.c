@@ -55,13 +55,14 @@ GrB_Info GxB_Vector_assign_Scalar_Vector   // w<mask>(I) = accum (w(I),x)
     GB_OK (GB_ijxvector (I_vector, (w == I_vector), 0, desc, false,
         &I, &ni, &I_mem, &I_type, data_arena, Werk)) ;
     bool I_is_32 = (I_type == GrB_UINT32) ;
+    int I_arena = GB_arena (I_mem) ;
 
     //--------------------------------------------------------------------------
     // w<M>(I) = accum (w(I), scalar)
     //--------------------------------------------------------------------------
 
     GB_OK (GB_Vector_assign_scalar (w, mask, accum, scalar,
-        I, I_is_32, ni, desc, Werk)) ;
+        I, I_arena, I_is_32, ni, desc, Werk)) ;
 
     //--------------------------------------------------------------------------
     // free workspace and return result

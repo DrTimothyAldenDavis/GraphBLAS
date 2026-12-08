@@ -98,8 +98,9 @@ GrB_Info GxB_Matrix_subassign_Scalar   // C(I,J)<M> = accum (C(I,J),s)
     // C(I,J)<M> = accum (C(I,J), scalar)
     //--------------------------------------------------------------------------
 
+    int I_arena = -1, J_arena = -1 ;        // arenas unknown
     GB_OK (GB_Matrix_subassign_scalar (C, Mask, accum, scalar,
-        I, false, ni, J, false, nj, desc, Werk)) ;
+        I, I_arena, false, ni, J, J_arena, false, nj, desc, Werk)) ;
 
     //--------------------------------------------------------------------------
     // return result

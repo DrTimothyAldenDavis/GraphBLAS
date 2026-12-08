@@ -90,8 +90,9 @@ GrB_Info GrB_Vector_assign_Scalar   // w(I)<mask> = accum (w(I),s)
     // w<M>(I) = accum (w(I), scalar)
     //--------------------------------------------------------------------------
 
+    int I_arena = -1 ;  // arena unknown
     GB_OK (GB_Vector_assign_scalar (w, mask, accum, scalar,
-        I, false, ni, desc, Werk)) ;
+        I, I_arena, false, ni, desc, Werk)) ;
 
     //--------------------------------------------------------------------------
     // return result

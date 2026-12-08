@@ -31,6 +31,7 @@ GrB_Info GB_Vector_subassign_scalar // w(I)><Mask> = accum (w(I),s)
     const GrB_BinaryOp accum,       // optional accum for Z=accum(w(I),x)
     const GrB_Scalar scalar,        // scalar to assign to w(I)
     const void *I,                  // row indices
+    const int I_arena,
     const bool I_is_32,
     uint64_t ni,                    // number of row indices
     const GrB_Descriptor desc,      // descriptor for w and Mask
@@ -123,8 +124,8 @@ GrB_Info GB_Vector_subassign_scalar // w(I)><Mask> = accum (w(I),s)
             false,                      // do not transpose the mask
             accum,                      // for accum (w(I),scalar)
             NULL, false,                // no explicit vector u
-            I, I_is_32, ni,             // row indices
-            GrB_ALL, false, 1,          // column indices
+            I, I_arena, I_is_32, ni,    // row indices
+            GrB_ALL, -1, false, 1,      // column indices
             true,                       // do scalar expansion
             scalar->x,                  // scalar to assign, expands to become u
             scalar->type->code,         // type code of scalar to expand
@@ -154,8 +155,8 @@ GrB_Info GB_Vector_subassign_scalar // w(I)><Mask> = accum (w(I),s)
             false,                          // do not transpose the mask
             accum,                          // for accum (w(I),scalar)
             A, false,                       // A matrix and its descriptor
-            I, I_is_32, ni,                 // row indices
-            GrB_ALL, false, 1,              // column indices
+            I, I_arena, I_is_32, ni,        // row indices
+            GrB_ALL, -1, false, 1,          // column indices
             false, NULL, GB_ignore_code,    // no scalar expansion
             Werk) ;
         GB_FREE_ALL ;

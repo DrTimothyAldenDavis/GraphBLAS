@@ -29,9 +29,11 @@ GrB_Info GB_Matrix_subassign_scalar   // C(I,J)<M> = accum (C(I,J),s)
     const GrB_BinaryOp accum,       // optional accum for Z=accum(C(I,J),x)
     const GrB_Scalar scalar,        // scalar to assign to C(I,J)
     const void *I,                  // row indices
+    const int I_arena,
     const bool I_is_32,
     uint64_t ni,                    // number of row indices
     const void *J,                  // column indices
+    const int J_arena,
     const bool J_is_32,
     uint64_t nj,                    // number of column indices
     const GrB_Descriptor desc,      // descriptor for C and Mask
@@ -133,8 +135,8 @@ GrB_Info GB_Matrix_subassign_scalar   // C(I,J)<M> = accum (C(I,J),s)
             false,                      // do not transpose the mask
             accum,                      // for accum (C(I,J),scalar)
             NULL, false,                // no explicit matrix A
-            I, I_is_32, ni,             // row indices
-            J, J_is_32, nj,             // column indices
+            I, I_arena, I_is_32, ni,    // row indices
+            J, J_arena, J_is_32, nj,    // column indices
             true,                       // do scalar expansion
             scalar->x,                  // scalar to assign, expands to become A
             scalar->type->code,         // type code of scalar to expand
@@ -168,8 +170,8 @@ GrB_Info GB_Matrix_subassign_scalar   // C(I,J)<M> = accum (C(I,J),s)
             false,                          // do not transpose the mask
             accum,                          // for accum (C(I,J),A)
             A, false,                       // A matrix and its descriptor
-            I, I_is_32, ni,                 // row indices
-            J, J_is_32, nj,                 // column indices
+            I, I_arena, I_is_32, ni,        // row indices
+            J, J_arena, J_is_32, nj,        // column indices
             false, NULL, GB_ignore_code,    // no scalar expansion
             Werk) ;
         GB_FREE_ALL ;

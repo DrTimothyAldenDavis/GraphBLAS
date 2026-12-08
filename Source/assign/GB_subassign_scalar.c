@@ -56,6 +56,8 @@ GrB_Info GB_subassign_scalar        // C(Rows,Cols)<M> += x
     // get the mask
     GrB_Matrix M = GB_get_mask (M_in, &Mask_comp, &Mask_struct) ;
 
+    int Rows_arena = -1, Cols_arena = -1 ;  // arenas unknown
+
     //--------------------------------------------------------------------------
     // C(Rows,Cols)<M> = accum (C(Rows,Cols), scalar)
     //--------------------------------------------------------------------------
@@ -76,8 +78,8 @@ GrB_Info GB_subassign_scalar        // C(Rows,Cols)<M> += x
             false,                      // do not transpose the mask
             accum,                      // for accum (C(Rows,Cols),scalar)
             NULL, false,                // no explicit matrix A
-            Rows, Rows_is_32, nRows,    // row indices
-            Cols, Cols_is_32, nCols,    // column indices
+            Rows, Rows_arena, Rows_is_32, nRows,    // row indices
+            Cols, Cols_arena, Cols_is_32, nCols,    // column indices
             true,                       // do scalar expansion
             scalar,                     // scalar to assign, expands to become A
             scalar_code,                // type code of scalar to expand
