@@ -51,6 +51,12 @@ static bool GB_jit_use_cmake =
     false ;     // otherwise, default is to skip cmake and compile directly
     #endif
 
+// If true, if CPU or CUDA JIT fails to compile or load, GraphBLAS punts to
+// a generic kernel.  If false (the default), the call to GraphBLAS fails with
+// a GxB_JIT_ERROR result.  The default is how GraphBLAS 10.5.3 and earlier
+// behave.
+static bool GB_jit_error_fallback = false ;
+
 // path to user cache folder:
 static char    *GB_jit_cache_path = NULL ;
 static uint64_t GB_jit_cache_path_allocated = 0 ;
@@ -847,7 +853,7 @@ static bool GB_jitifyer_extract_JITpackage_file
     uint8_t *dst,       // workspace for decompression
     size_t dst_memsize  // workspace size
 )
-{
+{ 
 
     // get the JITpackage
     GB_JITpackage_index_struct *GB_JITpackage_index =
@@ -967,7 +973,7 @@ GrB_Info GB_jitifyer_extract_JITpackage (GrB_Info error_condition)
     for (int k = 0 ; k < GB_JITpackage_nfiles && ok ; k++)
     { 
         if (GB_STRING_MATCH (GB_JITpackage_index [k].filename, "GraphBLAS.h"))
-        {
+        { 
             // write the GraphBLAS.h file last, since GrB_init reads the file
             // to check the version number, to check that the cache src folder
             // is complete.
@@ -1004,10 +1010,10 @@ GrB_Info GB_jitifyer_extract_JITpackage (GrB_Info error_condition)
 //------------------------------------------------------------------------------
 
 int GB_jitifyer_get_control (void)
-{
+{ 
     int control ;
     GB_OPENMP_LOCK_SET (1)      // get JIT control (int)
-    { 
+    {
         control = GB_jit_control ;
     }
     GB_OPENMP_LOCK_UNSET (1)    // get JIT control (int)
@@ -1480,6 +1486,34 @@ void GB_jitifyer_set_use_cmake (bool use_cmake)
 }
 
 //------------------------------------------------------------------------------
+// GB_jitifyer_get_error_fallback: return current error fallback option
+//------------------------------------------------------------------------------
+
+bool GB_jitifyer_get_error_fallback (void)
+{ 
+    bool error_fallback ;
+    GB_OPENMP_LOCK_SET (1)      // JIT get (bool)
+    {
+        error_fallback = GB_jit_error_fallback ;
+    }
+    GB_OPENMP_LOCK_UNSET (1)    // JIT get (bool)
+    return (error_fallback) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_jitifyer_set_error_fallback: set the JIT error fallback option
+//------------------------------------------------------------------------------
+
+void GB_jitifyer_set_error_fallback (bool error_fallback)
+{ 
+    GB_OPENMP_LOCK_SET (1)      // JIT set (bool)
+    {
+        GB_jit_error_fallback = error_fallback ;
+    }
+    GB_OPENMP_LOCK_UNSET (1)    // JIT set (bool)
+}
+
+//------------------------------------------------------------------------------
 // GB_jitifyer_get_C_cmake_libs: return the current cmake libs
 //------------------------------------------------------------------------------
 
@@ -1751,7 +1785,10 @@ bool GB_jitifyer_query
 // Returns GrB_NO_VALUE only if the kernel intentionally cannot be loaded, run,
 // or compiled.  This tells the caller that a generic method must be used.
 
-// Returns GxB_JIT_ERROR if the JIT should succeed, but fails.
+// Returns GxB_JIT_ERROR if the JIT should succeed, but fails.  If the
+// GxB_JIT_ERROR_FALLBACK global setting is enabled, then this condition is
+// revised to GrB_NO_VALUE, which means the caller will fall back to a generic
+// method.
 
 // This method can be called at the same time by different user threads.
 
@@ -2253,14 +2290,7 @@ GrB_Info GB_jitifyer_load_worker2
             ok = GB_jitifyer_direct_compile (kernel_name, bucket) ;
         }
 
-        if (ok)
-        { 
-            GBURBLE ("(jit compilation ok) ") ;
-        }
-        else
-        { 
-            GBURBLE ("(jit compilation failed) ") ;
-        }
+        GBURBLE ("(jit compilation %s) ", ok ? "ok" : "failed") ;
 
         // load the kernel from the lib*.so file (from its unique suffix)
         snprintf (GB_jit_temp, GB_jit_temp_allocated, "%s/lib/%02x/%s%s%s%s",
@@ -2276,7 +2306,6 @@ GrB_Info GB_jitifyer_load_worker2
         { 
             // unable to create the kernel source or open lib*.so file
             // disable the JIT to avoid repeated compilation errors
-            // FIXME: add countdown to retry this case, say ~100 times? 
             GB_jit_control = GxB_JIT_LOAD ;
             GBURBLE ("\n(jit failure: compiler error; compilation disabled)\n");
             info = GxB_JIT_ERROR ;
@@ -2300,14 +2329,13 @@ GrB_Info GB_jitifyer_load_worker2
     //--------------------------------------------------------------------------
 
     if (info == GrB_SUCCESS)
-    {
+    { 
         (*dl_function) = GB_file_dlsym (dl_handle, "GB_jit_kernel") ;
         if ((*dl_function) == NULL)
         {
             // JIT error: dlsym unable to find GB_jit_kernel: punt to generic
             GB_file_dlclose (dl_handle) ; dl_handle = NULL ;
             // disable the JIT to avoid repeated loading errors
-            // FIXME: add countdown to retry this case, say ~100 times? 
             GB_jit_control = GxB_JIT_RUN ;
             GBURBLE ("\n(jit failure: load error; compilation disabled)\n") ;
             info = GxB_JIT_ERROR ;
@@ -2319,7 +2347,7 @@ GrB_Info GB_jitifyer_load_worker2
     //--------------------------------------------------------------------------
 
     if (info == GrB_SUCCESS)
-    {
+    { 
         if (!GB_jitifyer_insert (hash, encoding, suffix, dl_handle,
             (*dl_function), (int64_t) -1))
         {
@@ -2338,7 +2366,7 @@ GrB_Info GB_jitifyer_load_worker2
     //--------------------------------------------------------------------------
 
     if (jit_compilation_attempted)
-    {
+    { 
         // move the newly compiled kernel and its source (both with their
         // unique suffix in their names) to their final location, if the kernel
         // was just now compiled and loaded successfully.  Otherwise, if an
@@ -2351,23 +2379,28 @@ GrB_Info GB_jitifyer_load_worker2
             kernel_name, kernel_filetype, publish) ;
         ok = ok && GB_jitifyer_publish_or_perish ("lib", bucket, GB_LIB_PREFIX,
             kernel_name, GB_LIB_SUFFIX, publish) ;
-
         if (!ok) info = GxB_JIT_ERROR ;
+    }
+
+    //--------------------------------------------------------------------------
+    // optionally fall back to generic if a JIT error occured 
+    //--------------------------------------------------------------------------
+
+    // fall back to generic if result is GxB_JIT_ERROR.  Other errors (out of
+    // memory) are not revised.  JIT controls are already revised.  JIT kernels
+    // for compiling a user op or type are not revised since they have no
+    // generic fallback.
+    if (info == GxB_JIT_ERROR && GB_jit_error_fallback &&
+        (family != GB_jit_user_op_family) &&
+        (family != GB_jit_user_type_family))
+    { 
+        GBURBLE ("(jit failure: punt to generic method) ") ;
+        info = GrB_NO_VALUE ;
     }
 
     //--------------------------------------------------------------------------
     // return the result
     //--------------------------------------------------------------------------
-
-#if 0
-    if (info == GxB_JIT_ERROR &&
-        (family != GB_jit_user_op_family) &&
-        (family != GB_jit_user_type_family))
-    {
-        GBURBLE ("(jit failure: punt to generic method) ") ;
-        info = GrB_NO_VALUE ;
-    }
-#endif
 
     return (info) ;
     #else

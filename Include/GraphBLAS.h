@@ -162,7 +162,7 @@
 //------------------------------------------------------------------------------
 
 #ifndef GRAPHBLAS_HAS_CUDA
-/* #undef GRAPHBLAS_HAS_CUDA */
+#define GRAPHBLAS_HAS_CUDA
 #endif
 
 //------------------------------------------------------------------------------
@@ -1647,8 +1647,10 @@ typedef enum    // GxB_Option_Field ;
     GxB_JIT_CACHE_PATH = 7030,       // CPU/CUDA JIT path for compiled kernels
     GxB_JIT_C_CMAKE_LIBS = 7031,     // CPU JIT C libraries when using cmake
     GxB_JIT_USE_CMAKE = 7032,        // CPU JIT: use cmake or direct compile
-    GxB_JIT_ERROR_LOG = 7033,        // CPU JIT: error log file
-
+    GxB_JIT_ERROR_LOG = 7033,        // CPU/CUDA JIT: error log file
+    GxB_JIT_ERROR_FALLBACK = 7097,   // CPU/CUDA JIT: if JIT fails to compile or
+                                     // load, use a generic CPU kernel.
+                                     // Otherwise return GxB_JIT_ERROR.
     GxB_JIT_CUDA_PREFACE = 7100,     // CUDA JIT C++ preface
 
     //------------------------------------------------------------

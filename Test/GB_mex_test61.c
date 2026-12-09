@@ -130,7 +130,9 @@ void mexFunction
         E = NULL ;
     GrB_Vector d = NULL ;
 
-    OK (GrB_set (GrB_GLOBAL, (int32_t) GxB_JIT_OFF, GxB_JIT_C_CONTROL)) ;
+    int ctrl, burb ;
+    OK (GrB_Global_get_INT32 (GrB_GLOBAL, &burb, GxB_BURBLE)) ;
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, true, GxB_BURBLE)) ;
 
     OK (GrB_Global_set_INT32 (GrB_GLOBAL, GxB_BY_COL, GxB_FORMAT)) ;
     int nmax ;
@@ -260,6 +262,8 @@ void mexFunction
     //--------------------------------------------------------------------------
     // free workspace and finalize GraphBLAS
     //--------------------------------------------------------------------------
+
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burb, GxB_BURBLE)) ;
 
     FREE_ALL ;
     GB_mx_put_global (true) ;

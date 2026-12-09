@@ -103,8 +103,8 @@ GraphBLAS function   & purpose                                      & Section \\
 \verb'GxB_Context_engage'        & engage a context                     & \ref{context_engage} \\
 \verb'GxB_Context_engaged'       & return current context               & \ref{context_engaged} \\
 \verb'GxB_Context_disengage'     & disengage a context                  & \ref{context_disengage} \\
-\verb'GxB_Context_free'          & free a context                       & \ref{context_free} \\
 \verb'GxB_Context_wait'          & wait for a context                   & \ref{context_wait} \\
+\verb'GxB_Context_free'          & free a context                       & \ref{context_free} \\
 \hline
 \hline
 \verb'GrB_get'                   & get a value from a context           & \ref{get_set_context} \\
@@ -229,6 +229,27 @@ that doesn't match the current Context for this thread, then
 current Context for this user thread is unmodified.
 
 %-------------------------------------------------------------------------------
+\subsection{{\sf GxB\_Context\_wait:} wait for a context}
+%-------------------------------------------------------------------------------
+\label{context_wait}
+
+\begin{mdframed}[userdefinedwidth=6in]
+{\footnotesize
+\begin{verbatim}
+GrB_Info GrB_wait               // wait for a context
+(
+    GxB_Context Context,        // context to wait for
+    int mode                    // GrB_COMPLETE or GrB_MATERIALIZE
+) ;
+\end{verbatim}
+}\end{mdframed}
+
+After creating or modifying a context, a GraphBLAS library may choose to
+exploit non-blocking mode to delay its creation.  Currently,
+SuiteSparse:GraphBLAS currently does nothing except to ensure that
+\verb'Context' is valid.
+
+%-------------------------------------------------------------------------------
 \subsection{{\sf GxB\_Context\_free:} free a context}
 %-------------------------------------------------------------------------------
 \label{context_free}
@@ -254,25 +275,4 @@ Either usage:
 frees the \verb'Context' and sets \verb'Context' to \verb'NULL'.  It
 safely does nothing if passed a \verb'NULL' handle, or if
 \verb'Context == NULL' on input.
-
-%-------------------------------------------------------------------------------
-\subsection{{\sf GxB\_Context\_wait:} wait for a context}
-%-------------------------------------------------------------------------------
-\label{context_wait}
-
-\begin{mdframed}[userdefinedwidth=6in]
-{\footnotesize
-\begin{verbatim}
-GrB_Info GrB_wait               // wait for a context
-(
-    GxB_Context Context,        // context to wait for
-    int mode                    // GrB_COMPLETE or GrB_MATERIALIZE
-) ;
-\end{verbatim}
-}\end{mdframed}
-
-After creating or modifying a context, a GraphBLAS library may choose to
-exploit non-blocking mode to delay its creation.  Currently,
-SuiteSparse:GraphBLAS currently does nothing except to ensure that
-\verb'Context' is valid.
 

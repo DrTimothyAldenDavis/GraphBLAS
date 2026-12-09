@@ -30,12 +30,11 @@ void GB_memcpy                  // parallel memcpy
     //--------------------------------------------------------------------------
 
     #if defined ( GRAPHBLAS_HAS_CUDA )
-    if (dest_arena >= GxB_NARENAS && src_arena > 0)
+    if (dest_arena >= GxB_NARENAS || src_arena >= GxB_NARENAS)
     {
-        // The src arena is known, and the destination arena is a GPU;
-        // use GB_cuda_memcpy.  If it fails, fall back to the CPU memcpy below.
-        GrB_Info info = GB_cuda_memcpy (dest, dest_arena, src, src_arena, n,
-            (GB_Operator) GrB_IDENTITY_UINT8) ;
+        // Either the src and/or the dest are on a GPU; use GB_cuda_memcpy.
+        // If it fails, fall back to the CPU memcpy below.
+        GrB_Info info = GB_cuda_memcpy (dest, dest_arena, src, src_arena, n) ;
         if (info == GrB_SUCCESS)
         {
             // GB_cuda_memcpy was successful

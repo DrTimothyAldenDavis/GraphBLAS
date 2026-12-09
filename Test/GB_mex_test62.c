@@ -39,7 +39,7 @@
 
 #undef I     // from complex.h
 
-static bool burble = false ;
+static int burble = false ;
 
 #undef  FREE_ALL
 #define FREE_ALL ;
@@ -141,24 +141,21 @@ void mexFunction
 
     bool malloc_debug = GB_mx_get_global (true) ;
 
+    // all settings are reset at the end by calling GB_mx_at_exit
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burble, GxB_BURBLE)) ;
+
     printf ("SuiteSparse:GraphBLAS %d.%d.%d (header)\n",
         GxB_IMPLEMENTATION_MAJOR, GxB_IMPLEMENTATION_MINOR,
         GxB_IMPLEMENTATION_SUB) ;
-    if (burble)
-    {
-        OK (GxB_Global_Option_set_INT32 (GxB_BURBLE, 1)) ;
-    }
 
-    #if 0
-    #ifdef MRE_HAVE_FALLBACK
-    // with jit_shared_cache_race/fix.patch: use the generic kernel instead
-    if (getenv ("MRE_FALLBACK"))
+    // get fallback
+    int fallback = 0 ;
+    if (nargin > 0)
     {
-        OK (GrB_Global_set_INT32 (GrB_GLOBAL, 1, GxB_JIT_ERROR_FALLBACK)) ;
-        printf ("GxB_JIT_ERROR_FALLBACK on\n") ;
+        fallback = (int) mxGetScalar (pargin [0]) ;
     }
-    #endif
-    #endif
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, fallback, GxB_JIT_ERROR_FALLBACK)) ;
+    printf ("error fallback: %d\n", fallback) ;
 
     //--------------------------------------------------------------------------
     // run the tests
@@ -215,9 +212,17 @@ void mexFunction
         const int64_t want1 [4] = { 1, 2, 3, 9 } ;
         OK (GrB_Matrix_new (&A, GrB_INT64, 4, 4)) ;
         info = GrB_Matrix_build_FP64 (A, I, I, X, 5, GrB_PLUS_INT64) ;
+        printf ("build, trial: %d, info: %d\n", trial, info) ;
         check ("GrB_Matrix_build_FP64 into an INT64 matrix", info, A, want1) ;
         GrB_Matrix_free (&A) ;
-        CHECK (info == ((trial == 0) ? GrB_SUCCESS : GxB_JIT_ERROR)) ;
+        if (trial == 0 || fallback == 1)
+        {
+            CHECK (info == GrB_SUCCESS) ;
+        }
+        else
+        {
+            CHECK (info == GxB_JIT_ERROR) ;
+        }
 
         //----------------------------------------------------------------------
         // 2. pending tuples of type FP64 in an INT64 matrix
@@ -240,7 +245,15 @@ void mexFunction
         GrB_Index nvals = 0 ;
         info = GrB_Matrix_nvals (&nvals, A) ;
         check ("setElement_FP64 into INT64, then nvals", info, A, want2) ;
-        CHECK (info == ((trial == 0) ? GrB_SUCCESS : GxB_JIT_ERROR)) ;
+        printf ("setEl, trial: %d, info: %d\n", trial, info) ;
+        if (trial == 0 || fallback == 1)
+        {
+            CHECK (info == GrB_SUCCESS) ;
+        }
+        else
+        {
+            CHECK (info == GxB_JIT_ERROR) ;
+        }
 
         //----------------------------------------------------------------------
         // delete the cache folder and free everthing
@@ -257,6 +270,10 @@ void mexFunction
     // finalize GraphBLAS
     //--------------------------------------------------------------------------
 
+    // many settings have been revised, so remove them by calling GrB_finalize.
+    // The next test will re-init GraphBLAS with all default settings.
     GB_mx_put_global (true) ;
+    printf ("\nGB_mex_test62:  all tests passed\n\n") ;
+    GB_mx_at_exit ( ) ;
 }
 

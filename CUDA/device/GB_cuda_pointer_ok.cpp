@@ -6,7 +6,8 @@
 
 //------------------------------------------------------------------------------
 
-// Determine if the pointer can be used by the GPU
+// Determine if the pointer can be used directly by the GPU (not just
+// cudaMemcpy)
 
 #include "GB_cuda.hpp"
 
@@ -31,7 +32,13 @@ bool GB_cuda_pointer_ok
 //      printf ("\n%s: %s (%p) cudaPointerGetAttributes failed\n", __FILE__, name, p) ;
         return (false) ;
     }
-    if (attr.type == cudaMemoryTypeHost)
+
+    if (attr.type == cudaMemoryTypeUnregistered)
+    {
+//      printf ("\n%s: %s (%p) is host unregistered\n", __FILE__, name, p) ;
+        return (false) ;
+    }
+    else if (attr.type == cudaMemoryTypeHost)
     {
 //      printf ("\n%s: %s (%p) belongs to the host only\n", __FILE__, name, p) ;
         return (false) ;

@@ -12,6 +12,10 @@
         multiple user processes, even using a single shared filesystem
         amongst different machines.  File lock/unlock is not used
         (see the update to v10.1.1 below).
+    \item JIT error fallback:  added \verb'GxB_JIT_ERROR_FALLBACK' option.  If
+        set true, a JIT kernel that fails to compile or load will be done
+        instead in a generic kernel.  Default is false, which is the behavior
+        in v10.5.3 and earlier.
     \item complex unary ops: expm1 and log1p are now accurate for
         complex data types.
     \item \verb'GxB_Context_engaged': new method added to return the currently
@@ -1164,8 +1168,9 @@
     specific object-based \verb'GrB_Matrix_wait', \verb'GrB_Vector_wait', etc,
     functions have been added.  The no-argument \verb'GrB_wait()' is
     deprecated.  Added \verb'GrB_getVersion', \verb'GrB_Matrix_resize',
-    \verb'GrB_Vector_resize', \verb'GrB_kronecker', \verb'GrB_*_wait', scalar
-    binding with binary operators for \verb'GrB_apply', \newline
+    \verb'GrB_Vector_resize', \newline
+    \verb'GrB_kronecker', \verb'GrB_*_wait', scalar
+    binding with binary operators for \verb'GrB_apply',
     \verb'GrB_Matrix_removeElement', and \verb'GrB_Vector_removeElement'.
 
 \item Version 3.2.0 (Feb 20, 2020).  Faster \verb'GrB_mxm', \verb'GrB_mxv', and

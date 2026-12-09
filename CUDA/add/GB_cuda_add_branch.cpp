@@ -10,11 +10,6 @@
 // FIXME: rename this method GB_cuda_ewise_branch; it is used by eWiseAdd,
 // eWiseMult, and will also be used by GB_accum_mask (C<M>=accum(C,T)).
 
-// FIXME: all GB_cuda_*_branch methods should return the GPU device(s) to use,
-// and then pass that device (or list of devices in the future) to the
-// corresponding GB_cuda_* method that calls cudaSetDevice and then does the
-// work.
-
 #include "GB_cuda.hpp"
 
 bool GB_cuda_add_branch 

@@ -299,10 +299,9 @@ void mexFunction
     describe ("A0 = build_Scalar (0-by-4, no tuples)", A0) ;
     describe ("N  = GrB_Matrix_new (2-by-0), control", N) ;
 
-    if (burble)
-    {
-        OK (GxB_set (GxB_BURBLE, true)) ;
-    }
+    int burb ;
+    OK (GrB_Global_get_INT32 (GrB_GLOBAL, &burb, GxB_BURBLE)) ;
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burble, GxB_BURBLE)) ;
 
     //--------------------------------------------------------------------------
     // test C = A*B, 2-by-0 times 0-by-3
@@ -374,6 +373,8 @@ void mexFunction
     //--------------------------------------------------------------------------
     // finalize GraphBLAS
     //--------------------------------------------------------------------------
+
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burb, GxB_BURBLE)) ;
 
     FREE_ALL ;
     GB_mx_put_global (true) ;

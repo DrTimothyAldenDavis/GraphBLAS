@@ -126,10 +126,13 @@ typedef enum
     GxB_JIT_C_LIBRARIES = 7027,      // CPU JIT C libraries
     GxB_JIT_C_PREFACE = 7028,        // CPU JIT C preface
     GxB_JIT_C_CONTROL = 7029,        // CPU JIT C control
-    GxB_JIT_CACHE_PATH = 7030,       // CPU/CUDA JIT path for compiled kernels
+    GxB_JIT_CACHE_PATH = 7030,       // JIT path for compiled kernels
     GxB_JIT_C_CMAKE_LIBS = 7031,     // CPU JIT C libraries when using cmake
     GxB_JIT_USE_CMAKE = 7032,        // CPU JIT: use cmake or direct compile
-    GxB_JIT_ERROR_LOG = 7033,        // CPU JIT: error log file
+    GxB_JIT_ERROR_LOG = 7033,        // JIT: error log file
+    GxB_JIT_ERROR_FALLBACK = 7097,   // if true and the JIT fails to compile
+                                     // or load, use a generic CPU kernel.
+                                     // Otherwise return GxB_JIT_ERROR.
 
 } GxB_Option_Field ;
 

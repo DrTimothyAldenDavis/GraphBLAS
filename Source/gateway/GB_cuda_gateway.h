@@ -272,7 +272,7 @@ bool GB_cuda_pointer_ok
 ) ;
 
 //------------------------------------------------------------------------------
-// memcpy with the CUDA JIT, and memset (a wrapper for cudaMemset)
+// wrappers for cudaMemcpy and cudaMemset
 //------------------------------------------------------------------------------
 
 GrB_Info GB_cuda_memcpy
@@ -281,8 +281,7 @@ GrB_Info GB_cuda_memcpy
     const int dest_arena,       // destination arena, or -1 if not known
     const void *src,            // source
     const int src_arena,        // src arena, or -1 if not known
-    size_t n,                   // # of bytes to copy
-    const GB_Operator op        // GrB_IDENTITY_UINT8
+    size_t n                    // # of bytes to copy
 ) ;
 
 GrB_Info GB_cuda_memset

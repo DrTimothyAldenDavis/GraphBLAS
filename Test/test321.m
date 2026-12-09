@@ -4,6 +4,7 @@ function test321
 % SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2026, All Rights Reserved.
 % SPDX-License-Identifier: Apache-2.0
 
-GB_mex_test62 ;
+GB_mex_test62 (0) ; % with no error fallback
+GB_mex_test62 (1) ; % with error fallback
 fprintf ('test321: build when JIT fails, passed\n') ;
 

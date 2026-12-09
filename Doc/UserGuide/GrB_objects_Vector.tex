@@ -462,6 +462,7 @@ array of column indices \verb'J' does not appear in this function.  Refer to
 Section~\ref{matrix_extractTuples} where further details of this function are
 described.
 
+\newpage
 %-------------------------------------------------------------------------------
 \subsubsection{{\sf GxB\_Vector\_extractTuples\_Vector:} get all entries from a vector}
 %-------------------------------------------------------------------------------
@@ -487,7 +488,6 @@ objects must exist on input.  On output, any prior content is erased and
 their type, dimensions, and values are revised to contain dense vectors of
 length \verb'nvals'.
 
-\newpage
 %-------------------------------------------------------------------------------
 \subsubsection{{\sf GrB\_Vector\_resize:}          resize a vector}
 %-------------------------------------------------------------------------------
@@ -546,8 +546,6 @@ are typecasted into the type of \verb'v'.  Any settings made to \verb'v' by
 \verb'GrB_set' (bitmap switch and sparsity control) are
 unchanged.
 
-\newpage
-
 %-------------------------------------------------------------------------------
 \subsubsection{{\sf GxB\_Vector\_memoryUsage:} memory used by a vector}
 %-------------------------------------------------------------------------------
@@ -585,6 +583,7 @@ GrB_Info GxB_Vector_type    // get the type of a vector
 Returns the type of a vector.  See \verb'GxB_Matrix_type' for details
 (Section~\ref{matrix_type}).
 
+\newpage
 %-------------------------------------------------------------------------------
 \subsubsection{{\sf GrB\_Vector\_free:}          free a vector}
 %-------------------------------------------------------------------------------

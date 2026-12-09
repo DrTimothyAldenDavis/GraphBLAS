@@ -9,6 +9,7 @@
 
 #include "GB_mex.h"
 #include "../Source/jitifyer/GB_jitifyer.h"
+#include "../GraphBLAS/Config/GB_config.h"
 
 bool GB_mx_get_global       // true if doing malloc_debug
 (
@@ -63,7 +64,6 @@ bool GB_mx_get_global       // true if doing malloc_debug
     {
         // call GxB_init
         mexAtExit (GB_mx_at_exit) ;
-//      GxB_init (GrB_NONBLOCKING, mxMalloc, mxCalloc, mxRealloc, mxFree) ;
         GB_mx_init ( ) ;
     }
 

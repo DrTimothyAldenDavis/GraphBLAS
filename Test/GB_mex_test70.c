@@ -210,13 +210,13 @@ void mexFunction
 
     bool burble = false ;
 
+    int burb ;
+    OK (GrB_Global_get_INT32 (GrB_GLOBAL, &burb, GxB_BURBLE)) ;
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burble, GxB_BURBLE)) ;
+
     int ver [3] ;
     OK (GxB_get (GxB_LIBRARY_VERSION, ver)) ;
     printf ("SuiteSparse:GraphBLAS %d.%d.%d\n", ver [0], ver [1], ver [2]) ;
-    if (burble)
-    {
-        OK (GrB_set (GrB_GLOBAL, true, GxB_BURBLE)) ;
-    }
     printf ("C is named \"levels\", with row index and offset hints 64 and "
         "sparsity control %d (sparse);\nM and A are unnamed or named "
         "\"frontier\" (control %d, auto)\n", GxB_SPARSE,
@@ -260,6 +260,8 @@ void mexFunction
     //--------------------------------------------------------------------------
     // finalize GraphBLAS
     //--------------------------------------------------------------------------
+
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burb, GxB_BURBLE)) ;
 
     FREE_ALL ;
     GB_mx_put_global (true) ;

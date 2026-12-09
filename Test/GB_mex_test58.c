@@ -220,7 +220,8 @@ void mexFunction
     bool malloc_debug = GB_mx_get_global (true) ;
     GrB_Descriptor desc = NULL, desc_s = NULL, desc_sc = NULL ;
 
-//  OK (GrB_set (GrB_GLOBAL, (int32_t) GxB_JIT_OFF, GxB_JIT_C_CONTROL)) ;
+    int burb ;
+    OK (GrB_Global_get_INT32 (GrB_GLOBAL, &burb, GxB_BURBLE)) ;
 
     int32_t ver [3] ;
     OK (GrB_get (GrB_GLOBAL, ver, GrB_LIBRARY_VER_MAJOR)) ;
@@ -294,6 +295,8 @@ void mexFunction
     //--------------------------------------------------------------------------
     // free workspace and finalize GraphBLAS
     //--------------------------------------------------------------------------
+
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burb, GxB_BURBLE)) ;
 
     FREE_ALL ;
     GB_mx_put_global (true) ;

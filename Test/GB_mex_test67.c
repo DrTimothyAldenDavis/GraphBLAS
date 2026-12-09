@@ -273,6 +273,9 @@ void mexFunction
     GrB_Matrix A = NULL, B = NULL, M = NULL,
         C [4] = { NULL, NULL, NULL, NULL } ;
 
+    int ctrl, burb ;
+    OK (GrB_Global_get_INT32 (GrB_GLOBAL, &burb, GxB_BURBLE)) ;
+
     OK (GrB_Global_set_INT32 (GrB_GLOBAL, GxB_BY_ROW, GxB_FORMAT)) ;
     int nmax ;
     OK (GrB_Global_get_INT32 (GrB_GLOBAL, &nmax, GxB_NTHREADS)) ;
@@ -398,6 +401,8 @@ void mexFunction
     //--------------------------------------------------------------------------
     // finalize GraphBLAS
     //--------------------------------------------------------------------------
+
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, burb, GxB_BURBLE)) ;
 
     FREE_ALL ;
     GB_mx_put_global (true) ;

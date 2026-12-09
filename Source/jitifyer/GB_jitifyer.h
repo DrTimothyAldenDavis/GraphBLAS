@@ -465,6 +465,9 @@ GrB_Info GB_jitifyer_set_error_log_worker (const char *new_error_log) ;
 bool GB_jitifyer_get_use_cmake (void) ;
 void GB_jitifyer_set_use_cmake (bool use_cmake) ;
 
+bool GB_jitifyer_get_error_fallback (void) ;
+void GB_jitifyer_set_error_fallback (bool error_fallback) ;
+
 void GB_jitifyer_sanitize (char *string, uint64_t len) ;
 
 GB_jit_query_func GB_jitifyer_get_query (void *p) ;

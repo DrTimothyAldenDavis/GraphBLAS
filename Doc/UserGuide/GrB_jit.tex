@@ -63,6 +63,7 @@ field                       & value         & description \\
 \verb'GxB_JIT_USE_CMAKE'      & see below     & CPU JIT control \\
 \verb'GxB_JIT_ERROR_LOG'      & \verb'char *' & error log file \\
 \verb'GxB_JIT_CACHE_PATH'     & \verb'char *' & folder with compiled kernels \\
+\verb'GxB_JIT_ERROR_FALLBACK' & \verb'bool'   & when a JIT kernel fails to compile \\
 \hline
 \end{tabular}
 }
@@ -339,6 +340,35 @@ exFAT.  This was revised in GraphBLAS v10.6.0 and later.  Versions 10.1 to
 Note that even in GraphBLAS v10.6.0 and later, each process must be using
 the exact same version of GraphBLAS to share JIT caches.  Sharing the JIT
 cache between different versions of GraphBLAS will fail.
+
+%----------------------------------------
+\subsubsection{\sf GxB\_JIT\_ERROR\_FALLBACK}
+%----------------------------------------
+\label{error_fallback}
+
+By default, if a JIT kernel fails to compile or load, the GraphBLAS method
+returns the \verb'GxB_JIT_ERROR' result.  This typically means that the
+user-defined string given for a user-defined type or operator has a syntax
+error and cannot be compiled.
+
+In GraphBLAS v10.6.0 and later, the \verb'GxB_JIT_ERROR_FALLBACK' setting is
+now available.  If set to true, then instead of returning \verb'GxB_JIT_ERROR'
+when a JIT compilation or loading fails, GraphBLAS will instead punt to a
+generic kernel, which does not require compilation.  This can be much slower
+than a compiled JIT kernel, but at least it will compute the correct result.
+
+This setting does not affect how errors cause the JIT control setting to be
+revised (\verb'GxB_JIT_C_CONTROL').  If a compilation error occurs, the JIT
+control is revised so that specific error cannot occur again.  For example, a
+compilation error cause the setting to change from \verb'GxB_JIT_ON' to
+\verb'GxB_JIT_LOAD', so that previously compiled JIT kernels can be loaded but
+new ones cannot be compiled.  A failure to load a compiled JIT kernel changes
+the setting to \verb'GxB_JIT_RUN', ensuring that subsequent JIT kernels can be
+neither compiled nor loaded. 
+
+The default setting of \verb'GxB_JIT_ERROR_FALLBACK' is false, which is the
+behavior in GraphBLAS v10.5.3 and earlier.
+
 
 %-------------------------------------------------------------------------------
 \subsection{Compilation options: {\sf GRAPHBLAS\_USE\_JIT} and {\sf GRAPHBLAS\_COMPACT}}

@@ -140,7 +140,9 @@ void mexFunction
     //--------------------------------------------------------------------------
 
     // Exercise the generic kernels rather than JIT-generated multiplication.
-    OK (GxB_Global_Option_set_INT32 (GxB_JIT_C_CONTROL, GxB_JIT_OFF)) ;
+    int ctrl ;
+    OK (GrB_Global_get_INT32 (GrB_GLOBAL, &ctrl, GxB_JIT_C_CONTROL)) ;
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, GxB_JIT_OFF, GxB_JIT_C_CONTROL)) ;
 
     OK (GrB_Type_new (&big, sizeof (Big))) ;
     OK (GxB_IndexBinaryOp_new (&indexed, multiply, GrB_UINT64, big, GrB_BOOL,
@@ -164,7 +166,9 @@ void mexFunction
     // finalize GraphBLAS
     //--------------------------------------------------------------------------
 
-    OK (GrB_set (GrB_GLOBAL, false, GxB_BURBLE)) ;
+    // restore the JIT control
+    OK (GrB_Global_set_INT32 (GrB_GLOBAL, ctrl, GxB_JIT_C_CONTROL)) ;
+
     FREE_ALL ;
     GB_mx_put_global (true) ;
     printf ("\nGB_mex_test55: all tests passed\n\n") ;

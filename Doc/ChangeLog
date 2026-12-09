@@ -3,6 +3,10 @@ Dec FIXME, 2026, version 10.6.0
     * JIT shared cache:  the JIT cache can now be shared between
         multiple user processes, even using a single shared filesystem
         amongst different machines.
+    * JIT error fallback:  added GxB_JIT_ERROR_FALLBACK option.  If set true,
+        a JIT kernel that fails to compile or load will be done instead in
+        a generic kernel.  Default is false, which is the behavior in v10.5.3
+        and earlier.
     * complex unary ops: expm1 and log1p are now accurate for
         complex data types.
     * GxB_Context_engaged: new method added to return the currently

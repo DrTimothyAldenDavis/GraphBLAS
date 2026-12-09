@@ -1,4 +1,3 @@
-
 //------------------------------------------------------------------------------
 // GB_cuda_memcpy: copy memory from CPU to GPU, or within GPU(s)
 //------------------------------------------------------------------------------
@@ -9,17 +8,15 @@
 //------------------------------------------------------------------------------
 
 // The source arena can be any valid arena: 0 to 7 (GxB_NARENAS-1) denotes a
-// CPU arena, while arenas 8 and higher denote a GPU arena.  The destination
-// arena is always a GPU (arenas 8 and higher).
+// CPU arena, while arenas 8 and higher denote a GPU arena.  If an arena is
+// negative, it's unknown but somewhere on the CPU (on the stack, or passed to
+// GraphBLAS as a plain C pointer).  This method is called if either the source
+// or destination (or both) are on a GPU.
 
 #include "GB_cuda.hpp"
-// #include "memory/GB_cuda_memory.hpp"
 
 #undef  GB_FREE_ALL
-#define GB_FREE_ALL                                         \
-{                                                           \
-    GB_cuda_stream_pool_release (&stream) ;                 \
-}
+#define GB_FREE_ALL ;
 
 GrB_Info GB_cuda_memcpy
 (
@@ -27,62 +24,54 @@ GrB_Info GB_cuda_memcpy
     const int dest_arena,       // destination arena, or -1 if not known
     const void *src,            // source
     const int src_arena,        // src arena, or -1 if not known
-    size_t n,                   // # of bytes to copy
-    const GB_Operator op        // GrB_IDENTITY_UINT8
+    size_t n                    // # of bytes to copy
 )
 {
 
     GrB_Info info ;
+    if (n == 0) return (GrB_SUCCESS) ;
+
+    //--------------------------------------------------------------------------
+    // determine the src and dest GPU, and pick the device to do the cudaMemcpy
+    //--------------------------------------------------------------------------
+
     int dest_device = dest_arena - GxB_NARENAS ;
     int src_device  = src_arena  - GxB_NARENAS ;
-    cudaStream_t stream = nullptr ;
+    int dev = (dest_device >= 0) ? dest_device : src_device ;
+    if (dev < 0) return (GrB_INVALID_VALUE) ;
 
-    if (n == 0) return (GrB_SUCCESS) ;
-    if (dest_device < 0) return (GrB_INVALID_VALUE) ;
+    //--------------------------------------------------------------------------
+    // burble what we're doing
+    //--------------------------------------------------------------------------
 
-//  if (src_device >= 0)
+    if (GB_Global_burble_get ( ))
     {
-
-        //----------------------------------------------------------------------
-        // both src and dest are on a GPU (perhaps different ones)
-        //----------------------------------------------------------------------
-
-        GBURBLE ("(cudaMemcpyAsync: %.3f MB, dest device: %d, source device: "
-            "%d) ", ((double) n) / (1024*1024), dest_device, src_device) ;
-
-        GB_OK (GB_cuda_stream_pool_acquire (dest_device, &stream)) ;
-        CUDA_OK (cudaSetDevice (dest_device)) ;
-        CUDA_OK (cudaMemcpyAsync (dest, src, n, cudaMemcpyDefault, stream)) ;
-        CUDA_OK (cudaStreamSynchronize (stream)) ;
-        GB_OK (GB_cuda_stream_pool_release (&stream)) ;
-
+        double mbytes = ((double) n) / (1024*1024) ;
+        GBURBLE ("(cudaMemcpy: %.3f MB, using GPU %d, ", mbytes, dev) ;
+        if (dest_device < 0)
+        {
+            GBURBLE ("dest: CPU, ") ;
+        }
+        else
+        {
+            GBURBLE ("dest: GPU %d, ", dest_device) ;
+        }
+        if (src_device < 0)
+        {
+            GBURBLE ("src: CPU) ") ;
+        }
+        else
+        {
+            GBURBLE ("src: GPU %d) ", src_device) ;
+        }
     }
-    #if 0
-    else
-    {
 
-        //----------------------------------------------------------------------
-        // src is on the CPU, dest is on a GPU: use the JIT
-        //----------------------------------------------------------------------
+    //--------------------------------------------------------------------------
+    // copy the memory using the device dev
+    //--------------------------------------------------------------------------
 
-        GBURBLE ("(cuda memcpy: %.3f MB, dest device: %d, source arena: %d) ",
-            ((double) n) / (1024*1024), dest_device, src_arena) ;
-
-        GB_OK (GB_cuda_stream_pool_acquire (dest_device, &stream)) ;
-
-        int32_t number_of_sms = GB_Global_gpu_sm_get (dest_device) ;
-        int64_t raw_gridsz = GB_ICEIL (n, GB_CUDA_MEMCPY_CHUNKSIZE) ;
-        // cap #of blocks to 256 * #of sms
-        int32_t gridsz = std::min (raw_gridsz, (int64_t) (number_of_sms * 256));
-        gridsz = std::max (gridsz, 1) ;
-
-        GB_OK (GB_cuda_memcpy_jit ((GB_void *) dest, (GB_void *) src, n, op,
-            dest_device, stream, gridsz)) ;
-        GB_OK (GB_cuda_stream_pool_release (&stream)) ;
-    }
-    #endif
-
-    GB_FREE_ALL ;
+    CUDA_OK (cudaSetDevice (dev)) ;
+    CUDA_OK (cudaMemcpy (dest, src, n, cudaMemcpyDefault)) ;
     return (GrB_SUCCESS) ;
 }
 
