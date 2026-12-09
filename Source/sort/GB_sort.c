@@ -455,7 +455,8 @@ GrB_Info GB_sort
                     GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim,
                     AC_pji_controls) ;
                 GB_OK (GB_dup_worker (&C, A_iso, A, /* numeric: */ true, atype,
-                    Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+                    Cp_is_32, Cj_is_32, Ci_is_32, C_is_NULL ?
+                    GB_DUP_CONTROLS_DEFAULT : GB_DUP_CONTROLS_KEEP_C,
                     header_arena, data_arena, Werk)) ;
                 ASSERT_MATRIX_OK (C, "C dup", GB0) ;
             }
@@ -504,7 +505,8 @@ GrB_Info GB_sort
                     GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim,
                     AC_pji_controls) ;
                 GB_OK (GB_dup_worker (&C, A_iso, A, /* numeric: */ true, atype,
-                    Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+                    Cp_is_32, Cj_is_32, Ci_is_32, C_is_NULL ?
+                    GB_DUP_CONTROLS_DEFAULT : GB_DUP_CONTROLS_KEEP_C,
                     header_arena, data_arena, Werk)) ;
                 ASSERT_MATRIX_OK (C, "C dup", GB0) ;
             }

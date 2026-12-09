@@ -46,7 +46,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     const bool Cp_is_32,    // type of C->p
     const bool Cj_is_32,    // type of C->h and C->Y
     const bool Ci_is_32,    // type of C->i
-    const bool copy_controls,   // if true, copy the controls from A to C
+    const GB_dup_controls controls, // where the controls of C come from
     const int header_arena,
     const int data_arena,
     GB_Werk Werk
@@ -100,7 +100,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
     float C_bitmap_switch = GB_Global_bitmap_switch_matrix_get (vlen, vdim) ;
     float C_hyper_switch = GB_Global_hyper_switch_get ( ) ;
 
-    if (copy_controls)
+    if (controls == GB_DUP_CONTROLS_FROM_A)
     { 
         // copy the controls from A to C
         Cp_control = A->p_control ;
@@ -118,9 +118,10 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
                 A->user_name, false, header_arena)) ;
         }
     }
-    else if (C != NULL)
+    else if (controls == GB_DUP_CONTROLS_KEEP_C)
     { 
         // save the C control settings, and restore them below 
+        ASSERT (C != NULL) ;
         Cp_control = C->p_control ;
         Cj_control = C->j_control ;
         Ci_control = C->i_control ;
@@ -133,6 +134,14 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         C_user_name_mem = C->user_name_mem ;
         C->user_name = NULL ;
         C->user_name_mem = 0 ;
+    }
+    else
+    { 
+        // GB_DUP_CONTROLS_DEFAULT: use the default controls.  C is NULL, or a
+        // new header from GB_matrix_header_new whose controls are all zero
+        // and must not be used.
+        ASSERT (controls == GB_DUP_CONTROLS_DEFAULT) ;
+        ASSERT (C == NULL || C->user_name == NULL) ;
     }
 
     //--------------------------------------------------------------------------
@@ -179,7 +188,7 @@ GrB_Info GB_dup_worker      // make an exact copy of a matrix
         // create C->Y but just allocate C->Y->x
         GB_OK (GB_dup_worker (&(C->Y), /* Y is not iso: */ false, A->Y,
             /* numeric: */ false, cytype, C->j_is_32, C->j_is_32, C->j_is_32,
-            /* copy_controls: */ false, data_arena, data_arena, Werk)) ;
+            GB_DUP_CONTROLS_DEFAULT, data_arena, data_arena, Werk)) ;
         // typecast A->Y->x into C->Y->x
         GB_OK (GB_cast_matrix (C->Y, A->Y)) ;
     }

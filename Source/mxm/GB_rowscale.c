@@ -99,7 +99,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
     GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
         GB_sparsity (B), GB_nnz (B), B->vlen, B->vdim, C_pji_controls) ;
     GB_OK (GB_dup_worker (&C, C_iso, B, /* numeric: */ false, ztype,
-        Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+        Cp_is_32, Cj_is_32, Ci_is_32, GB_DUP_CONTROLS_DEFAULT,
         header_arena, data_arena, Werk)) ;
     info = GrB_NO_VALUE ;
     ASSERT (C->type == ztype) ;
