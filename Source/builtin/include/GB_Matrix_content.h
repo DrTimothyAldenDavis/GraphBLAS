@@ -566,6 +566,35 @@ bool j_is_32 ;  // true if A->h and A->Y->[pix] are 32-bit, false if 64
 bool i_is_32 ;  // true if A->i is 32-bit, false if 64
 
 //------------------------------------------------------------------------------
+// reference counters for copy-on-write arrays
+//------------------------------------------------------------------------------
+
+// Each of A->[p,h,b,i,x] can be shared by several matrices.  Each array that
+// a matrix holds has a reference counter: a single int64_t, allocated in the
+// arena of the array it counts, holding the number of matrices that hold the
+// array.  The counter is allocated when the matrix takes the array, and stays
+// with it until the array is freed.
+
+// If A->x is present and not read-only (A->x_shallow is false), A->x_refs is
+// its counter, and A->x may be written in place only if (*A->x_refs) is 1.
+// A read-only A->x has no counter.  If A->x is absent, A->x_refs is NULL or a
+// spare counter for the next array A takes.  See Source/cow/GB_cow.h, which
+// holds the only functions that read or modify these counters.
+
+// These 5 pointers are placed at the end of the struct for now, so that the
+// offsets of all other components are unchanged.  They belong next to the
+// A->[p,h,b,i,x]_mem components, and can move there when the version is
+// bumped (which a change to the layout of existing components requires, since
+// the JIT cache is validated only by the version).
+
+// 40 bytes:
+int64_t *p_refs ;   // reference counter for A->p, or NULL
+int64_t *h_refs ;   // reference counter for A->h, or NULL
+int64_t *b_refs ;   // reference counter for A->b, or NULL
+int64_t *i_refs ;   // reference counter for A->i, or NULL
+int64_t *x_refs ;   // reference counter for A->x, or NULL
+
+//------------------------------------------------------------------------------
 // iterating through a matrix
 //------------------------------------------------------------------------------
 
