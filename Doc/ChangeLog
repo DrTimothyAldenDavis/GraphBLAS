@@ -3,6 +3,9 @@ Dec FIXME, 2026, version 10.6.0
     * GxB_Context: added kernel counts, used with GrB get/set and
         with GxB_CONTEXT_STATS, and a user-thread GxB_Context object.
         Counts total # of factory, jit, prejit, and generic kernels.
+    * (97) bug fix: GxB_Matrix_concat could return the wrong result, or write
+        past the end of C->x, if C was already bitmap or full.
+        Found and fixed by Gabe Gomez, FalkorDB.
     * (96) bug fix: GxB_IS_READONLY bitmaps could get overwritten by
         GrB_Matrix_clear
         Found and fixed by Gabe Gomez, FalkorDB.
