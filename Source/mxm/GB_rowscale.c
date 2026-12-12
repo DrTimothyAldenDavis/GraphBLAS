@@ -158,6 +158,10 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
             NULL, false, false, B, Werk)) ;
         ASSERT_MATRIX_OK (C, "rowscale positional: C = D*B output", GB0) ;
         info = GrB_SUCCESS ;
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // positional rowscale
+        }
 
     }
     else if (C_iso)
@@ -171,6 +175,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
         GBURBLE ("(iso rowscale) ") ;
         memcpy (C->x, cscalar, zsize) ;
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // iso rowscale
 
     }
     else
@@ -266,6 +271,10 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
                 #define GB_NO_PAIR
                 #include "binaryop/factory/GB_binop_factory.c"
                 #undef  GB_BINOP_IS_SEMIRING_MULTIPLIER
+            }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // rowscale
             }
         }
         #endif
@@ -371,6 +380,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
                 #include "mxm/template/GB_rowscale_template.c"
             }
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // rowscale
         }
     }
 

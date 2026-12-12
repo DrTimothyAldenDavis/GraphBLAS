@@ -56,6 +56,7 @@ GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
                 {
                     Z [p] = a0 ;
                 }
+                GB_Context_stats (GB_STATS_FACTORY) ;   // iso expand
             }
             break ;
 
@@ -68,6 +69,7 @@ GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
                 {
                     Z [p] = a0 ;
                 }
+                GB_Context_stats (GB_STATS_FACTORY) ;   // iso expand
             }
             break ;
 
@@ -80,6 +82,7 @@ GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
                 {
                     Z [p] = a0 ;
                 }
+                GB_Context_stats (GB_STATS_FACTORY) ;   // iso expand
             }
             break ;
 
@@ -92,6 +95,7 @@ GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
                 {
                     Z [p] = a0 ;
                 }
+                GB_Context_stats (GB_STATS_FACTORY) ;   // iso expand
             }
             break ;
 
@@ -104,6 +108,7 @@ GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
                 {
                     Z [p] = a0 ;
                 }
+                GB_Context_stats (GB_STATS_FACTORY) ;   // iso expand
             }
             break ;
 
@@ -126,6 +131,7 @@ GrB_Info GB_iso_expand      // expand an iso scalar into an entire array
                         memcpy (Z + p*size, scalar, size) ;
                     }
                     info = GrB_SUCCESS ;
+                    GB_Context_stats (GB_STATS_GENERIC) ;   // iso expand
                 }
             }
             break ;

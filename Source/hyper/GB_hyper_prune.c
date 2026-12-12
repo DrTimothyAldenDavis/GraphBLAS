@@ -173,6 +173,9 @@ GrB_Info GB_hyper_prune
     A->magic = GB_MAGIC ;
 
     ASSERT_MATRIX_OK (A, "A after hyper_prune", GB0) ;
+
+    // the above work is all on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // hyper prune
     return (GrB_SUCCESS) ;
 }
 

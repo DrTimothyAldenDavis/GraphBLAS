@@ -381,6 +381,7 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
                 }
             }
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_FACTORY) ;   // positional apply unop
         }
     }
     else if (C_code_iso != GB_NON_ISO)
@@ -397,8 +398,8 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
             // Cx [0] = unop (A), binop (scalar,A), or binop (A,scalar)
             GB_unop_iso (Cx, ctype, C_code_iso, op, A, scalar) ;
         }
-
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // iso apply unop
 
     }
     else if (op_is_unop)
@@ -460,6 +461,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
                     #include "apply/factory/GB_unop_factory.c"
                 }
             }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // non-iso apply unop
+            }
         }
         #endif
 
@@ -499,6 +504,7 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
             #include "apply/template/GB_apply_unop_ip_template.c"
 
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // non-iso apply unop
         }
 
     }
@@ -605,6 +611,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
                         #include "binaryop/factory/GB_binop_factory.c"
                     }
                 }
+                if (info == GrB_SUCCESS)
+                { 
+                    GB_Context_stats (GB_STATS_FACTORY) ; // non-iso apply binop
+                }
             }
             #endif
 
@@ -672,6 +682,10 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
                         #include "binaryop/factory/GB_binop_factory.c"
                     }
                 }
+                if (info == GrB_SUCCESS)
+                { 
+                    GB_Context_stats (GB_STATS_FACTORY) ; // non-iso apply binop
+                }
             }
             #endif
 
@@ -725,6 +739,7 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
                 #include "apply/template/GB_apply_unop_ip_template.c"
             }
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ; // non-iso apply binop
         }
 
     }
@@ -827,6 +842,7 @@ GrB_Info GB_apply_op        // apply a unary op, idxunop, or binop, Cx = op (A)
                     flipij ? j : i, flipij ? i : j, ythunk) ;
             #include "apply/template/GB_apply_unop_ijp_template.c"
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ; // non-iso apply idxunop
         }
     }
 

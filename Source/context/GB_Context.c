@@ -63,6 +63,10 @@
 // thread-local-storage.
 bool GB_Context_disabled = false ;
 
+#ifdef GBCOVER
+int64_t cover_stats [GB_STATS_SIZE] = { 0, 0, 0, 0, 0, 0, 0 } ;
+#endif
+
 //------------------------------------------------------------------------------
 // GB_Context_engage: engage the Context for a user thread
 //------------------------------------------------------------------------------
@@ -536,7 +540,7 @@ GrB_Info GB_Context_header_arena_set
 }
 
 //------------------------------------------------------------------------------
-// get the current Context of a thread
+// GB_Context_engaged: get the current Context of a thread
 //------------------------------------------------------------------------------
 
 GrB_Info GB_Context_engaged
@@ -572,5 +576,75 @@ GrB_Info GB_Context_engaged
         (*Context_handle) = GB_CONTEXT_THREAD ;
     }
     return (GrB_SUCCESS) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_Context_stats: count a kernel
+//------------------------------------------------------------------------------
+
+// To collect kernel statistics, the user thread must have its own Context
+// engaged (not NULL or GxB_CONTEXT_WORLD).
+
+void GB_Context_stats (int kind)
+{ 
+    if (kind < 0 || kind >= GB_STATS_SIZE) return ;
+    #ifdef GBCOVER
+    {
+        // Count the kernels globally if test coverage is enabled.  This is not
+        // done in production because atomic updates can affect performance.
+        GB_ATOMIC_UPDATE
+        cover_stats [kind]++ ;
+    }
+    #endif
+    GxB_Context Context = GB_CONTEXT_THREAD ;
+    if (GB_Context_disabled || Context == NULL || Context == GxB_CONTEXT_WORLD)
+    { 
+        // no statistics are done
+        return ;
+    }
+    GB_CONTEXT_THREAD->stats [kind]++ ;
+}
+
+//------------------------------------------------------------------------------
+// GB_Context_stats_get: get the context statistics
+//------------------------------------------------------------------------------
+
+void GB_Context_stats_get (GxB_Context Context, int64_t *stats)
+{ 
+    if (stats == NULL) return ;
+    if (GB_Context_disabled || Context == NULL || Context == GxB_CONTEXT_WORLD)
+    { 
+        // no statistics are done, except during test coverage
+        #ifdef GBCOVER
+        if (Context == GxB_CONTEXT_WORLD)
+        {
+            memcpy (stats, cover_stats, GB_STATS_SIZE * sizeof (int64_t)) ;
+        }
+        #endif
+        return ;
+    }
+    // copy the statistics into the user's stats array
+    memcpy (stats, Context->stats, GB_STATS_SIZE * sizeof (int64_t)) ;
+}
+
+//------------------------------------------------------------------------------
+// GB_Context_stats_clear: clear the context statistics
+//------------------------------------------------------------------------------
+
+void GB_Context_stats_clear (GxB_Context Context)
+{ 
+    if (GB_Context_disabled || Context == NULL || Context == GxB_CONTEXT_WORLD) 
+    { 
+        // no statistics are cleared, except during test coverage
+        #ifdef GBCOVER
+        if (Context == GxB_CONTEXT_WORLD)
+        {
+            memset (cover_stats, 0, GB_STATS_SIZE * sizeof (int64_t)) ;
+        }
+        #endif
+        return ;
+    }
+    // reset the statistics
+    memset (Context->stats, 0, GB_STATS_SIZE * sizeof (int64_t)) ;
 }
 

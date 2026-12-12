@@ -91,6 +91,7 @@ GrB_Info GB_bitmap_assign_8_whole   // C bitmap, !M sparse/hyper, no accum
     //--------------------------------------------------------------------------
 
     GBURBLE ("(generic assign) ") ;
+    GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap assign 8 whole
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
     #define GB_GENERIC

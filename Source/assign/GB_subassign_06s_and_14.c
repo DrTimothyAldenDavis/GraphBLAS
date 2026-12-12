@@ -109,6 +109,7 @@ GrB_Info GB_subassign_06s_and_14
     GB_IDECL (J, const, u) ; GB_IPTR (J, J_is_32) ;
 
     GBURBLE ("(generic assign) ") ;
+    GB_Context_stats (GB_STATS_GENERIC) ;   // subassign 06s and 14
     #define GB_GENERIC
     #define GB_SCALAR_ASSIGN 0
     #include "assign/include/GB_assign_shared_definitions.h"

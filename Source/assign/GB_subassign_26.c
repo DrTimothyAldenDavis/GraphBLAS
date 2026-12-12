@@ -138,6 +138,10 @@ GrB_Info GB_subassign_26
         Anvec_nonempty += (anzk > 0) ;
     }
 
+    // the above loop is a factory kernel on the CPU only; the rest of the
+    // work can be done on the CPU or GPU.
+    GB_Context_stats (GB_STATS_FACTORY) ;   // subassign 26
+
     int64_t C_nvec_nonempty = GB_nvec_nonempty_get (C) ;
     if (C_nvec_nonempty >= 0)
     { 

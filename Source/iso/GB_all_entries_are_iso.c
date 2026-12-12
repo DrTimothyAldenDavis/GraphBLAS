@@ -134,6 +134,9 @@ bool GB_all_entries_are_iso // return true if A is iso, false otherwise
             break ;
     }
 
+    // the above work is all on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // all entries are iso
+
     return (iso) ;
 }
 

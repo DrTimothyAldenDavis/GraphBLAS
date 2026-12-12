@@ -97,6 +97,8 @@ GrB_Info GB_unjumble        // unjumble a matrix
             else          GB_qsort_1_64 (Ai64+p, n) ;
         #include "wait/template/GB_unjumbled_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // iso unjumble
+
     }
     else
     { 
@@ -169,6 +171,10 @@ GrB_Info GB_unjumble        // unjumble a matrix
 
                 default:;
             }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // unjumble
+            }
         }
         #endif
     }
@@ -198,6 +204,7 @@ GrB_Info GB_unjumble        // unjumble a matrix
         else          GB_qsort_1b_64_generic (Ai64+p, Ax+p*asize, asize, n) ;
         #include "wait/template/GB_unjumbled_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_GENERIC) ;   // unjumble
     }
 
     //--------------------------------------------------------------------------

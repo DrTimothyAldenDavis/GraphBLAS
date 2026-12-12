@@ -259,6 +259,9 @@ GrB_Info GB_ijsort
     (*p_I2k)            = I2k ;
     (*I2k_mem_handle)   = I2k_mem ;
     (*I2k_is_32_handle) = I2k_is_32 ;
+
+    // the above work is all on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // GB_ijsort
     return (GrB_SUCCESS) ;
 }
 

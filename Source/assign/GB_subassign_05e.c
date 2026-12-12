@@ -82,6 +82,10 @@ GrB_Info GB_subassign_05e
 
     // C is allocated with its desired pji integers, which can differ from M.
 
+    // GB_Context_stats (...) is not called here, since GB_dup_worker can be
+    // done on the GPU or CPU.  TODO: set stats based on where the work is done
+    // in GB_dup_worker.
+
     bool C_is_csc = C->is_csc ;
     GB_phybix_free (C) ;
     bool Cp_is_32, Cj_is_32, Ci_is_32 ;

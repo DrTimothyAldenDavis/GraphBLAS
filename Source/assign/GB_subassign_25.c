@@ -132,6 +132,7 @@ GrB_Info GB_subassign_25
         GB_cast_scalar (C->x, ccode, A->x, acode, asize) ;
         #include "assign/template/GB_subassign_25_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // subassign 25
 
     }
     else
@@ -164,6 +165,10 @@ GrB_Info GB_subassign_25
             { 
                 // C<M> = A
                 #include "assign/factory/GB_assign_factory.c"
+            }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // subassign 25
             }
         }
         #endif
@@ -205,6 +210,7 @@ GrB_Info GB_subassign_25
             // #define C_iso false
             #include "assign/template/GB_subassign_25_template.c"
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // subassign 25
         }
     }
 

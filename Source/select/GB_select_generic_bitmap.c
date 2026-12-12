@@ -145,6 +145,7 @@ GrB_Info GB_select_generic_bitmap
         }
 
     }
+    GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap select
     return (GrB_SUCCESS) ;
 }
 

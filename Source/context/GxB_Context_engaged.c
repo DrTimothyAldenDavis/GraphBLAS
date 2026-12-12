@@ -18,8 +18,6 @@
 // Error cases:
 // if Context_handle is NULL on input, GrB_NULL_POINTER is returned.
 
-// FIXME: new API, discuss this.
-
 #include "GB.h"
 
 GrB_Info GxB_Context_engaged        // return engaged Context

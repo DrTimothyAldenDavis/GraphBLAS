@@ -210,6 +210,7 @@ GrB_Info GB_assign_zombie5
     // free workspace and return result
     //--------------------------------------------------------------------------
 
+    GB_Context_stats (GB_STATS_FACTORY) ;   // assign zombie5
     C->nzombies = nzombies ;
     GB_FREE_ALL ;
     return (GrB_SUCCESS) ;

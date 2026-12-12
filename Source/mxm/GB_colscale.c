@@ -169,6 +169,10 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
             NULL, false, false, A, Werk)) ;
         ASSERT_MATRIX_OK (C, "colscale positional: C = A*D output", GB0) ;
         info = GrB_SUCCESS ;
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // positional colscale
+        }
 
     }
     else if (C_iso)
@@ -181,6 +185,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
         GBURBLE ("(iso colscale) ") ;
         memcpy (C->x, cscalar, zsize) ;
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // iso colscale
 
     }
     else
@@ -297,6 +302,10 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
                 #include "binaryop/factory/GB_binop_factory.c"
                 #undef  GB_BINOP_IS_SEMIRING_MULTIPLIER
             }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // colscale
+            }
         }
         #endif
 
@@ -396,6 +405,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
                 #include "mxm/template/GB_colscale_template.c"
             }
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // colscale
         }
     }
 

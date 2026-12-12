@@ -72,6 +72,7 @@ GrB_Info GB_bitmap_assign_6b_whole  // C bitmap, no M, no accum
     //--------------------------------------------------------------------------
 
     GBURBLE ("(generic assign) ") ;
+    GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap assign 6b whole
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
     #define GB_GENERIC

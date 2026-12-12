@@ -30,10 +30,14 @@ access this global object without naming it directly (where \verb'chunk'
 is a \verb'GrB_Scalar' of type \verb'GrB_FP64' or \verb'GrB_FP32'):
 
     \begin{itemize}
-    \item \verb'GrB_set (GrB_GLOBAL, nthreads, GxB_NTHREADS)'
+    \item \verb'GrB_set (GrB_GLOBAL, nthreads,  GxB_NTHREADS)'
     \item \verb'GrB_get (GrB_GLOBAL, &nthreads, GxB_NTHREADS)'
-    \item \verb'GrB_set (GrB_GLOBAL, chunk, GxB_CHUNK)'
-    \item \verb'GrB_get (GrB_GLOBAL, chunk, GxB_CHUNK)'
+    \item \verb'GrB_set (GrB_GLOBAL, chunk,     GxB_CHUNK)'
+    \item \verb'GrB_get (GrB_GLOBAL, chunk,     GxB_CHUNK)'
+    \item \verb'GrB_set (GrB_GLOBAL, arena,     GxB_ARENA_DATA)'
+    \item \verb'GrB_get (GrB_GLOBAL, &arena,    GxB_ARENA_DATA)'
+    \item \verb'GrB_set (GrB_GLOBAL, arena,     GxB_ARENA_HEADER)'
+    \item \verb'GrB_get (GrB_GLOBAL, &arena,    GxB_ARENA_HEADER)'
     \end{itemize}
 
 The above methods control the OpenMP threads used by all user threads in the
@@ -90,6 +94,37 @@ work, although in principle each user thread to request a different number of
 threads for each of its calls to GraphBLAS.  This leads to nested parallelism,
 so to use this context object effectively, the nested parallelism feature of
 OpenMP must be enabled.
+
+A \verb'GxB_Context' object (except that \verb'GxB_CONTEXT_GLOBAL' object)
+that is created and engaged by a user thread also keeps track of the number
+of kernels used in GraphBLAS internally: factory, jit, prejit, and generic.
+The C scalar \verb'size' has type \verb'size_t'.  The \verb'stats' array
+is an \verb'int64_t' array of that size divided by \verb'sizeof(int64_t)'
+(currently 7 in GraphBLAS v10.6.0).
+
+    \begin{itemize}
+    \item \verb'GrB_get (Context, (size_t *) &size,  GxB_CONTEXT_STATS)'
+
+        Gets the number of bytes required by the \verb'stats' array.  Returns
+        the number of items in the array times \verb'sizeof(int64_t)'.
+
+    \item \verb'GrB_get (Context, (void *) stats,    GxB_CONTEXT_STATS)'
+
+        Returns the kernel counts in the stats array, of type
+        \verb'int64_t'.  Currently the array holds 7 items but this may
+        increase in future GraphBLAS releases.
+        \verb'stats [0]' to
+        \verb'stats [3]' are the number of factory, jit, prejit, and generic
+            kernels used since the stats were last cleared,
+            respectively.
+        \verb'stats [4]' to
+        \verb'stats [6]' are reserved for future CUDA kernels.
+
+    \item \verb'GrB_set (Context, (int) 0,           GxB_CONTEXT_STATS)'
+
+        Clears the stats held in the \verb'Context' object, setting them
+        to zero (the integer 0 above is ignored).
+    \end{itemize}
 
 The next sections describe the methods for a \verb'GxB_Context':
 
@@ -174,6 +209,7 @@ an error code is returned (\verb'GrB_INVALID_OBJECT' or
 \verb'GrB_UNINITIALIZED_OBJECT').  If an error code is returned, the current
 Context for this user thread is unmodified.
 
+\newpage
 %-------------------------------------------------------------------------------
 \subsection{{\sf GxB\_Context\_engaged:}  currently engaged context}
 %-------------------------------------------------------------------------------
@@ -228,6 +264,7 @@ that doesn't match the current Context for this thread, then
 \verb'GrB_INVALID_VALUE' is returned.  If an error code is returned, the
 current Context for this user thread is unmodified.
 
+\newpage
 %-------------------------------------------------------------------------------
 \subsection{{\sf GxB\_Context\_wait:} wait for a context}
 %-------------------------------------------------------------------------------

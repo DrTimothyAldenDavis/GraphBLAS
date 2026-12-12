@@ -234,6 +234,11 @@ GrB_Info GxB_Context_get_SIZE
         }
         return (GrB_SUCCESS) ;
     }
+    else if (field == GxB_CONTEXT_STATS)
+    {
+        (*value) = sizeof (int64_t) * GB_STATS_SIZE ;
+        return (GrB_SUCCESS) ;
+    }
     else
     { 
         return (GrB_INVALID_VALUE) ;
@@ -268,6 +273,11 @@ GrB_Info GxB_Context_get_VOID
     if (field == GxB_CONTEXT_GPU_IDS)
     { 
         GB_Context_gpu_ids_get (Context, (int32_t *) value) ;
+        return (GrB_SUCCESS) ;
+    }
+    else if (field == GxB_CONTEXT_STATS)
+    {
+        GB_Context_stats_get (Context, (int64_t *) value) ;
         return (GrB_SUCCESS) ;
     }
     else

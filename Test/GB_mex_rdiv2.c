@@ -13,6 +13,7 @@
 // double.  The input matrix B is typecasted here to GrB_FP32.
 
 #include "GB_mex.h"
+#include "GB_mex_errors.h"
 
 #define USAGE "[C, inplace] = GB_mex_rdiv2 (A, B, atrans, btrans, axb_method, flipxy, C_scalar)"
 
@@ -26,6 +27,8 @@
     GrB_Matrix_free_(&MT) ;                 \
     GrB_BinaryOp_free_(&My_rdiv2) ;         \
     GrB_Semiring_free_(&My_plus_rdiv2) ;    \
+    GxB_Context_disengage (NULL) ;          \
+    GxB_Context_free (&Context) ;           \
     GB_mx_put_global (true) ;               \
 }
 
@@ -45,6 +48,8 @@ int AxB_method = GxB_DEFAULT ;
 bool flipxy = false ;
 bool done_in_place = false ;
 double C_scalar = 0 ;
+
+GxB_Context Context = NULL ;
 
 GrB_Info axb (GB_Werk Werk) ;
 
@@ -92,7 +97,8 @@ GrB_Info axb (GB_Werk Werk)
         // construct the result matrix and fill it with the scalar
         uint64_t cnrows = anrows ;
         uint64_t cncols = bncols ;
-        info = GrB_Matrix_new (&C, GrB_FP64, cnrows, cncols) ;
+        info = GxB_Matrix_new_arena (&C, GrB_FP64, cnrows, cncols,
+            GB_ARENA_TEST, GB_ARENA_TEST) ;
         if (info != GrB_SUCCESS)
         {
             GrB_BinaryOp_free_(&My_rdiv2) ;
@@ -153,7 +159,7 @@ GrB_Info axb (GB_Werk Werk)
         if (!done_in_place)
         {
             GrB_Matrix_free_(&C) ;
-            info = GrB_Matrix_dup (&C, T) ;
+            info = GxB_Matrix_dup_arena (&C, T, GB_ARENA_TEST, GB_ARENA_TEST) ;
         }
     }
 
@@ -199,6 +205,12 @@ void mexFunction
     {
         mexErrMsgTxt ("Usage: " USAGE) ;
     }
+
+    GxB_Context_new (&Context) ;
+    GxB_Context_engage (Context) ;
+    GxB_print (Context, 5) ;
+    GxB_Context_set_INT (Context, GB_ARENA_TEST, GxB_ARENA_DATA) ;
+    GxB_Context_set_INT (Context, GB_ARENA_TEST, GxB_ARENA_HEADER) ;
 
     #define GET_DEEP_COPY ;
     #define FREE_DEEP_COPY ;
@@ -274,6 +286,69 @@ void mexFunction
     // return C
     pargout [0] = GB_mx_Matrix_to_mxArray (&C, "C AxB result", false) ;
     pargout [1] = mxCreateDoubleScalar ((double) done_in_place) ;
+
+    int64_t stats [GB_STATS_SIZE] ;
+    info = GxB_Context_get_VOID (Context, (void *) stats, GxB_CONTEXT_STATS) ;
+    if (info == GrB_SUCCESS)
+    {
+        printf ("kernel counts:\n"
+            "%10d factory\n"
+            "%10d cpu jit\n"
+            "%10d cpu prejit\n"
+            "%10d generic\n"
+            "%10d cuda factory\n"
+            "%10d cuda jit\n"
+            "%10d cuda prejit\n",
+            stats [0],
+            stats [1],
+            stats [2],
+            stats [3],
+            stats [4],
+            stats [5],
+            stats [6]) ;
+    }
+
+    GxB_Context_fprint (Context, "Context for rdiv2", 5, NULL) ;
+    GxB_Context_set_INT (Context, 0, GxB_CONTEXT_STATS) ;
+    GxB_Context_fprint (Context, "Context for rdiv2 (cleared)", 5, NULL) ;
+
+    GxB_Context_get_VOID (Context, (void *) stats, GxB_CONTEXT_STATS) ;
+    for (int k = 0 ; k < GB_STATS_SIZE ; k++)
+    {
+        CHECK (stats [k] == 0) ;
+    }
+
+    GxB_Context_fprint (Context, "Context for rdiv2", 5, NULL) ;
+
+    GxB_Context_disengage (NULL) ;
+
+    info = GxB_Context_get_VOID (GxB_CONTEXT_WORLD, (void *) stats,
+        GxB_CONTEXT_STATS) ;
+    printf ("info: %d\n", info) ;
+    CHECK (info == GrB_SUCCESS) ;
+    int64_t tot = 0 ;
+    for (int k = 0 ; k < GB_STATS_SIZE ; k++)
+    {
+        tot += stats [k] ;
+    }
+    #ifdef GBCOVER
+    CHECK (tot > 0) ;
+    #else
+    CHECK (tot == 0) ;
+    #endif
+
+    info = GxB_Context_set_INT (GxB_CONTEXT_WORLD, 0, GxB_CONTEXT_STATS) ;
+    CHECK (info == GrB_SUCCESS) ;
+    GxB_Context_fprint (GxB_CONTEXT_WORLD, "World", 5, NULL) ;
+
+    info = GxB_Context_get_VOID (GxB_CONTEXT_WORLD, (void *) stats,
+        GxB_CONTEXT_STATS) ;
+    printf ("info: %d\n", info) ;
+    CHECK (info == GrB_SUCCESS) ;
+    for (int k = 0 ; k < GB_STATS_SIZE ; k++)
+    {
+        CHECK (stats [k] == 0) ;
+    }
 
     FREE_ALL ;
 }

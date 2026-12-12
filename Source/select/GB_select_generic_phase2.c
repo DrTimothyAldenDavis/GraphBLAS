@@ -184,6 +184,7 @@ GrB_Info GB_select_generic_phase2
         }
     }
 
+    GB_Context_stats (GB_STATS_GENERIC) ;   // select phase2
     return (GrB_SUCCESS) ;
 }
 

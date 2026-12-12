@@ -54,6 +54,19 @@ GrB_Info GB_Context_engaged
     GxB_Context *Context_handle         // returns currently engaged Context
 ) ;
 
+// Context statistics
+#define GB_STATS_FACTORY        0   /* CPU factory kernel */
+#define GB_STATS_JIT            1   /* CPU JIT kernel */
+#define GB_STATS_PREJIT         2   /* CPU PreJIT kernel */
+#define GB_STATS_GENERIC        3   /* generic kernel (CPU only) */
+#define GB_STATS_CUDA_FACTORY   4   /* CUDA JIT kernel */
+#define GB_STATS_CUDA_JIT       5   /* CUDA JIT kernel */
+#define GB_STATS_CUDA_PREJIT    6   /* CUDA PreJIT kernel */
+
+void GB_Context_stats (int kind) ;
+void GB_Context_stats_get (GxB_Context Context, int64_t *stats) ;
+void GB_Context_stats_clear (GxB_Context Context) ;
+
 #endif
 
 

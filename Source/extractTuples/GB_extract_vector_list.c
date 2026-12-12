@@ -113,6 +113,7 @@ GrB_Info GB_extract_vector_list // extract vector list from a matrix
     //--------------------------------------------------------------------------
 
     GB_FREE_ALL ;
+    GB_Context_stats (GB_STATS_FACTORY) ;   // extractTuples: vector list
     return (GrB_SUCCESS) ;
 }
 

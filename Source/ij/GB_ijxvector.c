@@ -366,6 +366,8 @@ GrB_Info GB_ijxvector
                 }
                 (*ni_handle) = n ;
                 (*I_type_handle) = I_type ;
+                // the above work is all on the CPU, as factory work
+                GB_Context_stats (GB_STATS_FACTORY) ;   // GB_ijxvector
                 return (GrB_SUCCESS) ;
             }
             else

@@ -211,6 +211,9 @@ GrB_Info GB_bitmap_expand_to_hyper
     // C is now sparse or hypersparse
     ASSERT_MATRIX_OK (C, "C expanded from bitmap/full to hyper", GB0) ;
     ASSERT (GB_ZOMBIES_OK (C)) ;
+
+    // the above work is all on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap expand to hyper
     return (GrB_SUCCESS) ;
 }
 

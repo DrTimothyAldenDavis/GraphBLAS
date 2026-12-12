@@ -189,6 +189,10 @@ GrB_Info GB_AxB_saxpy5              // C += A*B
         {
             #include "mxm/factory/GB_AxB_factory.c"
         }
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // saxpy5
+        }
     }
     #endif
 

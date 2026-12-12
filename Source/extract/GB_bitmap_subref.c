@@ -187,6 +187,7 @@ GrB_Info GB_bitmap_subref       // C = A(I,J): either symbolic or numeric
             #include "assign/template/GB_bitmap_assign_IxJ_template.c"
             #undef  GB_NO_CNVALS
         }
+        GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap symbolic subref
 
     }
     else if (C_iso)
@@ -216,6 +217,7 @@ GrB_Info GB_bitmap_subref       // C = A(I,J): either symbolic or numeric
             // iso case where C and A are full
             memcpy (C->x, cscalar, ctype->size) ;
         }
+        GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap subref
 
     }
     else
@@ -244,6 +246,7 @@ GrB_Info GB_bitmap_subref       // C = A(I,J): either symbolic or numeric
                 memcpy (Cx + (pC)*csize, Ax + (pA)*csize, csize) ;
             #include "extract/template/GB_bitmap_subref_template.c"
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap subref
         }
     }
 

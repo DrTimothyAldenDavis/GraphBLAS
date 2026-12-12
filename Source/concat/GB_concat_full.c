@@ -201,6 +201,10 @@ GrB_Info GB_concat_full             // concatenate into a full matrix
                         default:;
                     }
                 }
+                if (info == GrB_SUCCESS)
+                { 
+                    GB_Context_stats (GB_STATS_FACTORY) ;   // full concat
+                }
             }
             #endif
 
@@ -235,6 +239,7 @@ GrB_Info GB_concat_full             // concatenate into a full matrix
                         Ax + (A_iso ? 0:(pA)*asize), asize) ;
                 #include "concat/template/GB_concat_full_template.c"
                 info = GrB_SUCCESS ;
+                GB_Context_stats (GB_STATS_GENERIC) ;   // full concat
             }
 
             GB_FREE_WORKSPACE ;

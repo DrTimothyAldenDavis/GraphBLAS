@@ -199,6 +199,7 @@ GrB_Info GB_transpose_bucket    // bucket transpose; typecast and apply op
         #define GB_Cp_TYPE uint64_t
         #include "transpose/factory/GB_transpose_bucket_template.c"
     }
+    GB_Context_stats (GB_STATS_FACTORY) ;   // transpose bucket
 
     C->magic = GB_MAGIC ;
 

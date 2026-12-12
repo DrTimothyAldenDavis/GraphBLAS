@@ -167,6 +167,7 @@ GrB_Info GB_concat_bitmap           // concatenate into a bitmap matrix
                 #define GB_COPY(pC,pA,A_iso) ;
                 #include "concat/template/GB_concat_bitmap_template.c"
                 info = GrB_SUCCESS ;
+                GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap iso concat
 
             }
             else
@@ -227,6 +228,10 @@ GrB_Info GB_concat_bitmap           // concatenate into a bitmap matrix
                             default:;
                         }
                     }
+                    if (info == GrB_SUCCESS)
+                    { 
+                        GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap concat
+                    }
                 }
                 #endif
             }
@@ -261,6 +266,7 @@ GrB_Info GB_concat_bitmap           // concatenate into a bitmap matrix
                         Ax + (A_iso ? 0:(pA)*asize), asize) ;
                 #include "concat/template/GB_concat_bitmap_template.c"
                 info = GrB_SUCCESS ;
+                GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap concat
             }
 
             GB_FREE_WORKSPACE ;

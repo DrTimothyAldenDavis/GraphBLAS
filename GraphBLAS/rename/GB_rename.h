@@ -261,6 +261,9 @@
 #define GB_Context_nthreads_max_get GM_Context_nthreads_max_get
 #define GB_Context_nthreads_max GM_Context_nthreads_max
 #define GB_Context_nthreads_max_set GM_Context_nthreads_max_set
+#define GB_Context_stats_clear GM_Context_stats_clear
+#define GB_Context_stats_get GM_Context_stats_get
+#define GB_Context_stats GM_Context_stats
 #define GB_CONTEXT_THREAD GM_CONTEXT_THREAD
 #define GB_convert_any_to_bitmap GM_convert_any_to_bitmap
 #define GB_convert_any_to_full GM_convert_any_to_full
@@ -562,6 +565,7 @@
 #define GB_jitifyer_get_control GM_jitifyer_get_control
 #define GB_jitifyer_get_C_preface GM_jitifyer_get_C_preface
 #define GB_jitifyer_get_CUDA_preface GM_jitifyer_get_CUDA_preface
+#define GB_jitifyer_get_error_fallback GM_jitifyer_get_error_fallback
 #define GB_jitifyer_get_error_log GM_jitifyer_get_error_log
 #define GB_jitifyer_get_query GM_jitifyer_get_query
 #define GB_jitifyer_get_use_cmake GM_jitifyer_get_use_cmake
@@ -596,6 +600,7 @@
 #define GB_jitifyer_set_C_preface_worker GM_jitifyer_set_C_preface_worker
 #define GB_jitifyer_set_CUDA_preface GM_jitifyer_set_CUDA_preface
 #define GB_jitifyer_set_CUDA_preface_worker GM_jitifyer_set_CUDA_preface_worker
+#define GB_jitifyer_set_error_fallback GM_jitifyer_set_error_fallback
 #define GB_jitifyer_set_error_log GM_jitifyer_set_error_log
 #define GB_jitifyer_set_error_log_worker GM_jitifyer_set_error_log_worker
 #define GB_jitifyer_set_use_cmake GM_jitifyer_set_use_cmake

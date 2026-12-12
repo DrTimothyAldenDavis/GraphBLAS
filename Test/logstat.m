@@ -176,9 +176,13 @@ for pji_ctrl_trials = 1:length(pji_ctrls)
             fprintf (' jit: %d', GB_mex_jit_control) ;
             fprintf (' factory: %d\n', GB_mex_factory_control) ;
 
+            prior = GB_mex_stats ;
+
             t1 = tic ;
             runtest (testscript)
             t = toc (t1) ;
+
+            stats = GB_mex_stats ;
 
             f = fopen ('log.txt', 'a') ;
 
@@ -232,6 +236,10 @@ for pji_ctrl_trials = 1:length(pji_ctrls)
                         fprintf (' [cover]') ;
                     end
                 end
+
+                delta = (stats - prior) ;
+                fprintf ('\nkernels: %d factory, %d jit, %d prejit, %d generic', ...
+                        delta (1), delta (2), delta (3), delta (4)) ;
             end
 
             fprintf (   '\n') ;

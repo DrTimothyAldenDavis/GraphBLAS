@@ -127,6 +127,7 @@ GrB_Info GB_masker_phase1           // count nnz in each R(:,j)
         #define GB_PHASE_1_OF_2
         #include "mask/template/GB_masker_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_GENERIC) ;   // masker phase1
     }
 
     GB_OK (info) ;

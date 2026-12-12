@@ -236,9 +236,12 @@ struct GB_jit_entry_struct
     GB_jit_encoding encoding ;  // encoding of the problem, except for suffix
     char *suffix ;              // kernel suffix for user-defined op / types,
                                 // NULL for built-in kernels
-    void *dl_handle ;           // handle from dlopen, to be passed to dlclose
+    void *dl_handle ;           // handle from dlopen, to be passed to dlclose;
+                                // NULL for PreJIT kernels
     void *dl_function ;         // address of kernel function
-    int32_t prejit_index ;      // -1: JIT kernel or checked PreJIT kernel
+    int32_t prejit_index ;      // -1: JIT kernel
+                                // < -1: checked PreJIT kernel; with index of
+                                //       GB_PREJIT_CHECKED(prejit_index)
                                 // >= 0: index of unchecked PreJIT kernel.
     int32_t unused ;            // round up size of this struct to 56 bytes.
 } ;
@@ -308,6 +311,7 @@ GrB_Info GB_jitifyer_load_worker1
 (
     // output:
     void **dl_function,         // pointer to JIT kernel
+    int *kernel_kind,           // CPU/CUDA JIT/PreJIT
     // input:
     GB_jit_family family,       // kernel family
     const char *kname,          // kname for the kernel_name
@@ -327,6 +331,7 @@ GrB_Info GB_jitifyer_load_worker2
 (
     // output:
     void **dl_function,         // pointer to JIT kernel
+    int *kernel_kind,           // CPU/CUDA JIT (not PreJIT here)
     // input:
     char *kernel_name,          // kernel file name (excluding the path)
     GB_jit_family family,       // kernel family
@@ -352,8 +357,10 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
     GB_jit_encoding *encoding,
     const char *suffix,
     // output
-    int64_t *k1,            // location of kernel in PreJIT table
-    int64_t *kk             // location of hash entry in hash table
+    int64_t *k1,            // location of unchecked kernel in PreJIT table
+    int64_t *kk,            // location of hash entry in hash table
+    int *kernel_kind        // GB_STATS_JIT, GB_STATS_PREJIT,
+                            // GB_STATS_CUDA_JIT, or GB_STATS_CUDA_PREJIT
 ) ;
 
 void GB_jitifyer_entry_free (GB_jit_entry *e) ;

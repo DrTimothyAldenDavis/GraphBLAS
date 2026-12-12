@@ -174,6 +174,8 @@ GrB_Info GB_convert_s2b         // convert sparse/hypersparse to bitmap
             #define GB_COPY(Cx,pC,Ax,pA) ;
             #include "convert/template/GB_convert_s2b_template.c"
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_FACTORY) ;   // iso convert s2b
+
         }
         else
         {
@@ -223,6 +225,10 @@ GrB_Info GB_convert_s2b         // convert sparse/hypersparse to bitmap
 
                     default:;
                 }
+                if (info == GrB_SUCCESS)
+                { 
+                    GB_Context_stats (GB_STATS_FACTORY) ;   // convert s2b
+                }
             }
             #endif
 
@@ -253,6 +259,7 @@ GrB_Info GB_convert_s2b         // convert sparse/hypersparse to bitmap
                     memcpy (Cx +(pC)*asize, Ax +(pA)*asize, asize)
                 #include "convert/template/GB_convert_s2b_template.c"
                 info = GrB_SUCCESS ;
+                GB_Context_stats (GB_STATS_GENERIC) ;   // convert s2b
             }
         }
     }

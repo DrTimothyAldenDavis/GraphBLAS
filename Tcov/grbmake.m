@@ -53,8 +53,7 @@ fp = fopen ('tmp_cover/count', 'w') ;
 fprintf (fp, '%d\n', count) ;
 fclose (fp) ;
 
-% revise this to match Source/include/GB_coverage.h
-GBCOVER_MAX = 31000 ;
+GBCOVER_MAX = 31000 ; % revise this to match Source/include/GB_coverage.h
 assert (count < GBCOVER_MAX) ;
 
 % compile the libgraphblas_tcov.so library
@@ -72,5 +71,4 @@ if (need_rename)
 else
     system (sprintf ('make -j%d', feature ('numcores'))) ;
 end
-
 

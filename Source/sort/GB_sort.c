@@ -931,6 +931,7 @@ GrB_Info GB_sort
         GB_OK (GB_conform (P, Werk)) ;
         ASSERT_MATRIX_OK (P, "P output of GB_sort", GB0) ;
     }
+    GB_Context_stats (GB_STATS_FACTORY) ;   // sort
     return (GrB_SUCCESS) ;
 }
 

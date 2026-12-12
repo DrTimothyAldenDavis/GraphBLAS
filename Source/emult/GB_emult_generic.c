@@ -282,6 +282,7 @@ GrB_Info GB_emult_generic       // generic emult
     }
 
     ASSERT_MATRIX_OK (C, "C from ewise generic", GB0) ;
+    GB_Context_stats (GB_STATS_GENERIC) ;   // emult generic (all cases)
     return (GrB_SUCCESS) ;
 }
 

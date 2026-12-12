@@ -259,6 +259,11 @@ GrB_Info GB_AxB_saxpy_generic
 
     }
 
+    if (info == GrB_SUCCESS)
+    { 
+        GB_Context_stats (GB_STATS_GENERIC) ;   // saxpy
+    }
+
     return (info) ;
 }
 

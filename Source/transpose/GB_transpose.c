@@ -737,6 +737,7 @@ GrB_Info GB_transpose           // C=A', C=(ctype)A' or C=op(A')
         T->magic = GB_MAGIC ;
         ASSERT (!GB_JUMBLED (T)) ;
         ASSERT_MATRIX_OK (T, "T row to column", GB0) ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // transpose row -> col
 
     }
     else

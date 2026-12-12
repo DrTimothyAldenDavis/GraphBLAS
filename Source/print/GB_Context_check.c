@@ -52,6 +52,7 @@ GrB_Info GB_Context_check       // check a GraphBLAS Context
     double chunk = GB_Context_chunk_get (Context) ;
     GBPR0 ("    Context.chunk:    %g\n", chunk) ;
 
+    #if defined ( GRAPHBLAS_HAS_CUDA )
     int32_t ngpus, gpu_ids [GxB_NARENAS_GPU] ;
     ngpus = GB_Context_gpu_ids_get (Context, gpu_ids) ;
     if (ngpus >= 0)
@@ -59,10 +60,26 @@ GrB_Info GB_Context_check       // check a GraphBLAS Context
         GBPR0 ("    Context.ngpus:    %d\n", ngpus) ;
         GBPR0 ("    Context.gpu_ids:  [") ;
         for (int k = 0 ; k < ngpus ; k++)
-        { 
+        {
             GBPR0 (" %d ", gpu_ids [k]) ;
         }
         GBPR0 ("]\n") ;
+    }
+    #endif
+
+    if (Context != GxB_CONTEXT_WORLD)
+    {
+        int64_t stats [GB_STATS_SIZE] ;
+        GB_Context_stats_get (Context, stats) ;
+        GBPR0 ("    Kernel counts:\n") ;
+        GBPR0 ("       factory:     %" PRId64 "\n", stats [0]) ;
+        GBPR0 ("       JIT:         %" PRId64 "\n", stats [1]) ;
+        GBPR0 ("       PreJIT:      %" PRId64 "\n", stats [2]) ;
+        GBPR0 ("       generic:     %" PRId64 "\n", stats [3]) ;
+        #if defined ( GRAPHBLAS_HAS_CUDA )
+        GBPR0 ("       CUDA JIT:    %" PRId64 "\n", stats [4]) ;
+        GBPR0 ("       CUDA PreJIT: %" PRId64 "\n", stats [5]) ;
+        #endif
     }
 
     return (GrB_SUCCESS) ;

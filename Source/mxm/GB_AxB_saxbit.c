@@ -261,6 +261,10 @@ GrB_Info GB_AxB_saxbit        // C = A*B where C is bitmap
             nfine_tasks_per_vector, use_coarse_tasks, use_atomics,
             M_ek_slicing, M_nthreads, M_ntasks, A_slice, H_slice,
             Wcx, Wf) ;
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // iso bitmap saxpy
+        }
 
     }
     else
@@ -305,6 +309,10 @@ GrB_Info GB_AxB_saxbit        // C = A*B where C is bitmap
                 &ycode, &zcode))
             { 
                 #include "mxm/factory/GB_AxB_factory.c"
+            }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap saxpy
             }
         }
         #endif

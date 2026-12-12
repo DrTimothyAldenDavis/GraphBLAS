@@ -178,6 +178,7 @@ GrB_Info GB_subassign_22      // C += scalar where C is full
 
         #include "assign/template/GB_subassign_22_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_GENERIC) ;   // subassign 22
     }
 
     //--------------------------------------------------------------------------

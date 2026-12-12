@@ -37,7 +37,7 @@ GrB_Info GxB_Context_new_arena      // create a new Context in given arena
 
     uint64_t mem = GB_mem (header_arena, 0) ;
 
-    // allocate the Context
+    // allocate the Context (calloc clears the Context->stats array)
     uint64_t header_mem = mem ;
     Context = GB_CALLOC_MEMORY (1, sizeof (struct GB_Context_opaque),
         &header_mem);

@@ -260,6 +260,7 @@ GrB_Info GB_emult_03        // C=A.*B when A bitmap/full, B is sparse/hyper
         #define GB_C_ISO 1
         #include "emult/template/GB_emult_03_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // iso emult 03
 
     }
     else
@@ -299,6 +300,10 @@ GrB_Info GB_emult_03        // C=A.*B when A bitmap/full, B is sparse/hyper
                 #define GB_NO_PAIR
                 #define GB_NO_COMMUTATIVE_BINARY_OPS
                 #include "binaryop/factory/GB_binop_factory.c"
+            }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // iso emult 03
             }
         }
         #endif

@@ -322,7 +322,6 @@ GrB_Info GB_jitifyer_init (void)
     #if defined ( GRAPHBLAS_HAS_CUDA )
     int device = -1 ;
     GB_cuda_get_device (&device) ;
-    // printf ("JIT init, CUDA device %d\n", device) ;  // for CUDA only
     #endif
 
     //--------------------------------------------------------------------------
@@ -637,7 +636,9 @@ GrB_Info GB_jitifyer_init (void)
         //----------------------------------------------------------------------
 
         int64_t k1 = -1, kk = -1 ;
-        if (GB_jitifyer_lookup (hash, encoding, suffix, &k1, &kk) != NULL)
+        int kernel_kind ;
+        if (GB_jitifyer_lookup (hash, encoding, suffix, &k1, &kk, &kernel_kind)
+            != NULL)
         {
             // PreJIT error: the kernel is a duplicate; ignore it
             continue ;
@@ -647,7 +648,8 @@ GrB_Info GB_jitifyer_init (void)
         // insert the PreJIT kernel in the hash table
         //----------------------------------------------------------------------
 
-        if (!GB_jitifyer_insert (hash, encoding, suffix, NULL, dl_function,
+        if (!GB_jitifyer_insert (hash, encoding, suffix,
+            /* dl_handle is NULL for PreJIT: */ NULL, dl_function,
             (int64_t) k))
         {
             // PreJIT error: out of memory; disable the JIT
@@ -1826,6 +1828,7 @@ GrB_Info GB_jitifyer_load
     #endif
 
     GrB_Info info ;
+    int kernel_kind = 6 ;
     if (hash == UINT64_MAX)
     { 
         // The kernel may not be compiled; it does not have a valid definition.
@@ -1867,7 +1870,7 @@ GrB_Info GB_jitifyer_load
         #endif
         {
             (*dl_function) = GB_jitifyer_lookup (hash, encoding, suffix,
-                &k1, &kk) ;
+                &k1, &kk, &kernel_kind) ;
         }
         #ifndef NJIT
         GB_OPENMP_LOCK_UNSET (1)    // JIT lookup (run case)
@@ -1880,6 +1883,7 @@ GrB_Info GB_jitifyer_load
         else if ((*dl_function) != NULL)
         { 
             // found the kernel in the hash table
+            GB_Context_stats (kernel_kind) ;    // CPU/CUDA JIT/PreJIT kernel
             return (GrB_SUCCESS) ;
         }
         else
@@ -1900,11 +1904,16 @@ GrB_Info GB_jitifyer_load
 
     GB_OPENMP_LOCK_SET (1)      // JIT compile/load and check PreJIT
     { 
-        info = GB_jitifyer_load_worker1 (dl_function, family, kname, hash,
-            encoding, suffix, semiring, monoid, op, type1, type2, type3) ;
+        info = GB_jitifyer_load_worker1 (dl_function, &kernel_kind, family,
+            kname, hash, encoding, suffix, semiring, monoid, op,
+            type1, type2, type3) ;
     }
     GB_OPENMP_LOCK_UNSET (1)    // JIT compile/load and check PreJIT
 
+    if (info == GrB_SUCCESS)
+    { 
+        GB_Context_stats (kernel_kind) ;    // CPU/CUDA JIT/PreJIT kernel
+    }
     return (info) ;
 }
 
@@ -1918,6 +1927,7 @@ GrB_Info GB_jitifyer_load_worker1
 (
     // output:
     void **dl_function,         // pointer to JIT kernel
+    int *kernel_kind,           // CPU/CUDA JIT/PreJIT
     // input:
     GB_jit_family family,       // kernel family
     const char *kname,          // kname for the kernel_name
@@ -1944,7 +1954,8 @@ GrB_Info GB_jitifyer_load_worker1
     #define GB_PREJIT_UNCHECKED(i) (((i) < 0) ? GB_PREJIT_CHECKED(i) : (i))
 
     int64_t k1 = -1, kk = -1 ;
-    (*dl_function) = GB_jitifyer_lookup (hash, encoding, suffix, &k1, &kk) ;
+    (*dl_function) = GB_jitifyer_lookup (hash, encoding, suffix, &k1, &kk,
+        kernel_kind) ;
     if ((*dl_function) != NULL)
     { 
         // found the kernel in the hash table
@@ -2127,9 +2138,9 @@ GrB_Info GB_jitifyer_load_worker1
     // load the kernel, compiling it if needed
     //--------------------------------------------------------------------------
 
-    GrB_Info info = GB_jitifyer_load_worker2 (dl_function, kernel_name, family,
-        kname, hash, encoding, suffix, semiring, monoid, op, op1, op2,
-        type1, type2, type3) ;
+    GrB_Info info = GB_jitifyer_load_worker2 (dl_function, kernel_kind,
+        kernel_name, family, kname, hash, encoding, suffix, semiring, monoid,
+        op, op1, op2, type1, type2, type3) ;
 
     return (info) ;
     #endif
@@ -2147,6 +2158,7 @@ GrB_Info GB_jitifyer_load_worker2
 (
     // output:
     void **dl_function,         // pointer to JIT kernel
+    int *kernel_kind,           // CPU/CUDA JIT (not PreJIT here)
     // input:
     char *kernel_name,          // kernel file name (excluding the path)
     GB_jit_family family,       // kernel family
@@ -2402,6 +2414,12 @@ GrB_Info GB_jitifyer_load_worker2
     // return the result
     //--------------------------------------------------------------------------
 
+    if (info == GrB_SUCCESS)
+    { 
+        bool is_cpu_kernel = (kcode < GB_JIT_CUDA_KERNEL) ;
+        (*kernel_kind) = is_cpu_kernel ? GB_STATS_JIT : GB_STATS_CUDA_JIT ;
+    }
+
     return (info) ;
     #else
     (*dl_function) = NULL ;
@@ -2429,11 +2447,14 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
     const char *suffix,
     // output
     int64_t *k1,            // location of unchecked kernel in PreJIT table
-    int64_t *kk             // location of hash entry in hash table
+    int64_t *kk,            // location of hash entry in hash table
+    int *kernel_kind        // GB_STATS_JIT, GB_STATS_PREJIT,
+                            // GB_STATS_CUDA_JIT, or GB_STATS_CUDA_PREJIT
 )
 {
 
     (*k1) = -1 ;
+    (*kernel_kind) = 6 ;
 
     if (GB_jit_table == NULL)
     { 
@@ -2443,6 +2464,7 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
 
     uint32_t suffix_len = encoding->suffix_len ;
     bool builtin = (bool) (suffix_len == 0) ;
+    GB_jit_kcode kcode = encoding->kcode ;
 
     // look up the entry in the hash table
     for (uint64_t k = hash ; ; k++)
@@ -2456,19 +2478,36 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
         }
         else if (e->hash == hash &&
             e->encoding.code == encoding->code &&
-            e->encoding.kcode == encoding->kcode &&
+            e->encoding.kcode == kcode &&
             e->encoding.suffix_len == suffix_len &&
             (builtin || (memcmp (e->suffix, suffix, suffix_len) == 0)))
         { 
             // found the right entry: return the corresponding dl_function
             int32_t my_k1 ;
+
             // if NJIT is enabled, this method can be called in parallel.
             // Another thread can be in the process of checking this same
             // kernel, so the prejit_index is read atomically.
             GB_ATOMIC_READ
-            my_k1 = e->prejit_index ;   // >= 0: unchecked JIT kernel
+            my_k1 = e->prejit_index ;
+
             (*k1) = (int64_t) my_k1 ;
             (*kk) = k ;
+
+            // determine the kind of this kernel
+            bool is_cpu_kernel = (kcode < GB_JIT_CUDA_KERNEL) ;
+            if (my_k1 == -1)
+            { 
+                // a JIT kernel (created at run time)
+                (*kernel_kind) = is_cpu_kernel ? GB_STATS_JIT :
+                    GB_STATS_CUDA_JIT ;
+            }
+            else
+            { 
+                // a PreJIT kernel (created when GraphBLAS was compiled)
+                (*kernel_kind) = is_cpu_kernel ? GB_STATS_PREJIT :
+                    GB_STATS_CUDA_PREJIT ;
+            }
             return (e->dl_function) ;
         }
         // otherwise, keep looking
@@ -2490,8 +2529,10 @@ bool GB_jitifyer_insert         // return true if successful, false if failure
     const char *suffix,         // suffix for user-defined types/operators
     void *dl_handle,            // library handle from GB_file_dlopen;
                                 // NULL for PreJIT
-    void *dl_function,          // function handle from GB_file_dlsym
+    void *dl_function,          // function handle from GB_file_dlsym, or
+                                // from the Kernels table for PreJIT kernels
     int32_t prejit_index        // index into PreJIT table; =>0 if unchecked.
+                                // -1 if run time JIT kernel
 )
 {
 

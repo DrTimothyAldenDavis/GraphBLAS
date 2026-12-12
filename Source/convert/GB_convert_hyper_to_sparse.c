@@ -284,6 +284,9 @@ GrB_Info GB_convert_hyper_to_sparse // convert hypersparse to sparse
 
     A->magic = GB_MAGIC ;
 
+    // the above work is on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // convert hyper to sparse
+
     //--------------------------------------------------------------------------
     // A is now sparse
     //--------------------------------------------------------------------------

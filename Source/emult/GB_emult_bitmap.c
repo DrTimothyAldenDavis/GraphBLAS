@@ -218,6 +218,7 @@ GrB_Info GB_emult_bitmap    // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
         #define GB_C_ISO 1
         #include "emult/template/GB_emult_bitmap_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // iso emult bitmap
 
     }
     else
@@ -257,6 +258,10 @@ GrB_Info GB_emult_bitmap    // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
             { 
                 #define GB_NO_PAIR
                 #include "binaryop/factory/GB_binop_factory.c"
+            }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // emult bitmap
             }
         }
         #endif

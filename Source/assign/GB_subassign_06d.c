@@ -109,6 +109,7 @@ GrB_Info GB_subassign_06d
         #undef  GB_MASK_STRUCT
         #undef  GB_C_ISO
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // subassign 06d iso
 
     }
     else
@@ -141,6 +142,10 @@ GrB_Info GB_subassign_06d
             { 
                 // C<A> = A
                 #include "assign/factory/GB_assign_factory.c"
+            }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // subassign 06d non-iso
             }
         }
         #endif
@@ -188,6 +193,7 @@ GrB_Info GB_subassign_06d
             #define GB_MASK_STRUCT Mask_struct
             #include "assign/template/GB_subassign_06d_template.c"
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // subassign 06d non-iso
         }
     }
 

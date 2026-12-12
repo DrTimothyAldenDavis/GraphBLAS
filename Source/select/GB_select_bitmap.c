@@ -117,6 +117,7 @@ GrB_Info GB_select_bitmap
             //------------------------------------------------------------------
 
             info = GB_select_positional_bitmap (C, A, ithunk, op, nthreads) ;
+
         }
         else
         { 
@@ -148,6 +149,10 @@ GrB_Info GB_select_bitmap
                 break ;
 
                 #include "select/factory/GB_select_entry_factory.c"
+                if (info == GrB_SUCCESS)
+                { 
+                    GB_Context_stats (GB_STATS_FACTORY) ;   // select
+                }
             }
             #endif
 

@@ -279,6 +279,9 @@ GrB_Info GB_AxB_dot3                // C<M> = A'*B using dot product method
         #include "mxm/template/GB_meta16_factory.c"
     }
 
+    // the above work is all on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // dot3 phase1
+
     #undef GB_DOT3
     #undef GB_DOT3_PHASE1
 
@@ -353,6 +356,10 @@ GrB_Info GB_AxB_dot3                // C<M> = A'*B using dot product method
         memcpy (C->x, cscalar, ctype->size) ;
         info = GB (_Adot3B__any_pair_iso) (C, M, Mask_struct, A, B,
             TaskList, ntasks, nthreads) ;
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // iso dot3
+        }
 
     }
     else
@@ -396,6 +403,7 @@ GrB_Info GB_AxB_dot3                // C<M> = A'*B using dot product method
 
             if (info == GrB_SUCCESS)
             {
+                GB_Context_stats (GB_STATS_FACTORY) ;   // dot3
                 GBURBLE (" factory ") ;
             }
         }
@@ -421,6 +429,7 @@ GrB_Info GB_AxB_dot3                // C<M> = A'*B using dot product method
             GB_BURBLE_MATRIX (C, "(generic C<M>=A'*B) ") ;
             #include "mxm/factory/GB_AxB_dot_generic.c"
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // dot3
         }
     }
 

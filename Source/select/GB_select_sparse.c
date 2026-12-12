@@ -243,6 +243,10 @@ GrB_Info GB_select_sparse
             // launch the switch factory
             #include "select/factory/GB_select_entry_factory.c"
             #undef  GB_SEL_WORKER
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // select phase1
+            }
         }
         #endif
 
@@ -372,6 +376,10 @@ GrB_Info GB_select_sparse
 
             // launch the switch factory
             #include "select/factory/GB_select_entry_factory.c"
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // select phase2
+            }
         }
         #endif
 

@@ -493,14 +493,20 @@ struct GB_Context_opaque    // content of GxB_Context
     // OpenMP thread(s):
     double chunk ;          // chunk size for # of threads for small problems
     int32_t nthreads_max ;  // max # threads to use in this call to GraphBLAS
+    // ---------------------//
     // GPU(s):
     int32_t ngpus ;         // # of GPUs available to use in this context
                             // (in range 0 to GxB_NARENAS_GPU)
     uint16_t gpu_ids [GxB_NARENAS_GPU] ;   // using GPUs gpu_ids [0..ngpus-1],
                             // or no GPU if ngpus == 0.
+    // ---------------------//
     // arena:
     int32_t header_arena ;  // memory allocator to use for headers
     int32_t data_arena ;    // memory allocator to use for matrix data
+    // ---------------------//
+    // statistics on how many kernels have been called of each kind
+    #define GB_STATS_SIZE   7   /* size of Context->stats */
+    int64_t stats [GB_STATS_SIZE] ;
 } ;
 
 //------------------------------------------------------------------------------

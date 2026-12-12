@@ -117,6 +117,8 @@ J400 = {4,0,0,0} ;
 F100 = {4,4,0,0} ;
 %}
 
+GB_mex_stats_clear ;    % clear the stats counters (test coverage only)
+
 %===============================================================================
 % quick tests (< 1 sec)
 %===============================================================================
@@ -323,7 +325,6 @@ logstat ('test282'    ,t, J4   , F1   ) ; % argmax, index binary op
 logstat ('test249'    ,t, J40  , F10  ) ; % GxB_Context object
 logstat ('test196'    ,t, J4   , F1   ) ; % hypersparse concat
 logstat ('test250'    ,t, J44  , F10  ) ; % JIT tests, set/get, other tests
-logstat ('test145'    ,t, J42  , F11  ) ; % dot4 for C += A'*B
 logstat ('test229'    ,t, J4   , F1   ) ; % setElement
 logstat ('test209'    ,t, J4   , F1   , [0 1]) ; % iso/non-iso build
 logstat ('test224'    ,t, J4   , F1   ) ; % unpack/pack
@@ -425,6 +426,12 @@ set_malloc_debug (mdebug, 0) ;
 logstat ('test19'     ,t, J40  , F10  ) ; % GxB_subassign, many pending ops
 logstat ('test280(0)' ,t, J4   , F1   ) ; % subassign method 26
 
+% test145 test clears the global Tcov stats, so get them now
+stats = GB_mex_stats ;    % get the stat counters (test coverage only)
+
+set_malloc_debug (mdebug, 1) ;
+logstat ('test145'    ,t, J42  , F11  ) ; % dot4 for C += A'*B
+
 %===============================================================================
 % finalize
 %===============================================================================
@@ -433,4 +440,16 @@ logstat ('test280(0)' ,t, J4   , F1   ) ; % subassign method 26
 set_malloc_debug (mdebug, debug_save) ;
 t = toc (testall_time) ;
 fprintf ('\ntestall: all tests passed, total time %0.4g minutes\n', t / 60) ;
+
+if (sum (stats) > 0)
+    fprintf ('\nKernel counts:\n') ;
+    fprintf ('    factory:      %d\n', stats (1)) ;
+    fprintf ('    jit:          %d\n', stats (2)) ;
+    fprintf ('    PreJIT:       %d\n', stats (3)) ;
+    fprintf ('    generic:      %d\n', stats (4)) ;
+%   not yet tested via MATLAB
+%   fprintf ('    CUDA factory: %d\n', stats (5)) ;
+%   fprintf ('    CUDA JIT:     %d\n', stats (6)) ;
+%   fprintf ('    CUDA PreJIT : %d\n', stats (7)) ;
+end
 

@@ -1,7 +1,7 @@
 
 \newpage
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Performance} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Performance} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \label{perf}
 
@@ -11,19 +11,34 @@ performance pitfalls you can hit when using SuiteSparse:GraphBLAS, and how to
 avoid them (or at least know when you've encountered them).
 
 %-------------------------------------------------------------------------------
-\subsection{The burble is your friend}
+\subsection{Finding JIT compiler errors and slow or generic kernels}
 %-------------------------------------------------------------------------------
 
-Turn on the burble with \verb'GrB_set (GrB_GLOBAL, true, GxB_BURBLE)'.  You will get a
-single line of output from each (significant) call to GraphBLAS.
+Generic kernels are the last resort in GraphBLAS, and can be very slow.  Use
+the \verb'GxB_Context' to get the counts of the number of factory, jit, prejit,
+and generic kernels, with the \verb'GxB_CONTEXT_STATS' field.  See
+Sections~\ref{context} and \ref{get_set_context}.  If the number of generic
+kernels is higher than expected, you can track down where this occurs with the
+burble.  The other kernel types (factory, jit, and prejit) are compiled
+specifically for the data types, matrix formats, and operators used, so they
+are typically very fast.
+
+Turn on the burble with \verb'GrB_set (GrB_GLOBAL, true, GxB_BURBLE)'.  You
+will get a single line of output from each (significant) call to GraphBLAS.
 The burble output can help you detect when you are likely using sub-optimal
-methods, as described in the next sections.
-When the JIT is in use the burble reports when a JIT kernel is run (which
-is quick), loaded for the first time (which takes a small amount of time),
-and when a JIT kernels is compiled (which can take a few tenths of a second
-or more).  The compiler command is printed in full.  If you encounter a
-compiler error, you can cut-and-paste the compiler command while outside
-of your application to help track down the compiler error.
+methods, as described in the next sections.  When the JIT is in use the burble
+reports when a JIT kernel is run (which is quick), loaded for the first time
+(which takes a small amount of time), and when a JIT kernels is compiled (which
+can take a few tenths of a second or more).  The compiler command is printed in
+full in the burble, along with any compile error messages.  If you encounter a
+compiler error, you can cut-and-paste the compiler command while outside of
+your application to help track down the compiler error.
+
+Kernels (even factory, jit, or prejit ones) can be slow if they are forced to
+do more work than you expect.  For example, sometimes GraphBLAS must transpose
+its input matrices before computing with them.  These transposes are costly to
+compute, but are discarded after they are used.  It can be faster to compute
+the transpose explicitly and use it for repeated calls to GraphBLAS.
 
 %-------------------------------------------------------------------------------
 \subsection{Data types and typecasting: use the JIT}
@@ -315,9 +330,10 @@ above assignment in O(1) time and space, independent of the dimension of
 
 If the JIT is disabled, these will be slow.  With the JIT enabled, data types
 and operators are just as fast as built-in types and operators.  A CUDA JIT for
-the GPU is in progress, collaboration with Joe Eaton and Corey Nolet.
-GPU kernels are not yet in production.
-A SYCL/OpenCL JIT is under consideration, but work has not yet been started.
+the GPU is in progress, collaboration with Joe Eaton, Corey Nolet, Michel
+Pelletier, Roi Lipman, Piotr Luszscek, Vidith Madhu, and Gabe Gomez.  GPU
+kernels are not yet in production.  A SYCL/OpenCL JIT is under consideration,
+but work has not yet been started.
 
 %-------------------------------------------------------------------------------
 \subsection{About NUMA systems}
@@ -325,9 +341,8 @@ A SYCL/OpenCL JIT is under consideration, but work has not yet been started.
 
 I have tested this package extensively on multicore single-socket systems, but
 have not yet optimized it for multi-socket systems with a NUMA architecture.
-That will be done in a future release.  If you publish benchmarks
-with this package, please state the SuiteSparse:GraphBLAS version, and a caveat
-if appropriate.  If you see significant performance issues when going from a
-single-socket to multi-socket system, I would like to hear from you so I can
-look into it.
+If you publish benchmarks with this package, please state the
+SuiteSparse:GraphBLAS version, and a caveat if appropriate.  If you see
+significant performance issues when going from a single-socket to multi-socket
+system, I would like to hear from you so I can look into it.
 

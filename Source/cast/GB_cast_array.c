@@ -107,6 +107,11 @@ GrB_Info GB_cast_array          // typecast an array
 
         #define GB_EXCLUDE_SAME_TYPES
         #include "apply/factory/GB_twotype_factory.c"
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // cast array
+        }
+
     }
     #endif
 
@@ -138,6 +143,7 @@ GrB_Info GB_cast_array          // typecast an array
             cast_A_to_C (Cx +((pC)*csize), Ax +((pA)*asize), asize)
         #include "apply/template/GB_apply_unop_ip_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_GENERIC) ;   // cast array
     }
 
     return (info) ;

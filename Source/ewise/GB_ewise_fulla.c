@@ -105,6 +105,10 @@ GrB_Info GB_ewise_fulla        // C += A+B, all matrices full
             #define GB_BINOP_SUBSET
             #include "binaryop/factory/GB_binop_factory.c"
         }
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // ewise fulla
+        }
     }
     #endif
 

@@ -123,6 +123,8 @@ GrB_Info GB_subassign_zombie
         }
     }
 
+    GB_Context_stats (GB_STATS_FACTORY) ;   // subassign zombie
+
     //--------------------------------------------------------------------------
     // free workspace and return result
     //--------------------------------------------------------------------------

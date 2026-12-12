@@ -167,6 +167,7 @@ GrB_Info GB_select_positional_phase2
         }
     }
 
+    GB_Context_stats (GB_STATS_FACTORY) ;   // positional select phase2
     return (GrB_SUCCESS) ;
 }
 

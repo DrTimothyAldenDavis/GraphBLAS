@@ -434,6 +434,7 @@ GrB_Info GB_wait                // finish all pending computations
                 }
             }
         }
+        GB_Context_stats (GB_STATS_FACTORY) ;   // wait: check hyper hash
 
         if (hsame)
         { 

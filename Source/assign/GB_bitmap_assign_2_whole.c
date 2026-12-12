@@ -97,6 +97,7 @@ GrB_Info GB_bitmap_assign_2_whole   // C bitmap, M bitmap/full, no accum
     //--------------------------------------------------------------------------
 
     GBURBLE ("(generic assign) ") ;
+    GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap assign 2 whole
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
     #define GB_GENERIC

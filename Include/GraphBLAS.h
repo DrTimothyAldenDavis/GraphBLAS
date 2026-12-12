@@ -162,7 +162,7 @@
 //------------------------------------------------------------------------------
 
 #ifndef GRAPHBLAS_HAS_CUDA
-#define GRAPHBLAS_HAS_CUDA
+/* #undef GRAPHBLAS_HAS_CUDA */
 #endif
 
 //------------------------------------------------------------------------------
@@ -1771,6 +1771,8 @@ typedef enum    // GxB_Context_Field
     GxB_CONTEXT_NGPUS = GxB_NGPUS,        // # of GPU(s) to use
     GxB_CONTEXT_GPU_IDS = GxB_GPU_IDS,    // list of GPU(s) to use
 
+    // kernel statistics
+    GxB_CONTEXT_STATS = 7099,       // stats on # of kernels called
 }
 GxB_Context_Field ;
 #endif

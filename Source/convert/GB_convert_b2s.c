@@ -198,6 +198,9 @@ GrB_Info GB_convert_b2s   // extract CSC/CSR or triplets from bitmap
     GB_cumsum (Cp, Cp_is_32, avdim, cnvec_nonempty, nth, data_arena, Werk) ;
     ASSERT (GB_IGET (Cp, avdim) == A->nvals) ;
 
+    // the above work is all on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // convert_b2s
+
     //--------------------------------------------------------------------------
     // gather the pattern and values from the bitmap
     //--------------------------------------------------------------------------
@@ -215,6 +218,7 @@ GrB_Info GB_convert_b2s   // extract CSC/CSR or triplets from bitmap
         #define GB_COPY(Cx,pC,Ax,pA)
         #include "convert/template/GB_convert_b2s_template.c"
         info = GrB_SUCCESS ;
+        GB_Context_stats (GB_STATS_FACTORY) ;   // convert_b2s symbolic
 
     }
     else
@@ -275,6 +279,10 @@ GrB_Info GB_convert_b2s   // extract CSC/CSR or triplets from bitmap
                     default:;
                 }
             }
+            if (info == GrB_SUCCESS)
+            { 
+                GB_Context_stats (GB_STATS_FACTORY) ;   // convert_b2s
+            }
             #endif
         }
 
@@ -307,6 +315,7 @@ GrB_Info GB_convert_b2s   // extract CSC/CSR or triplets from bitmap
                 cast_A_to_C (Cx +(pC)*csize, Ax +(pA)*asize, asize)
             #include "convert/template/GB_convert_b2s_template.c"
             info = GrB_SUCCESS ;
+            GB_Context_stats (GB_STATS_GENERIC) ;   // convert_b2s
         }
     }
 

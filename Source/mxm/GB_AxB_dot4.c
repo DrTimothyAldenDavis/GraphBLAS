@@ -255,6 +255,10 @@ GrB_Info GB_AxB_dot4                // C+=A'*B, dot product method
         {
             #include "mxm/factory/GB_AxB_factory.c"
         }
+        if (info == GrB_SUCCESS)
+        { 
+            GB_Context_stats (GB_STATS_FACTORY) ;   // dot4
+        }
     }
     #endif
 

@@ -221,6 +221,9 @@ GrB_Info GB_Matrix_diag     // build a diagonal matrix from a vector
         }
     }
 
+    // the above work is all on the CPU, as factory work
+    GB_Context_stats (GB_STATS_FACTORY) ;   // matrix diag
+
     //--------------------------------------------------------------------------
     // finalize the matrix C
     //--------------------------------------------------------------------------

@@ -119,6 +119,7 @@ GrB_Info GB_emult_08_phase1                 // count nnz in each C(:,j)
 
     (*Cp_handle) = Cp ;
     (*Cp_mem_handle) = Cp_mem ;
+    GB_Context_stats (GB_STATS_FACTORY) ;   // emult 08 phase1
     return (GrB_SUCCESS) ;
 }
 

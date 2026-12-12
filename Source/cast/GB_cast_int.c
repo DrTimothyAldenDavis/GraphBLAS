@@ -7,6 +7,8 @@
 
 //------------------------------------------------------------------------------
 
+// TODO: do this on CUDA if the arena is on the GPU
+
 #include "GB.h"
 
 void GB_cast_int                // parallel memcpy/cast of integer arrays

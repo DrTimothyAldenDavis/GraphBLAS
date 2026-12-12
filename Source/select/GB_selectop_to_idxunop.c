@@ -227,7 +227,7 @@ GrB_Info GB_selectop_to_idxunop
         }
         GB_cast_matrix ((GrB_Matrix) NewThunk, (GrB_Matrix) Thunk) ;
     }
-    
+
     ASSERT_MATRIX_OK ((GrB_Matrix) NewThunk, "new thunk", GB0) ;
 
     //--------------------------------------------------------------------------

@@ -95,6 +95,7 @@ GrB_Info GB_assign_zombie2
     // return result
     //--------------------------------------------------------------------------
 
+    GB_Context_stats (GB_STATS_FACTORY) ;   // assign zombie2
     C->nzombies = nzombies ;
     return (GrB_SUCCESS) ;
 }

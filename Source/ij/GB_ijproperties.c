@@ -348,6 +348,9 @@ GrB_Info GB_ijproperties        // check I and determine its properties
             Icolon [GxB_INC  ] = 1 ;
             Icolon [GxB_END  ] = imax ;
         }
+    
+        // the above work is all on the CPU, as factory work
+        GB_Context_stats (GB_STATS_FACTORY) ;   // GB_ijproperties
     }
 
     //--------------------------------------------------------------------------
