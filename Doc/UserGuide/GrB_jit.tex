@@ -337,9 +337,11 @@ file system.  If using Windows, you must use an NTFS filesystem, not FAT or
 exFAT.  This was revised in GraphBLAS v10.6.0 and later.  Versions 10.1 to
 10.5 required different cache folders for each user process.
 
-Note that even in GraphBLAS v10.6.0 and later, each process must be using
-the exact same version of GraphBLAS to share JIT caches.  Sharing the JIT
-cache between different versions of GraphBLAS will fail.
+Note that even in GraphBLAS v10.6.0 and later, each process must be using the
+exact same version of GraphBLAS to share JIT caches and they should also be
+using the same C/C++ compiler and be on the same computer system architecture.
+Sharing the JIT cache between different versions of GraphBLAS, or between
+systems with different kinds of CPUs, will fail.
 
 %----------------------------------------
 \subsubsection{\sf GxB\_JIT\_ERROR\_FALLBACK}
