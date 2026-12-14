@@ -39,7 +39,8 @@
 //      another kernel will scan all of A and use binary search to look up
 //      entries in M.
 
-// FIXME: for CUPTI metrics only:
+// the kernel renaming is for CUPTI metrics only, but it is always done
+// since it has no performance implications:
 #if ( GB_SET_UNION || GB_SET_EWISEUNION )
 
     #define GB_cuda_ewise_sparse_phase1 GB_cuda_ewise_union_phase1
@@ -107,7 +108,7 @@
 //      independent of other tasks, because of the merge-path construction in
 //      phase 2.
 
-// phase 4 (CPU):  compute the cumulative sum of |C_t|.  This gives the total
+// phase 4 (GPU):  compute the cumulative sum of |C_t|.  This gives the total
 //      size of C.  Allocate C (Ci, Cj, Cx, each of size cnz).  Cj will be
 //      compressed later into Cp and Ch, much like the CUDA builder kernel.
 
@@ -158,7 +159,7 @@
 
 #define CHUNK_DELTA_MASK1 (CHUNKSIZE1 - 1)
 
-// A+B: workspace is now plain device memory (cudaMallocAsync), freed stream-
+// workspace is now plain device memory (cudaMallocAsync), freed stream-
 // ordered.  C->p / C->h stay managed (part of the result), freed by GraphBLAS.
 #define GB_FREE_WORKSPACE                                       \
 {                                                               \
@@ -1435,11 +1436,11 @@ __global__ void GB_cuda_ewise_sparse_phase7
 // GB_cuda_ewise_sparse_escan: single-thread exclusive prefix sum, on the device
 //------------------------------------------------------------------------------
 
-// A+B: replaces the two host cumsum loops (phase 4 over Task_Cstart, phase 7
-// prologue over JDeltaSum -- the source flags "do it on the GPU?").  X holds
-// per-task / per-chunk counts; on return X[i] is the exclusive prefix, X[n] =
-// *total = sum.  Keeps the small offset arrays device-resident (no round trip);
-// only the scalar *total is copied back, to size C.
+// Computes two cumsums (phase 4 over Task_Cstart, phase 7 prologue over
+// JDeltaSum.  X holds per-task / per-chunk counts; on return X[i] is the
+// exclusive prefix, X[n] = *total = sum.  Keeps the small offset arrays
+// device-resident (no round trip); only the scalar *total is copied back, to
+// size C.
 
 template <typename T>
 __global__ void GB_cuda_ewise_sparse_escan (T *X, int64_t n, int64_t *total)
@@ -1487,7 +1488,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     int data_arena = GxB_NARENAS + device ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
-    // A+B: GPU-only workspace lives in plain device memory (cudaMallocAsync),
+    // GPU-only workspace lives in plain device memory (cudaMallocAsync),
     // never managed, so it never migrates.  Only the output C stays managed.
     int64_t *Task_Astart = NULL ;   // device (GPU-only)
     int64_t *Task_Bstart = NULL ;   // device (GPU-only)
@@ -1511,7 +1512,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
 
     CUDA_OK (cudaSetDevice (device)) ;
 
-    // A+B: keep the async-malloc pool resident across calls, so per-call device
+    // keep the async-malloc pool resident across calls, so per-call device
     // scratch is a pool hit, not a driver cudaMalloc/cudaFree round-trip.
     // Implication: one call's peak scratch (~6-10 bytes per entry of C, plus a
     // few percent of |A|+|B|) then stays reserved on the device between calls,
@@ -1591,6 +1592,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     // phase4 (GPU): exclusive cumsum of size C on-device; only cnz comes back
     //--------------------------------------------------------------------------
 
+    // KERNEL LAUNCH 4: phase4.
     GB_cuda_ewise_sparse_escan<int64_t> <<<1, 1, 0, stream>>>
         (Task_Cstart, ntasks, d_total) ;
     CUDA_OK (cudaGetLastError ( )) ;
@@ -1613,7 +1615,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     CUDA_OK (cudaMallocAsync (&W_0, (cnz + 1) * sizeof (GB_Cj_TYPE), stream)) ;
     GB_Cj_TYPE *Cj = ((GB_Cj_TYPE *) W_0) + 1 ;
 
-    // KERNEL LAUNCH 4: phase5.  No barrier: phase6 is stream-ordered.
+    // KERNEL LAUNCH 5: phase5.  No barrier: phase6 is stream-ordered.
     GB_cuda_ewise_sparse_phase5 <<<grid, block5, 0, stream>>>
     (
         /* outputs: */ C, Cj,
@@ -1650,14 +1652,15 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
         JDelta = ((uint16_t *) W_6) + 1 ;
         JDeltaSum = ((GB_Cp_TYPE *) W_7) + 1 ;
 
-        // KERNEL LAUNCH 5: phase6.  No barrier.
+        // KERNEL LAUNCH 6: phase6.  No barrier.
         GB_cuda_ewise_sparse_phase6 <<<grid, block6, 0, stream>>>
             (/* outputs: */ JDelta, JDeltaSum,
              /* inputs:  */ Cj, cnz, nchunks_in_C) ;
         CUDA_OK (cudaGetLastError ( )) ;
 
-        // phase 7 prologue (GPU): exclusive cumsum of JDeltaSum on the device;
-        // only cnvec comes back, to size C->p and C->h  (was CPU FIXME loop)
+        // KERNEL LAUNCH 7: phase 7 prologue (GPU).  No barrier.
+        // exclusive cumsum of JDeltaSum on the device;
+        // only cnvec comes back, to size C->p and C->h
         GB_cuda_ewise_sparse_escan<GB_Cp_TYPE> <<<1, 1, 0, stream>>>
             (JDeltaSum, nchunks_in_C, d_total) ;
         CUDA_OK (cudaGetLastError ( )) ;
@@ -1706,7 +1709,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     else
     {
         // C is a hypersparse matrix
-        // KERNEL LAUNCH 6: phase7.  No barrier here (see final sync below).
+        // KERNEL LAUNCH 8: phase7.  No barrier here (see final sync below).
         GB_cuda_ewise_sparse_phase7 <<<grid, block6, 0, stream>>>
             (C, JDelta, JDeltaSum, Cj, cnz, nchunks_in_C) ;
         CUDA_OK (cudaGetLastError ( )) ;

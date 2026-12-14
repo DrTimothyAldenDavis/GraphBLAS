@@ -21,6 +21,8 @@
     {                                                                       \
         GrB_Info info = (cuda_error == cudaErrorMemoryAllocation) ?         \
             GrB_OUT_OF_MEMORY : GxB_GPU_ERROR ;                             \
+        printf ("GPU error: %s, line %d: %d\n", __FILE__, __LINE__,         \
+            (int) cuda_error) ;                                             \
         GB_FREE_ALL ;                                                       \
         return (info) ;                                                     \
     }                                                                       \

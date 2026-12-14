@@ -132,9 +132,9 @@ GrB_Info GB_emult           // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
         // operands sorted (not jumbled).  The wait above only removed zombies
         // and pending tuples ("jumbled is OK"), so enforce the sorted
         // precondition here before dispatching to the GPU.
-        GB_MATRIX_WAIT_IF_JUMBLED (M) ;
-        GB_MATRIX_WAIT_IF_JUMBLED (A) ;
-        GB_MATRIX_WAIT_IF_JUMBLED (B) ;
+        GB_MATRIX_WAIT (M) ;
+        GB_MATRIX_WAIT (A) ;
+        GB_MATRIX_WAIT (B) ;
 
         // Note: using GB_cuda_add_branch, for CUDA eWiseMult;
         // rename it GB_cuda_ewise_branch.

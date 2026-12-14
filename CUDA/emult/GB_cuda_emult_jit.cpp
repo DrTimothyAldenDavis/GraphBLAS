@@ -51,6 +51,9 @@ GrB_Info GB_cuda_emult_jit
     // get the kernel function pointer, loading or compiling it if needed
     //--------------------------------------------------------------------------
 
+    // FIXME: use another *_jit wrapper; no logical like this should appear
+    // in a *_jit method.
+
     // use the binary-search (vssp) kernel when nnz(B) >> nnz(A), else merge
     const char *kname = use_vssp ? "cuda_ewise_vssp" : "cuda_ewise_sparse" ;
 

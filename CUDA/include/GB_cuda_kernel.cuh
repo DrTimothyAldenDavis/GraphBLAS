@@ -2,9 +2,7 @@
 // GraphBLAS/CUDA/template/GB_cuda_kernel.cuh: definitions for CUDA JIT kernels
 //------------------------------------------------------------------------------
 
-// SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2025, All Rights Reserved.
-// This file: Copyright (c) 2024-2025, NVIDIA CORPORATION. All rights reserved.
-// SPDX-License-Identifier: Apache-2.0
+// SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2026, All Rights Reserved.
 
 //------------------------------------------------------------------------------
 
@@ -13,6 +11,11 @@
 // definitions.  It is not used outside of the CUDA JIT kernels.
 
 #pragma once
+
+// Suppress nvcc warnings about unused variables; JIT kernels can easily
+// declare them but not use them, depending on the #define's that configure a
+// particular instance of a JIT kernel.
+#pragma nv_diag_suppress 177
 
 //------------------------------------------------------------------------------
 // C++ and CUDA #include files

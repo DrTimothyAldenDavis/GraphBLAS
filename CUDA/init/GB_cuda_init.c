@@ -15,6 +15,8 @@
 #include "GB.h"
 #include <cuda.h>
 
+#define GB_DEBUG    /* fixme for CUDA: remove this */
+
 GrB_Info GB_cuda_init (void)
 {
     GrB_Info info ;
