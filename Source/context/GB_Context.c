@@ -327,8 +327,8 @@ int32_t GB_Context_gpu_ids              // return # of GPUs to use
 // GB_Context_gpu_ids_set: set list of GPUs in a Context
 GrB_Info GB_Context_gpu_ids_set
 (
-    GxB_Context Context,
-    int32_t gpu_ids [GxB_NARENAS_GPU],  // list of GPU ids to use
+    GxB_Context Context,                // if NULL, using GxB_CONTEXT_WORLD
+    int32_t gpu_ids [GxB_NARENAS_GPU],  // GPU ids to use (if NULL use all)
     int32_t ngpus                       // # of GPUs to use (if <0 use all)
 )
 {

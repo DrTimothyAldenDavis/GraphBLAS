@@ -18,31 +18,41 @@
 GrB_Info GB_cuda_init (void)
 {
     GrB_Info info ;
-    // get the GPU properties
-//  printf ("cuInit:\n") ;
-//  CUresult cu = cuInit (0) ;
-//  char *cu_string = NULL ;
-//  cuGetErrorString (cu, &cu_string) ;
-//  printf ("cuInit result: %d [%s]\n", cu, cu_string) ;
 
-//  printf ("GB_cuda_init, getting gpu count:\n") ;
+#ifdef GB_DEBUG
+    // get the GPU properties
+    printf ("cuInit:\n") ;
+    CUresult cu = cuInit (0) ;
+    char *cu_string = NULL ;
+    cuGetErrorString (cu, &cu_string) ;
+    printf ("cuInit result: %d [%s]\n", cu, cu_string) ;
+    printf ("GB_cuda_init, getting gpu count:\n") ;
+#endif
+
     GB_Global_gpu_count_set ( ) ;
     int gpu_count = GB_Global_gpu_count_get ( ) ;
 
-//  int result = system ("/usr/bin/nvidia-smi") ;
-//  printf ("system ('/usr/bin/nvidia-smi') result: %d\n", result) ;
+#ifdef GB_DEBUG
+    int result = system ("/usr/bin/nvidia-smi") ;
+    printf ("system ('/usr/bin/nvidia-smi') result: %d\n", result) ;
+#endif
 
     if (gpu_count == 0)
     { 
         // abort for now; remove this test in production
+        #ifdef GB_DEBUG
         printf ("NO GPUS!\n") ;
         fprintf (stderr, "NO GPUS!\n") ;
         fflush (stdout) ;
         fflush (stderr) ;
         abort ( ) ;
+        #endif
         return (GrB_SUCCESS) ;
     }
+
+#ifdef GB_DEBUG
     printf ("GPU count: %d\n", gpu_count) ;
+#endif
 
     for (int device = 0 ; device < gpu_count ; device++)
     {
