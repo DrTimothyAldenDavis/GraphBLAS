@@ -127,6 +127,15 @@ GrB_Info GB_emult           // C=A.*B, C<M>=A.*B, or C<!M>=A.*B
     if (GB_cuda_add_branch (&device, C, ctype, M, Mask_struct, Mask_comp,
         A, B, op))
     {
+        // The CUDA eWise kernels binary-search / merge-path over A and B, and
+        // the masked path reads M in GB_cuda_mask_assign; all require their
+        // operands sorted (not jumbled).  The wait above only removed zombies
+        // and pending tuples ("jumbled is OK"), so enforce the sorted
+        // precondition here before dispatching to the GPU.
+        GB_MATRIX_WAIT_IF_JUMBLED (M) ;
+        GB_MATRIX_WAIT_IF_JUMBLED (A) ;
+        GB_MATRIX_WAIT_IF_JUMBLED (B) ;
+
         // Note: using GB_cuda_add_branch, for CUDA eWiseMult;
         // rename it GB_cuda_ewise_branch.
         info = GB_cuda_emult (C, ctype, C_is_csc, M, Mask_struct, Mask_comp,
