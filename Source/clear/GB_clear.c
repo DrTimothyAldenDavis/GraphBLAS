@@ -62,9 +62,11 @@ GrB_Info GB_clear           // clear a matrix, type and dimensions unchanged
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     int sparsity_control = GB_sparsity_control (A->sparsity_control, A->vdim) ;
     if (((sparsity_control & (GxB_SPARSE + GxB_HYPERSPARSE)) == 0)
-        && GB_IS_BITMAP (A))
+        && GB_IS_BITMAP (A) && !GB_is_shallow (A))
     { 
-        // A should remain bitmap
+        // A should remain bitmap.  If A has read-only (shallow) components,
+        // A->b must not be modified; A is cleared below instead, which
+        // removes them and gives A a new bitmap.
         GB_memset (A->b, GB_arena (A->b_mem), 0, GB_nnz_held (A),
             nthreads_max) ;
         A->nvals = 0 ;
