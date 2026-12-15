@@ -102,7 +102,8 @@ void GB_macrofy_ewise           // construct all macros for GrB_eWise
         kcode == GB_JIT_KERNEL_EMULT4 ||
         kcode == GB_JIT_KERNEL_EMULT_BITMAP ||
         kcode == GB_JIT_KERNEL_EMULT8 ||
-        kcode == GB_JIT_CUDA_KERNEL_EMULT_SPARSE
+        kcode == GB_JIT_CUDA_KERNEL_EMULT_SPARSE ||
+        kcode == GB_JIT_CUDA_KERNEL_EMULT_VSSP
         ) ;
 
     if (is_eWiseUnion)

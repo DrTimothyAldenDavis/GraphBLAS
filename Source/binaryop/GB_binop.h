@@ -32,6 +32,7 @@ GrB_BinaryOp GB_flip_binop  // flip a binary operator
 (
     // input:
     GrB_BinaryOp op,        // binary operator to flip
+    const bool ewise,       // if true: ewise method; otherwise mxm
     // input/output:
     bool *flipxy            // true on input, set to false if op is flipped
 ) ;

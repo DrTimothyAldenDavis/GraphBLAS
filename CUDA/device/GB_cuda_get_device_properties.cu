@@ -103,8 +103,11 @@ bool GB_cuda_get_device_properties  // true if OK, false if failure
     prop->compute_capability_major = compute_capability_major ;
     prop->compute_capability_minor = compute_capability_minor ;
 
-    printf ("\nDevice: %d: memory: %ld SMs: %d compute: %d.%d\n",   // FIXME
-        device, prop->total_global_memory, prop->number_of_sms,
+    double mem = (double) prop->total_global_memory /
+        pow ((double) 2, (double) 30) ;
+
+    printf ("Device: %d: memory: %6.1f GB SMs: %d compute: %d.%d\n", // FIXME
+        device, mem, prop->number_of_sms,
         prop->compute_capability_major, prop->compute_capability_minor) ;
 
     //--------------------------------------------------------------------------

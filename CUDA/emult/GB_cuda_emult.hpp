@@ -27,7 +27,24 @@ GrB_Info GB_cuda_emult_jit
     const void *theta,
     const GrB_BinaryOp binaryop,
     const bool flipij,
-    const bool use_vssp,
+    // CUDA stream and launch parameters:
+    int device,
+    cudaStream_t stream,
+    int32_t gridsz
+) ;
+
+GrB_Info GB_cuda_emult_vssp_jit
+(
+    // output:
+    GrB_Matrix C,
+    // input:
+    const bool C_iso,
+    const GrB_Matrix A,
+    const GrB_Matrix B,
+    const void *theta,
+    const GrB_BinaryOp binaryop,
+    const bool flipij,
+    const bool flipxy,
     // CUDA stream and launch parameters:
     int device,
     cudaStream_t stream,

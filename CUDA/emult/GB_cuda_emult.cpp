@@ -134,23 +134,63 @@ GrB_Info GB_cuda_emult
         // When B is far denser than A, the very-sparse (vssp) kernel scans A
         // and binary-searches B, which is much faster than merging all of A
         // and B.  The crossover ratio mirrors the CPU emult (GB_emult_08bcd
-        // uses 32).  vssp is used only here, for the unmasked C=A.*B; the
-        // masked path and the symmetric case (nnz(A) >> nnz(B)) use merge.
+        // uses 32).  If nnz (A) >> nnz (B), then the vssp method is used but
+        // with A and B flipped.  The vssp kernel is only used if there is
+        // no mask.
+
         bool use_vssp = (bnz > 32 * anz) ;
+        bool use_vssp_flipped = (anz > 32 * bnz) ;
 
         // size the grid, then cap at 256 blocks per SM.  vssp is latency-bound,
         // so size it by the work (anz); merge is sized by the output (cnz).
-        int64_t raw_gridsz = use_vssp
-            ? GB_ICEIL (anz, 64)
-            : GB_ICEIL (cnz, GB_CUDA_ADD_CHUNKSIZE0) ;
+        int64_t raw_gridsz ;
+        bool flipxy = false ;
+
+        if (use_vssp)
+        { 
+//          printf ("\n==== vssp, not flipped\n") ;
+            raw_gridsz = GB_ICEIL (anz, /* FIXME: make this a #define: */ 64) ;
+        }
+        else if (use_vssp_flipped)
+        { 
+//          printf ("\n==== vssp, flipped\n") ;
+            raw_gridsz = GB_ICEIL (bnz, /* FIXME: make this a #define: */ 64) ;
+            flipxy = true ;
+        }
+        else
+        { 
+            raw_gridsz = GB_ICEIL (cnz, GB_CUDA_ADD_CHUNKSIZE0) ;
+        }
+
         int32_t gridsz = std::min (raw_gridsz, (int64_t) (number_of_sms * 256));
         gridsz = std::max (gridsz, 1) ;
 
-        GBURBLE ("(cuda emult, device %d, sms: %d, gridsz: %d, %s) ",
-            device, number_of_sms, gridsz, use_vssp ? "vssp" : "merge") ;
+        GBURBLE ("(cuda emult, device %d, sms: %d, gridsz: %d, %s) ", device,
+            number_of_sms, gridsz,
+            use_vssp ? "vssp" : (use_vssp_flipped ? "vssp flipped " : "merge"));
 
-        GB_OK (GB_cuda_emult_jit (C, C_iso, A, B, theta, op, flipij, use_vssp,
-            device, stream, gridsz)) ;
+        if (use_vssp)
+        { 
+            // A has far fewer entries than B; use the vssp kernel
+            GB_OK (GB_cuda_emult_vssp_jit (C, C_iso, A, B, theta, op, flipij,
+                false, device, stream, gridsz)) ;
+        }
+        else if (use_vssp_flipped)
+        { 
+            // B has far fewer entries than A; use the vssp kernel but with
+            // A and B flipped
+//          printf ("\n==== call vssp, flipped\n") ;
+            GrB_BinaryOp op2 = GB_flip_binop (op, true, &flipxy) ;
+//          GB_OK (GB_BinaryOp_check (op2, "op flipped", 5, NULL)) ;
+            GB_OK (GB_cuda_emult_vssp_jit (C, C_iso, B, A, theta, op2, flipij,
+                flipxy, device, stream, gridsz)) ;
+        }
+        else
+        { 
+            // use the merge-style ewise kernel
+            GB_OK (GB_cuda_emult_jit (C, C_iso, A, B, theta, op, flipij,
+                device, stream, gridsz)) ;
+        }
 
     }
     else
@@ -216,7 +256,7 @@ GrB_Info GB_cuda_emult
 
         // C = A2 .* B2
 //      printf ("\nCUDA C=A2.*B2\n") ;
-        GB_OK (GB_cuda_emult_jit (C, C_iso, A2, B2, theta, op, flipij, false,
+        GB_OK (GB_cuda_emult_jit (C, C_iso, A2, B2, theta, op, flipij,
             device, stream, gridsz)) ;
 //      printf ("\nCUDA C=A2.*B2 done\n") ;
 

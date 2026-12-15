@@ -1,11 +1,36 @@
 //------------------------------------------------------------------------------
-// GB_flip_binop:  flip a binary operator for GrB_mxm
+// GB_flip_binop:  flip a binary operator for GrB_mxm or ewise methods
 //------------------------------------------------------------------------------
 
 // SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2025, All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
 //------------------------------------------------------------------------------
+
+// Given an operator and a flipxy parameter: if flipxy is false, then the
+// operator is not flipped, and it is returned as-is.
+
+// If flipxy is true, then f(y,x) is to be computed.  This can be handled in
+// several ways:
+
+// If the operator is commutative (such as add or multiply), then f(x,y) is the
+// same as f(y,x).  In this case, the flipxy is returned as false and the op is
+// returned as-is.
+
+// If the operator is not commutative, then this method replaces a builtin
+// operator f with fnew, so that f(y,x) is fnew(x,y).  For example, if f is the
+// LT operator, f(y,x) = (y < x), and fnew(x,y) = (x > y) is the GT operator.
+// The value of flipxy is returned as false.
+
+// If the operator is a built-in positional operator such as firsti(aij,bij)=i,
+// then it is commutative for ewise methods (and returned as-is) but not when
+// used as the multiplicative operator in a semiring for mxm methods.  In both
+// cases, flipxy is returned as false, but the operator returned is different
+// for the ewise vs mxm methods.
+
+// If the operator cannot be flipped, it is returned as is, but flipxy is
+// left true for the caller.  This means the caller must handle the flip by
+// calling the operator as f(y,x), reversing the inputs to the operator.
 
 #include "GB.h"
 #include "binaryop/GB_binop.h"
@@ -14,6 +39,7 @@ GrB_BinaryOp GB_flip_binop  // flip a binary operator
 (
     // input:
     GrB_BinaryOp op,        // binary operator to flip
+    const bool ewise,       // if true: ewise method; otherwise mxm
     // input/output:
     bool *flipxy            // true on input, set to false if op is flipped
 )
@@ -23,9 +49,12 @@ GrB_BinaryOp GB_flip_binop  // flip a binary operator
     // quick return if binary op is not flipped
     //--------------------------------------------------------------------------
 
-    if (!(*flipxy))
+    if (!(*flipxy) ||
+        (ewise && GB_IS_BUILTIN_BINOP_CODE_POSITIONAL (op->opcode)))
     { 
-        // op is not flipped
+        // op is not flipped on input, or it is for an ewise method and
+        // the op is a built-in positional binary operator.
+        (*flipxy) = false ;     // use the op as-is, and turn off flipxy
         return (op) ;
     }
 

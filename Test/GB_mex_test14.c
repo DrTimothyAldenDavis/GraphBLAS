@@ -37,35 +37,39 @@ void mexFunction
     bool flipxy ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GxB_ISLT_BOOL, &flipxy) == GxB_ISGT_BOOL) ;
+    CHECK (GB_flip_binop (GxB_ISLT_BOOL, false, &flipxy) == GxB_ISGT_BOOL) ;
     CHECK (!flipxy) ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GxB_ISGT_BOOL, &flipxy) == GxB_ISLT_BOOL) ;
+    CHECK (GB_flip_binop (GxB_ISGT_BOOL, false, &flipxy) == GxB_ISLT_BOOL) ;
     CHECK (!flipxy) ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GxB_ISLE_BOOL, &flipxy) == GxB_ISGE_BOOL) ;
+    CHECK (GB_flip_binop (GxB_ISLE_BOOL, false, &flipxy) == GxB_ISGE_BOOL) ;
     CHECK (!flipxy) ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GxB_ISGE_BOOL, &flipxy) == GxB_ISLE_BOOL) ;
+    CHECK (GB_flip_binop (GxB_ISGE_BOOL, false, &flipxy) == GxB_ISLE_BOOL) ;
     CHECK (!flipxy) ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GrB_DIV_BOOL, &flipxy) == GxB_RDIV_BOOL) ;
+    CHECK (GB_flip_binop (GrB_DIV_BOOL, false, &flipxy) == GxB_RDIV_BOOL) ;
     CHECK (!flipxy) ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GxB_RDIV_BOOL, &flipxy) == GrB_DIV_BOOL) ;
+    CHECK (GB_flip_binop (GxB_RDIV_BOOL, false, &flipxy) == GrB_DIV_BOOL) ;
     CHECK (!flipxy) ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GrB_MINUS_BOOL, &flipxy) == GxB_RMINUS_BOOL) ;
+    CHECK (GB_flip_binop (GrB_MINUS_BOOL, false, &flipxy) == GxB_RMINUS_BOOL) ;
     CHECK (!flipxy) ;
 
     flipxy = true ;
-    CHECK (GB_flip_binop (GxB_RMINUS_BOOL, &flipxy) == GrB_MINUS_BOOL) ;
+    CHECK (GB_flip_binop (GxB_RMINUS_BOOL, false, &flipxy) == GrB_MINUS_BOOL) ;
+    CHECK (!flipxy) ;
+
+    flipxy = true ;
+    CHECK (GB_flip_binop (GxB_FIRSTI_INT32, true, &flipxy) == GxB_FIRSTI_INT32);
     CHECK (!flipxy) ;
 
     //--------------------------------------------------------------------------

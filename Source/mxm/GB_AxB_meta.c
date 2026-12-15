@@ -462,7 +462,7 @@ GrB_Info GB_AxB_meta                // C<M>=A*B meta algorithm
     GrB_Semiring semiring = &semiring_struct ;
     memcpy (semiring, semiring_in, sizeof (struct GB_Semiring_opaque)) ;
     semiring->header_mem = 0 ;  // static header
-    semiring->multiply = GB_flip_binop (semiring_in->multiply, &flipxy) ;
+    semiring->multiply = GB_flip_binop (semiring_in->multiply, false, &flipxy) ;
 
     opcode = semiring->multiply->opcode  ;
     op_is_first  = (opcode == GB_FIRST_binop_code) ;
