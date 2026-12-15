@@ -258,13 +258,24 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         GB_binop_pattern (&A_is_pattern, &B_is_pattern, false, opcode) ;
     }
 
+    // For GrB_eWiseAdd, entries in the intersection of A and B are typecasted
+    // into op->xtype and op->ytype, while entries in just A or just B are
+    // typecasted directly into op->ztype.  Thus, if these types differ, the
+    // typecast of AT and BT must wait, and be done in the call to GB_add.
+    // Otherwise, AT and BT can be typecasted during the transpose.
+    bool no_union = (eWiseAdd && !is_eWiseUnion) ;
+    GrB_Type AT_type = (no_union && op->xtype != op->ztype) ?
+        A->type : op->xtype ;
+    GrB_Type BT_type = (no_union && op->ytype != op->ztype) ?
+        B->type : op->ytype ;
+
     GrB_Matrix A1 = A ;
     if (A_transpose)
     { 
-        // AT = (xtype) A' or AT = (xtype) one (A')
+        // AT = (AT_type) A' or AT = (AT_type) one (A')
         GBURBLE ("(A transpose) ") ;
         GB_OK (GB_matrix_header_new (&AT, data_arena, data_arena)) ;
-        GB_OK (GB_transpose_cast (AT, op->xtype, T_is_csc, A, A_is_pattern,
+        GB_OK (GB_transpose_cast (AT, AT_type, T_is_csc, A, A_is_pattern,
             NULL, true, Werk)) ;
         A1 = AT ;
         ASSERT_MATRIX_OK (AT, "AT from transpose", GB0) ;
@@ -273,10 +284,10 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
     GrB_Matrix B1 = B ;
     if (B_transpose)
     { 
-        // BT = (ytype) B' or BT = (ytype) one (B')
+        // BT = (BT_type) B' or BT = (BT_type) one (B')
         GBURBLE ("(B transpose) ") ;
         GB_OK (GB_matrix_header_new (&BT, data_arena, data_arena)) ;
-        GB_OK (GB_transpose_cast (BT, op->ytype, T_is_csc, B, B_is_pattern,
+        GB_OK (GB_transpose_cast (BT, BT_type, T_is_csc, B, B_is_pattern,
             NULL, true, Werk)) ;
         B1 = BT ;
         ASSERT_MATRIX_OK (BT, "BT from transpose", GB0) ;
