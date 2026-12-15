@@ -31,7 +31,7 @@ SRC2 = $(notdir $(wildcard $(SRC)))
 OBJ = $(SRC2:.c=.o)
 LIBS = 
 I = -Itmp_include -I../Test -I../rmm_wrap -I../zstd -I../zstd/zstd_subset -I../lz4 -I../xxHash
-CPPFLAGS = $(I) -DGBNCPUFEAT -DGBCOVER $(MATLAB)
+CPPFLAGS = $(I) -DGBNCPUFEAT -DGBCOVER -DGBSTATS $(MATLAB)
 SO_OPTS = $(LDFLAGS)
 
 ifeq ($(UNAME),Darwin)

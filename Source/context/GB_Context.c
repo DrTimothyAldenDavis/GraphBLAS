@@ -63,7 +63,7 @@
 // thread-local-storage.
 bool GB_Context_disabled = false ;
 
-#ifdef GBCOVER
+#ifdef GBSTATS
 int64_t cover_stats [GB_STATS_SIZE] = { 0, 0, 0, 0, 0, 0, 0 } ;
 #endif
 
@@ -588,7 +588,7 @@ GrB_Info GB_Context_engaged
 void GB_Context_stats (int kind)
 { 
     if (kind < 0 || kind >= GB_STATS_SIZE) return ;
-    #ifdef GBCOVER
+    #ifdef GBSTATS
     {
         // Count the kernels globally if test coverage is enabled.  This is not
         // done in production because atomic updates can affect performance.
@@ -615,7 +615,7 @@ void GB_Context_stats_get (GxB_Context Context, int64_t *stats)
     if (GB_Context_disabled || Context == NULL || Context == GxB_CONTEXT_WORLD)
     { 
         // no statistics are done, except during test coverage
-        #ifdef GBCOVER
+        #ifdef GBSTATS
         if (Context == GxB_CONTEXT_WORLD)
         {
             memcpy (stats, cover_stats, GB_STATS_SIZE * sizeof (int64_t)) ;
@@ -636,7 +636,7 @@ void GB_Context_stats_clear (GxB_Context Context)
     if (GB_Context_disabled || Context == NULL || Context == GxB_CONTEXT_WORLD) 
     { 
         // no statistics are cleared, except during test coverage
-        #ifdef GBCOVER
+        #ifdef GBSTATS
         if (Context == GxB_CONTEXT_WORLD)
         {
             memset (cover_stats, 0, GB_STATS_SIZE * sizeof (int64_t)) ;

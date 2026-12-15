@@ -14,6 +14,7 @@
 
 // It serves the two set operations whose output is a subset of A:
 //   GB_SET_INTERSECTION : eWiseMult, and C<M>=A  (emit A(i,j) if B(i,j) found)
+//          FIXME: B is mask M, right?
 //   GB_SET_DIFFERENCE   : C<!M>=A, B is mask M   (emit A(i,j) if NOT found)
 // It is not used for GB_SET_UNION: there |C| ~ |B|, so a search saves nothing.
 
@@ -51,6 +52,8 @@
 #define CHUNKSIZE1 256
 #define LOG2_CHUNKSIZE1 8
 
+// FIXME: move these geometries to GB_cuda_geometry.h:
+
 // task size: # of A entries handled by one threadblock (equal slices of A).
 // Kept small so there are many tasks (occupancy); the finger in phase3/phase5
 // still keeps each thread's few contiguous entries in the same B column
@@ -70,7 +73,7 @@
 
 #define CHUNK_DELTA_MASK1 (CHUNKSIZE1 - 1)
 
-// A+B: the workspace arrays are now plain device memory (cudaMallocAsync), so
+// the workspace arrays are now plain device memory (cudaMallocAsync), so
 // they are freed stream-ordered.  C->p / C->h stay in managed memory (part of
 // the result) and are freed by GraphBLAS, not here.
 #define GB_FREE_WORKSPACE                                       \
@@ -122,6 +125,13 @@ template <typename T> __device__ __inline__ int64_t getk
 // insertion point.  *lo is the carried "finger": a lower bound from the
 // previous search in the same B column (rows ascend, so the match only moves
 // right).  Safe when *lo >= pB_end.
+
+// FIXME: if GB_IS_MASK_VALUED is 1 and "found" is true, then "found" needs to
+// be set to false if ((bool) Mx [GB_B_ISO ? 0 : pleft]) is false.  Mx is Bx,
+// except that it must use GB_M_TYPE not GB_B_TYPE.  B and M are the same
+// matrices, but GB_B_TYPE can be set to void if the ewise operator says B is
+// "pattern only".  GB_M_TYPE is always the type of the B input matrix,
+// independent of the operator.
 
 __device__ __inline__ bool vssp_find
 (
@@ -250,6 +260,9 @@ __global__ void GB_cuda_ewise_vssp_phase3
             // fingered binary search for row iA in B(:,j)
             bool found = vssp_find (iA, Bi, &lo, pB_end) ;
 
+            // FIXME: if GB_IS_MASK_VALUED is 1 then "found" need to be
+            // set to false if ((bool) Mx [GB_B_ISO ? 0 : pB]) is false.
+
             #if GB_SET_INTERSECTION
             AB_intersection += (found) ;
             #elif GB_SET_DIFFERENCE
@@ -358,6 +371,10 @@ __global__ void GB_cuda_ewise_vssp_phase5
                     lo = pB ;
                 }
                 bool found = vssp_find (iA, Bi, &lo, pB_end) ;
+
+            // FIXME: if GB_IS_MASK_VALUED is 1 then "found" need to be
+            // set to false if ((bool) Mx [GB_B_ISO ? 0 : pB]) is false.
+
                 #if GB_SET_INTERSECTION
                 pc += (found) ;
                 #elif GB_SET_DIFFERENCE
@@ -402,6 +419,10 @@ __global__ void GB_cuda_ewise_vssp_phase5
                     lo = pB ;
                 }
                 bool found = vssp_find (iA, Bi, &lo, pB_end) ;
+
+            // FIXME: if GB_IS_MASK_VALUED is 1 then "found" need to be
+            // set to false if ((bool) Mx [GB_B_ISO ? 0 : pB]) is false.
+
                 int64_t pb = lo ;   // match position (used only if found)
                 #if GB_SET_INTERSECTION
                 if (found)
@@ -521,7 +542,7 @@ __global__ void GB_cuda_ewise_vssp_phase7
 // GB_cuda_ewise_vssp_escan: single-thread exclusive prefix sum, on the device
 //------------------------------------------------------------------------------
 
-// A+B: replaces the two host cumsum loops (phase 4 over Task_Cstart, phase 7
+// replaces the two host cumsum loops (phase 4 over Task_Cstart, phase 7
 // prologue over JDeltaSum).  X[0..n-1] holds per-task / per-chunk counts; on
 // return X[i] is the exclusive prefix, X[n] = *total = sum.  Running it on the
 // device keeps the small offset arrays resident (no GPU->host->GPU round trip);
@@ -706,7 +727,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
     int data_arena = GxB_NARENAS + device ;
     uint64_t mem = GB_mem (data_arena, 0) ;
 
-    // A+B: GPU-only workspace lives in plain device memory (cudaMallocAsync),
+    // GPU-only workspace lives in plain device memory (cudaMallocAsync),
     // never managed, so it never migrates.  Only the output C stays managed.
     int64_t *A_slice_kfirst = NULL ;   // device, size A_slice_nchunks+1
     int64_t *Task_Cstart    = NULL ;   // device, size ntasks+1 (GPU-scanned)
@@ -725,7 +746,7 @@ GB_JIT_CUDA_KERNEL_EWISE_SPARSE_PROTO (GB_jit_kernel)
 
     CUDA_OK (cudaSetDevice (device)) ;
 
-    // A+B: keep the async-malloc pool resident across calls, so per-call device
+    // keep the async-malloc pool resident across calls, so per-call device
     // scratch is a pool hit, not a driver cudaMalloc/cudaFree round-trip.
     // Implication: one call's peak scratch (~6-10 bytes per entry of C, plus a
     // few percent of |A|+|B|) then stays reserved on the device between calls,

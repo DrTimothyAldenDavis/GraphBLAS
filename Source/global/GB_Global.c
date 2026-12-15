@@ -295,16 +295,19 @@ int GB_Global_mode_get (void)
 // nthreads_default
 //------------------------------------------------------------------------------
 
-// GrB_init sets this to omp_get_max_threads ( ).  Setting GxB_NTHREADS to
-// zero (GrB_DEFAULT) or less, globally or in a Context, restores it.
+// GrB_init sets this to omp_get_max_threads ( ); it is not revised afterwards.
 
 void GB_Global_nthreads_default_set (int nthreads_default)
 { 
+    // this is only called by GrB_init / GxB_init:
     GB_Global.nthreads_default = GB_IMAX (1, nthreads_default) ;
 }
 
 int GB_Global_nthreads_default_get (void)
 { 
+    // This is called by GxB_Context_set_INT32 to set the # of threads in the
+    // thread or global context to the original default when GrB_init was
+    // called.
     return (GB_Global.nthreads_default) ;
 }
 
