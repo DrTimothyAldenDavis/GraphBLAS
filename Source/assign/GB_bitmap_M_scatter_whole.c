@@ -42,7 +42,9 @@ GB_CALLBACK_BITMAP_M_SCATTER_WHOLE_PROTO (GB_bitmap_M_scatter_whole)
     const int Cb_arena = GB_arena (C->b_mem) ;
     const int64_t Cvlen = C->vlen ;
     int64_t cnvals = 0 ;    // not needed
-    ASSERT ((Mx == NULL) == Mask_struct) ;
+    // Mx is also NULL for a valued mask with no entries
+    ASSERT (GB_IMPLIES (Mask_struct, Mx == NULL)) ;
+    ASSERT (GB_IMPLIES (Mx == NULL, Mask_struct || GB_nnz (M) == 0)) ;
 
     //--------------------------------------------------------------------------
     // scatter M into the C bitmap
