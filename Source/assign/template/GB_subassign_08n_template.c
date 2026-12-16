@@ -274,8 +274,15 @@
                 //--------------------------------------------------------------
 
                 // M(:,j) is dense if it has every entry; a full M has no Mi
-                // to binary-search, so it must be looked up directly
+                // to binary-search, so it must be looked up directly.  A fine
+                // task may have just a slice of M(:,j), so the lookup in a
+                // full M must start at M(0,j).
                 bool mjdense = (pM_end - pM_start) == Mvlen ;
+                if (GB_M_IS_FULL)
+                { 
+                    mjdense = true ;
+                    pM_start = j * Mvlen ;
+                }
 
                 for ( ; pA < pA_end ; pA++)
                 { 
@@ -469,8 +476,15 @@
                 //--------------------------------------------------------------
 
                 // M(:,j) is dense if it has every entry; a full M has no Mi
-                // to binary-search, so it must be looked up directly
+                // to binary-search, so it must be looked up directly.  A fine
+                // task may have just a slice of M(:,j), so the lookup in a
+                // full M must start at M(0,j).
                 bool mjdense = (pM_end - pM_start) == Mvlen ;
+                if (GB_M_IS_FULL)
+                { 
+                    mjdense = true ;
+                    pM_start = j * Mvlen ;
+                }
 
                 for ( ; pA < pA_end ; pA++)
                 { 
