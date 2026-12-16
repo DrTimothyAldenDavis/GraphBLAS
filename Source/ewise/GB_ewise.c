@@ -510,6 +510,17 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         // and is a pure transplant.  Also conform C to its desired
         // hypersparsity.
         GB_Matrix_free (&MT) ;
+        if (T->h_shallow && T->h == C->h)
+        { 
+            // C is aliased with A, B, or M, and T->h is a shallow copy of C->h.
+            // C is freed by the transplant before T->h is copied, so move C->h
+            // into T.  No other component of T can be shallow: GB_emult always
+            // allocates T->p, T->b, T->i, and T->x.
+            T->h_shallow = C->h_shallow ;
+            T->h_mem = C->h_mem ;
+            C->h = NULL ;
+            C->h_shallow = false ;
+        }
         GB_OK (GB_transplant_conform (C, C->type, &T, Werk)) ;
         return (GB_block (C, Werk)) ;
     }
