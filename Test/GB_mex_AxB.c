@@ -299,6 +299,15 @@ void mexFunction
         METHOD (axb (Werk)) ;
     }
 
+    // C is returned by GB_AxB_meta as computed (for example by GB_rowscale or
+    // GB_colscale), not transplanted into an existing matrix, so its
+    // controls must be valid too
+    if (GB_Matrix_check (C, "C AxB result", GxB_SILENT, NULL) != GrB_SUCCESS)
+    {
+        FREE_ALL ;
+        mexErrMsgTxt ("C AxB result is invalid") ;
+    }
+
     // return C
     pargout [0] = GB_mx_Matrix_to_mxArray (&C, "C AxB result", false) ;
 

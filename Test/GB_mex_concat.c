@@ -9,7 +9,7 @@
 
 #include "GB_mex.h"
 
-#define USAGE "C = GB_mex_concat (Tiles, type, fmt)"
+#define USAGE "C = GB_mex_concat (Tiles, type, fmt, Cin)"
 
 #define FREE_ALL                                \
 {                                               \
@@ -51,7 +51,7 @@ void mexFunction
     int64_t m = 0, n = 0 ;
 
     // check inputs
-    if (nargout > 1 || nargin < 1 || nargin > 3)
+    if (nargout > 1 || nargin < 1 || nargin > 4)
     {
         mexErrMsgTxt ("Usage: " USAGE) ;
     }
@@ -101,12 +101,27 @@ void mexFunction
     // get the format of C, default is by column
     int GET_SCALAR (2, int, fmt, GxB_BY_COL) ;
 
-    // construct the empty C
-    #define GET_DEEP_COPY                               \
-        GrB_Matrix_new (&C, ctype, cnrows, cncols) ;    \
-        GxB_Matrix_Option_set_(C, GxB_FORMAT, fmt) ;
+    // construct C: empty, or a copy of Cin if present.  GxB_Matrix_concat
+    // overwrites all of C, but it reuses the content of C if C is already
+    // bitmap or full.  If Cin is present, type and fmt are ignored.
+    bool have_Cin = (nargin > 3) ;
+    #define GET_DEEP_COPY                                                   \
+        if (have_Cin)                                                       \
+        {                                                                   \
+            C = GB_mx_mxArray_to_Matrix (pargin [3], "Cin", true, true) ;   \
+        }                                                                   \
+        else                                                                \
+        {                                                                   \
+            GrB_Matrix_new (&C, ctype, cnrows, cncols) ;                    \
+            GxB_Matrix_Option_set_(C, GxB_FORMAT, fmt) ;                    \
+        }
     #define FREE_DEEP_COPY  GrB_Matrix_free_(&C) ;
     GET_DEEP_COPY ;
+    if (C == NULL || GB_NROWS (C) != cnrows || GB_NCOLS (C) != cncols)
+    {
+        FREE_ALL ;
+        mexErrMsgTxt ("Cin has the wrong dimensions") ;
+    }
 
     // C = concat (Tiles)
     METHOD (GxB_Matrix_concat (C, Tiles, m, n, NULL)) ;

@@ -303,5 +303,68 @@ for ktask = 1:length (tasks)
 end
 
 fprintf ('\n') ;
+
+%-------------------------------------------------------------------------------
+% concat into a matrix C that already has entries
+%-------------------------------------------------------------------------------
+
+% GxB_Matrix_concat reuses the content of C if C is already bitmap or full with
+% the same iso property as the result.  No entry of the old C may survive, and
+% the iso property of C must be that of the result.
+
+n = 8 ;
+X = rand (n/2, n) ;
+X (n/2,:) = 0 ;                 % the last row of each tile is empty
+P = (X ~= 0) ;
+
+for c_iso = [false true]
+
+    % C bitmap, all entries present; the result is bitmap with 48 entries
+    clear Cin T
+    if (c_iso)
+        % C and the tiles are iso, with the same value
+        T.matrix = sparse (double (P)) ;
+        Cin.matrix = ones (n) ;
+    else
+        T.matrix = sparse (X) ;
+        Cin.matrix = rand (n) ;
+    end
+    T.pattern = P ;
+    T.class = 'double' ;
+    T.iso = c_iso ;
+    Cin.pattern = true (n) ;
+    Cin.class = 'double' ;
+    Cin.iso = c_iso ;
+    Cin.sparsity = 4 ;
+    Tiles = {T ; T} ;
+    C1 = GB_mex_concat  (Tiles, 'double', 0, Cin) ;
+    C2 = GB_spec_concat (Tiles, 'double') ;
+    GB_spec_compare (C1, C2) ;
+
+    % C full; the tiles and the result are full, with the other iso property
+    clear Cin T
+    if (c_iso)
+        % C is iso, the tiles are not
+        T.matrix = rand (n/2, n) ;
+        Cin.matrix = 9 * ones (n) ;
+    else
+        % C is not iso, the tiles are iso
+        T.matrix = 5 * ones (n/2, n) ;
+        Cin.matrix = rand (n) ;
+    end
+    T.pattern = true (n/2, n) ;
+    T.class = 'double' ;
+    T.iso = ~c_iso ;
+    T.sparsity = 8 ;
+    Cin.pattern = true (n) ;
+    Cin.class = 'double' ;
+    Cin.iso = c_iso ;
+    Cin.sparsity = 8 ;
+    Tiles = {T ; T} ;
+    C1 = GB_mex_concat  (Tiles, 'double', 0, Cin) ;
+    C2 = GB_spec_concat (Tiles, 'double') ;
+    GB_spec_compare (C1, C2) ;
+end
+
 fprintf ('test188: all tests passed\n') ;
 

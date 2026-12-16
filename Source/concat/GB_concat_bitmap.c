@@ -54,6 +54,8 @@ GrB_Info GB_concat_bitmap           // concatenate into a bitmap matrix
     bool csc = C->is_csc ;
     size_t csize = ctype->size ;
     GB_Type_code ccode = ctype->code ;
+    int nthreads_max = GB_Context_nthreads_max ( ) ;
+    double chunk = GB_Context_chunk ( ) ;
     if (!GB_IS_BITMAP (C) || C->iso != C_iso)
     { 
         GB_phybix_free (C) ;
@@ -67,10 +69,16 @@ GrB_Info GB_concat_bitmap           // concatenate into a bitmap matrix
 //      C->nvec_nonempty = (cvlen > 0) ? cvdim : 0 ;
         GB_nvec_nonempty_set (C, (cvlen > 0) ? cvdim : 0) ;
     }
+    else
+    { 
+        // C is already bitmap with the same iso property as the result, so
+        // C->b and C->x are reused.  The tiles only set the bits of their own
+        // entries, so the old entries of C must be cleared first.
+        GB_memset (C->b, GB_arena (C->b_mem), 0, GB_nnz_full (C),
+            nthreads_max) ;
+    }
     ASSERT (GB_IS_BITMAP (C)) ;
     ASSERT (C->iso == C_iso) ;
-    int nthreads_max = GB_Context_nthreads_max ( ) ;
-    double chunk = GB_Context_chunk ( ) ;
 
     int64_t nouter = csc ? n : m ;
     int64_t ninner = csc ? m : n ;

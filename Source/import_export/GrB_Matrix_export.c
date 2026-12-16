@@ -147,7 +147,7 @@ static GrB_Info GB_export_worker  // export a matrix
             GB_determine_pji_is_32 (&Tp_is_32, &Tj_is_32, &Ti_is_32,
                 GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, NULL) ;
             GB_OK (GB_dup_worker (&T, A->iso, A, /* numeric: */ true, A->type,
-                Tp_is_32, Tj_is_32, Ti_is_32, /* copy_controls: */ true,
+                Tp_is_32, Tj_is_32, Ti_is_32, GB_DUP_CONTROLS_FROM_A,
                 data_arena, data_arena, Werk)) ;
         }
 

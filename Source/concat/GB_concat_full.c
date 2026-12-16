@@ -49,8 +49,11 @@ GrB_Info GB_concat_full             // concatenate into a full matrix
     bool csc = C->is_csc ;
     size_t csize = ctype->size ;
     GB_Type_code ccode = ctype->code ;
-    if (!GB_IS_FULL (C))
+    if (!GB_IS_FULL (C) || C->iso != C_iso)
     { 
+        // C->x is reused only if C is already full with the same iso property
+        // as the result: an iso C->x holds a single entry, and the iso
+        // property of C is not changed below.
         GB_phybix_free (C) ;
         C->p_is_32 = false ;    // OK: full always has p_is_32 = false
         C->j_is_32 = false ;    // OK: full always has j_is_32 = false

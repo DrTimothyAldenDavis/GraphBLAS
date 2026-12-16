@@ -227,6 +227,60 @@ void mexFunction
     OK (GxB_Container_free (&Container)) ;
 
     //--------------------------------------------------------------------------
+    // GrB_Matrix_clear of a bitmap matrix with read-only components
+    //--------------------------------------------------------------------------
+
+    // GrB_Matrix_clear removes the read-only components of a matrix; it must
+    // not write to them.  A bitmap-only matrix gets a new bitmap.
+
+    int8_t Ab [4] = { 1, 1, 1, 1 } ;
+    double Ax [4] = { 1.0, 2.0, 3.0, 4.0 } ;
+    void *Ab_handle = Ab, *Ax_handle = Ax ;
+    int32_t status, readonly ;
+    uint64_t nvals ;
+
+    OK (GrB_Matrix_free (&A)) ;
+    OK (GrB_Matrix_new (&A, GrB_BOOL, 2, 2)) ;
+    OK (GrB_Matrix_set_INT32 (A, GxB_BITMAP, GxB_SPARSITY_CONTROL)) ;
+    OK (GxB_Container_new (&Container)) ;
+
+    Container->nrows = 2 ;
+    Container->ncols = 2 ;
+    Container->nvals = 4 ;
+    Container->nrows_nonempty = -1 ;
+    Container->ncols_nonempty = -1 ;
+    Container->format = GxB_BITMAP ;
+    Container->orientation = GrB_ROWMAJOR ;
+    Container->iso = false ;
+    Container->jumbled = false ;
+    OK (GxB_Vector_load (Container->b, &Ab_handle, GrB_INT8, 4,
+        sizeof (Ab), GxB_IS_READONLY, NULL)) ;
+    OK (GxB_Vector_load (Container->x, &Ax_handle, GrB_FP64, 4,
+        sizeof (Ax), GxB_IS_READONLY, NULL)) ;
+    OK (GxB_load_Matrix_from_Container (A, Container, NULL)) ;
+    OK (GxB_Container_free (&Container)) ;
+    OK (GrB_Matrix_get_INT32 (A, &status, GxB_SPARSITY_STATUS)) ;
+    CHECK (status == GxB_BITMAP) ;
+    OK (GrB_Matrix_get_INT32 (A, &readonly, GxB_IS_READONLY)) ;
+    CHECK (readonly) ;
+
+    // clear A: the user arrays Ab and Ax are not modified
+    OK (GrB_Matrix_clear (A)) ;
+    OK (GrB_Matrix_nvals (&nvals, A)) ;
+    CHECK (nvals == 0) ;
+    OK (GrB_Matrix_get_INT32 (A, &status, GxB_SPARSITY_STATUS)) ;
+    CHECK (status == GxB_BITMAP) ;
+    OK (GrB_Matrix_get_INT32 (A, &readonly, GxB_IS_READONLY)) ;
+    CHECK (!readonly) ;
+    for (int k = 0 ; k < 4 ; k++)
+    {
+        CHECK (Ab [k] == 1) ;
+        CHECK (Ax [k] == k + 1.0) ;
+    }
+
+    OK (GrB_Matrix_free (&A)) ;
+
+    //--------------------------------------------------------------------------
     // finalize GraphBLAS
     //--------------------------------------------------------------------------
 

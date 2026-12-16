@@ -123,7 +123,7 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
         GB_determine_pji_is_32 (&Cp_is_32, &Cj_is_32, &Ci_is_32,
             GB_sparsity (A), GB_nnz (A), A->vlen, A->vdim, C_pji_controls) ;
         GB_OK (GB_dup_worker (&C, C_iso, A, /* numeric: */ false, C->type,
-            Cp_is_32, Cj_is_32, Ci_is_32, /* copy_controls: */ false,
+            Cp_is_32, Cj_is_32, Ci_is_32, GB_DUP_CONTROLS_KEEP_C,
             header_arena, data_arena, Werk)) ;
         C->is_csc = C_is_csc ;      // do not change the CSR/CSC format of C
         // GB_assign_prep has assigned the C->x iso value, but this has just

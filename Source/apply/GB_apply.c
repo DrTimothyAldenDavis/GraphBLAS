@@ -279,8 +279,11 @@ GrB_Info GB_apply                   // C<M> = accum (C, op(A)) or op(A')
         // T = op (A'), typecasting to op->ztype
         GBURBLE ("(transpose-op) ") ;
         GB_OK (GB_matrix_header_new (&T, data_arena, data_arena)) ;
+        
+        // T is a new header, with no valid controls of its own, so copy them
+        // from A. C keeps its own controls when T is transplanted into C.
         info = GB_transpose (T, T_type, T_is_csc, A, op, scalar,
-            binop_bind1st, flipij, C_pji_controls, false, Werk) ;
+            binop_bind1st, flipij, C_pji_controls, true, Werk) ;
         ASSERT (GB_JUMBLED_OK (T)) ;
         // A positional op is applied to C after the transpose is computed,
         // using the T_is_csc format.  The ijflip is handled above.

@@ -72,5 +72,18 @@ end
 
 GB_builtin_complex_set (true) ;
 
+% C = A*D and C = D*A with GB_mex_AxB, which returns the result of GB_colscale
+% and GB_rowscale without transplanting it into another matrix, and checks it
+A = sprand (n, n, 0.05) ;
+D = spdiags ((1:n)', 0, n, n) ;
+
+C1 = A*D ;
+C2 = GB_mex_AxB (A, D) ;
+assert (norm (C1 - C2, 1) <= tol * norm (C1, 1)) ;
+
+C1 = D*A ;
+C2 = GB_mex_AxB (D, A) ;
+assert (norm (C1 - C2, 1) <= tol * norm (C1, 1)) ;
+
 fprintf ('\ntest245: all tests passed\n') ;
 

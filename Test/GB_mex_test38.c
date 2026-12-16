@@ -17,6 +17,8 @@
     mxFree (W) ; W = NULL ;             \
     GrB_Vector_free (&V) ;              \
     GrB_Matrix_free (&A) ;              \
+    GrB_Matrix_free (&B) ;              \
+    GrB_Matrix_free (&P) ;              \
 }
 
 #define GET_DEEP_COPY ;
@@ -36,7 +38,7 @@ void mexFunction
     //--------------------------------------------------------------------------
 
     GrB_Info info ;
-    GrB_Matrix A = NULL, B = NULL ;
+    GrB_Matrix A = NULL, B = NULL, P = NULL ;
     GrB_Vector V = NULL ;
     uint32_t *W = NULL ;
     bool malloc_debug = GB_mx_get_global (true) ;
@@ -167,6 +169,70 @@ void mexFunction
     OK (GrB_Vector_new (&V, GrB_INT64, 10)) ;
     ERR (GxB_Vector_extractTuples_Vector (V, V, V, NULL)) ;
     ERR (GxB_Matrix_extractTuples_Vector (V, V, V, A, NULL)) ;
+
+    //--------------------------------------------------------------------------
+    // test GrB_apply and GxB_Matrix_sort with a transpose of a huge matrix
+    //--------------------------------------------------------------------------
+
+    // This is a regression test for a bug that forced workspaces to be bitmap.
+    // GB_apply and GB_sort (if C is NULL) transpose A into a new header.  If
+    // that header keeps its initial bitmap_switch of zero, GB_transpose
+    // converts it to bitmap, which needs 2^58 bytes for this matrix.
+
+    GrB_Index nbig = (1UL << 29), nvals ;
+    int64_t p ;
+
+    for (int A_by_col = 0 ; A_by_col <= 1 ; A_by_col++)
+    {
+        // A has 3 entries: A(5,100) = 1, A(5,7) = 2, and A(9,7) = 1.5
+        GrB_Matrix_free (&A) ;
+        OK (GrB_Matrix_new (&A, GrB_FP64, nbig, nbig)) ;
+        OK (GrB_set (A, A_by_col ? GrB_COLMAJOR : GrB_ROWMAJOR,
+            GrB_STORAGE_ORIENTATION_HINT)) ;
+        OK (GrB_Matrix_setElement_FP64 (A, 1  , 5, 100)) ;
+        OK (GrB_Matrix_setElement_FP64 (A, 2  , 5, 7)) ;
+        OK (GrB_Matrix_setElement_FP64 (A, 1.5, 9, 7)) ;
+        OK (GrB_wait (A, GrB_MATERIALIZE)) ;
+
+        for (int B_by_col = 0 ; B_by_col <= 1 ; B_by_col++)
+        {
+            for (int A_trans = 0 ; A_trans <= 1 ; A_trans++)
+            {
+                // B = -A or -A'
+                OK (GrB_Matrix_new (&B, GrB_FP64, nbig, nbig)) ;
+                OK (GrB_set (B, B_by_col ? GrB_COLMAJOR : GrB_ROWMAJOR,
+                    GrB_STORAGE_ORIENTATION_HINT)) ;
+                OK (GrB_Matrix_apply (B, NULL, NULL, GrB_AINV_FP64, A,
+                    A_trans ? GrB_DESC_T0 : NULL)) ;
+                OK (GrB_Matrix_nvals (&nvals, B)) ;
+                CHECK (nvals == 3) ;
+                OK (GrB_Matrix_extractElement_FP64 (&x, B,
+                    A_trans ? 7 : 9, A_trans ? 9 : 7)) ;
+                CHECK (x == -1.5) ;
+                GrB_Matrix_free (&B) ;
+            }
+        }
+
+        // sort the rows of A, returning just P
+        OK (GrB_Matrix_new (&P, GrB_INT64, nbig, nbig)) ;
+        OK (GxB_Matrix_sort (NULL, P, GrB_LT_FP64, A, NULL)) ;
+        OK (GrB_Matrix_nvals (&nvals, P)) ;
+        CHECK (nvals == 3) ;
+        OK (GrB_Matrix_extractElement_INT64 (&p, P, 5, 0)) ;
+        CHECK (p == 100) ;
+        OK (GrB_Matrix_extractElement_INT64 (&p, P, 5, 1)) ;
+        CHECK (p == 7) ;
+
+        // sort the columns of A, returning just P
+        OK (GxB_Matrix_sort (NULL, P, GrB_LT_FP64, A, GrB_DESC_T0)) ;
+        OK (GrB_Matrix_nvals (&nvals, P)) ;
+        CHECK (nvals == 3) ;
+        OK (GrB_Matrix_extractElement_INT64 (&p, P, 0, 7)) ;
+        CHECK (p == 9) ;
+        OK (GrB_Matrix_extractElement_INT64 (&p, P, 1, 7)) ;
+        CHECK (p == 5) ;
+        GrB_Matrix_free (&P) ;
+    }
 
     //--------------------------------------------------------------------------
     // finalize GraphBLAS
