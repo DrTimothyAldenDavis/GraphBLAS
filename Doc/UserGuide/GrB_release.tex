@@ -26,6 +26,10 @@
     \item performance: re-enable \verb'ANY_FIRST', \verb'ANY_SECOND'
         factory kernels for bool, fp32, fp64, int32, uint32, uint32, and
         uint64, and \verb'LOR_FIRST' and \verb'LOR_SECOND' for bool.
+    \item (101) bug fix: \verb'GrB_Matrix_resize' could write past the end of
+        \verb'A->p', and leave A invalid, if A was empty and is resized to one
+        vector.
+        Found and fixed by Gabe Gomez, FalkorDB.
     \item (100) bug fix: \verb'GxB_Matrix_sort' and \verb'GxB_Vector_sort' could
         return the wrong result if the input had zombies or pending tuples.
         Found and fixed by Gabe Gomez, FalkorDB.

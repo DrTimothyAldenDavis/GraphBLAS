@@ -17,6 +17,9 @@ Dec FIXME, 2026, version 10.6.0
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.
+    * (101) bug fix: GrB_Matrix_resize could write past the end of A->p, and
+        leave A invalid, if A was empty and is resized to one vector.
+        Found and fixed by Gabe Gomez, FalkorDB.
     * (100) bug fix: GxB_Matrix_sort and GxB_Vector_sort could return the wrong
         result if the input had zombies or pending tuples.
         Found and fixed by Gabe Gomez, FalkorDB.

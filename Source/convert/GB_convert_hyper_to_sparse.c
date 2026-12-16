@@ -62,7 +62,12 @@ GrB_Info GB_convert_hyper_to_sparse // convert hypersparse to sparse
     bool Aj_is_32 = A->j_is_32 ;
     size_t psize = Ap_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
 
-    if (n == 1)
+    // If A was empty and has just been resized to a single vector, then n is 1
+    // but A->nvec and A->plen are both zero.  A->p is too small for a sparse
+    // matrix, so neither of the first two cases can be used (A->plen is not
+    // equal to A->vdim).  The last case allocates a new A->p.
+
+    if (n == 1 && A->plen == 1)
     { 
 
         //----------------------------------------------------------------------
@@ -73,7 +78,6 @@ GrB_Info GB_convert_hyper_to_sparse // convert hypersparse to sparse
         // A is a typecasted GrB_Vector, or else it will be returned to the
         // user as an invalid GrB_Vector.
 
-        ASSERT (A->plen == 1) ;
         ASSERT (GB_memsize (A->p_mem) >= 2 * psize) ;
         ASSERT (A->nvec == 0 || A->nvec == 1) ;
         if (A->nvec == 0)
