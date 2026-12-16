@@ -3,14 +3,6 @@ Dec FIXME, 2026, version 10.6.0
     * GxB_Context: added kernel counts, used with GrB get/set and
         with GxB_CONTEXT_STATS, and a user-thread GxB_Context object.
         Counts total # of factory, jit, prejit, and generic kernels.
-    * (98) bug fix: GrB_eWiseAdd could typecast entries incorrectly if A or B
-        was transposed.  Found and fixed by Gabe Gomez, FalkorDB.
-    * (97) bug fix: GxB_Matrix_concat could return the wrong result, or write
-        past the end of C->x, if C was already bitmap or full.
-        Found and fixed by Gabe Gomez, FalkorDB.
-    * (96) bug fix: GxB_IS_READONLY bitmaps could get overwritten by
-        GrB_Matrix_clear
-        Found and fixed by Gabe Gomez, FalkorDB.
     * JIT shared cache:  the JIT cache can now be shared between
         multiple user processes, even using a single shared filesystem
         amongst different machines.
@@ -25,6 +17,13 @@ Dec FIXME, 2026, version 10.6.0
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.
+    * (98) bug fix: GrB_eWiseAdd could typecast entries incorrectly if A or B
+        was transposed.  Found and fixed by Gabe Gomez, FalkorDB.
+    * (97) bug fix: GxB_Matrix_concat could return the wrong result, or write
+        past the end of C->x, if C was already bitmap or full.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    * (96) bug fix: GxB_IS_READONLY bitmaps could get overwritten by
+        GrB_Matrix_clear Found and fixed by Gabe Gomez, FalkorDB.
     * (95) performance fix: incorrect estimates for work needed for dot2
         method; affected parallelism employed.  Caught by Erik Welch.
     * (94) performance fix: use dot method for C<M>=A*B or C<M>+=A*B when
