@@ -26,6 +26,9 @@
     \item performance: re-enable \verb'ANY_FIRST', \verb'ANY_SECOND'
         factory kernels for bool, fp32, fp64, int32, uint32, uint32, and
         uint64, and \verb'LOR_FIRST' and \verb'LOR_SECOND' for bool.
+    \item (100) bug fix: \verb'GxB_Matrix_sort' and \verb'GxB_Vector_sort' could
+        return the wrong result if the input had zombies or pending tuples.
+        Found and fixed by Gabe Gomez, FalkorDB.
     \item (99) bug fix: \verb'GrB_eWiseMult' could return the wrong result, or
         use freed memory, if C is hypersparse and is aliased with A, B, or M.
         Found and fixed by Gabe Gomez, FalkorDB.

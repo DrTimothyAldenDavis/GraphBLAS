@@ -409,7 +409,6 @@ GrB_Info GB_sort
         return (GrB_DIMENSION_MISMATCH) ;
     }
 
-    bool A_iso = A->iso ;
     bool sort_in_place = (A == C) ;
 
     // free any prior content of C and P
@@ -417,6 +416,10 @@ GrB_Info GB_sort
     { 
         return (GrB_NOT_IMPLEMENTED) ;  // A and P cannot be aliased
     }
+
+    GB_MATRIX_WAIT_IF_PENDING_OR_ZOMBIES (A) ;
+    bool A_iso = A->iso ;
+
     GB_phybix_free (P) ;    // this frees A if A == P are aliased
     if (!sort_in_place)
     { 
