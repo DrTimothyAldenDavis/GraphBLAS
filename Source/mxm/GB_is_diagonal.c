@@ -119,10 +119,9 @@ bool GB_is_diagonal             // true if A is diagonal
                 // A(:,j) must have exactly one entry
                 diag = false ;
             }
-            int64_t i = GB_IGET (Ai, p) ;
-            if (i != j)
+            else if (GB_IGET (Ai, p) != j)
             { 
-                // the single entry must be A(i,i)
+                // the single entry must be A(j,j)
                 diag = false ;
             }
         }
