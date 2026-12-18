@@ -97,8 +97,7 @@ GrB_Info GB_subassign_24    // C = A, copy A into an existing matrix C
         // discard the pattern of C
         //----------------------------------------------------------------------
 
-        // make C full, if not full already
-        C->nzombies = 0 ;                   // overwrite any zombies
+        // make C full, if not full already; any zombies are overwritten
         GB_Pending_free (&(C->Pending)) ;   // abandon all pending tuples
         C->iso = C_iso ;
         GB_convert_any_to_full (C) ;        // ensure C is full

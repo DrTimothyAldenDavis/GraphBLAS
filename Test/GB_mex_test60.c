@@ -196,6 +196,63 @@ static void matrix_case (const char *what, bool nonempty, bool full_A)
     report (what, control, status, hyper, bitmap) ;
     FREE_ALL ;
 }
+
+//------------------------------------------------------------------------------
+// empty_mask_case: C<M> += A and C<!M> += A, C bitmap, valued M with no entries
+//------------------------------------------------------------------------------
+
+// M->x is NULL for a mask M with no entries, even if M is valued and not
+// structural.  An assertion in GB_bitmap_M_scatter_whole did not expect this,
+// so this test needs GB_DEBUG to be enabled to trigger that problem.
+
+#undef  FREE_ALL
+#define FREE_ALL                \
+{                               \
+    GrB_Vector_free (&c) ;      \
+    GrB_Vector_free (&a) ;      \
+    GrB_Matrix_free (&C) ;      \
+    GrB_Matrix_free (&M) ;      \
+    GrB_Matrix_free (&A) ;      \
+}
+
+static void empty_mask_case (bool mask_comp)
+{
+    GrB_Info info ;
+    GrB_Vector c = NULL, a = NULL ;
+    GrB_Matrix C = NULL, M = NULL, A = NULL ;
+
+    // C = diag (c) is N-by-N, with C(k,k) = 1 on the diagonal
+    OK (GrB_Vector_new (&c, GrB_FP64, N)) ;
+    OK (GrB_Vector_assign_FP64 (c, NULL, NULL, 1, GrB_ALL, N, NULL)) ;
+    OK (GrB_Matrix_diag (&C, c, 0)) ;
+    OK (GrB_set (C, GxB_BITMAP, GxB_SPARSITY_CONTROL)) ;
+
+    // A is N-by-N, with A(k,k+1) = 2 on the first superdiagonal
+    OK (GrB_Vector_new (&a, GrB_FP64, N-1)) ;
+    OK (GrB_Vector_assign_FP64 (a, NULL, NULL, 2, GrB_ALL, N-1, NULL)) ;
+    OK (GrB_Matrix_new (&A, GrB_FP64, N, N)) ;
+    OK (GxB_Matrix_diag (A, a, 1, NULL)) ;
+    OK (GrB_set (A, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
+    GrB_Vector_free (&c) ;
+    GrB_Vector_free (&a) ;
+
+    // M is N-by-N with no entries
+    OK (GrB_Matrix_new (&M, GrB_BOOL, N, N)) ;
+    OK (GrB_set (M, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
+    OK (GrB_Matrix_wait (C, GrB_MATERIALIZE)) ;
+    OK (GrB_Matrix_wait (A, GrB_MATERIALIZE)) ;
+    OK (GrB_Matrix_wait (M, GrB_MATERIALIZE)) ;
+    CHECK (M->x == NULL) ;
+
+    OK (GrB_Matrix_assign (C, M, GrB_PLUS_FP64, A, GrB_ALL, N, GrB_ALL, N,
+        mask_comp ? GrB_DESC_C : NULL)) ;
+
+    GrB_Index nvals ;
+    OK (GrB_Matrix_nvals (&nvals, C)) ;
+    CHECK (nvals == (mask_comp ? 2*N-1 : N)) ;
+    FREE_ALL ;
+}
+
 //------------------------------------------------------------------------------
 // GB_mex_test60 mexFunction
 //------------------------------------------------------------------------------
@@ -237,6 +294,9 @@ void mexFunction
     matrix_case ("Matrix with an entry, = 1", true, false) ;
     vector_case ("Vector with an entry, = A", true, true) ;
     matrix_case ("Matrix with an entry, = A", true, true) ;
+
+    empty_mask_case (false) ;
+    empty_mask_case (true) ;
 
     //--------------------------------------------------------------------------
     // free workspace and finalize GraphBLAS

@@ -125,5 +125,35 @@ C0 = GB_spec_kron (C, [ ], [ ], op, A, A, dnn) ;
 C1 = GB_mex_kron  (C, [ ], [ ], op, A, A, dnn) ;
 GB_spec_compare (C0, C1) ;
 
+% kron(A,B) with A and B of types smaller than the inputs of the operator,
+% with the generic kernel (JIT off).  In v10.5.3 and earlier, the generic
+% kernel wrote the typecasted entries of A and B past the end of buffers sized
+% for the types of A and B.  The iso cases use a single typecasted value.
+save_jit = GB_mex_jit_control ;
+GB_mex_jit_control (0) ;
+clear op A B C
+op.opname = 'times' ;
+op.optype = 'int64' ;
+C.matrix = sparse (cm, cn) ;
+C.class = 'int64' ;
+for iso = 0:1
+    A.matrix = sparse (round (10 * sprandn (am, an, 0.5))) ;
+    B.matrix = sparse (round (10 * sprandn (bm, bn, 0.5))) ;
+    if (iso)
+        A.matrix = spones (A.matrix) ;
+        B.matrix = 3 * spones (B.matrix) ;
+    end
+    A.class = 'int8' ;
+    B.class = 'int16' ;
+    C0 = GB_spec_kron (C, [ ], [ ], op, A, B, dnn) ;
+    C1 = GB_mex_kron  (C, [ ], [ ], op, A, B, dnn) ;
+    GB_spec_compare (C0, C1) ;
+    B.class = 'logical' ;
+    C0 = GB_spec_kron (C, [ ], [ ], op, A, B, dnn) ;
+    C1 = GB_mex_kron  (C, [ ], [ ], op, A, B, dnn) ;
+    GB_spec_compare (C0, C1) ;
+end
+GB_mex_jit_control (save_jit) ;
+
 fprintf ('\ntest227: all tests passed\n') ;
 

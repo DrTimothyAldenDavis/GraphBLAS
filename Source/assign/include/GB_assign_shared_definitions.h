@@ -277,7 +277,8 @@
     const int64_t Mvlen = M->vlen ;                                         \
     const int64_t Mnvec = M->nvec ;                                         \
     const bool M_is_hyper = GB_IS_HYPERSPARSE (M) ;                         \
-    const bool M_is_bitmap = GB_IS_BITMAP (M) ;
+    const bool M_is_bitmap = GB_IS_BITMAP (M) ;                             \
+    const bool M_is_full = GB_IS_FULL (M) ;
 
 #define GB_GET_MASK_HYPER_HASH                                              \
     GB_OK (GB_hyper_hash_build (M, Werk)) ;                                 \

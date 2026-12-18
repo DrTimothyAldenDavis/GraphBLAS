@@ -85,5 +85,22 @@ C1 = D*A ;
 C2 = GB_mex_AxB (D, A) ;
 assert (norm (C1 - C2, 1) <= tol * norm (C1, 1)) ;
 
+% D has n entries in n vectors, but is not diagonal: D(:,n-1) has two entries
+% and the last vector, D(:,n), is empty.  GB_is_diagonal must not read the row
+% index of an entry in D(:,n), which is past the end of D->i.  The results are
+% correct either way; the read is only found with valgrind or ASan, with 2 or
+% more threads.
+D (1,n-1) = 1 ;
+D (n,n) = 0 ;
+assert (nnz (D) == n) ;
+C1 = A*D ;
+C3 = D*A ;
+for trial = 1:100
+    C2 = GB_mex_AxB (A, D) ;
+    assert (norm (C1 - C2, 1) <= tol * norm (C1, 1)) ;
+    C2 = GB_mex_AxB (D, A) ;
+    assert (norm (C3 - C2, 1) <= tol * norm (C3, 1)) ;
+end
+
 fprintf ('\ntest245: all tests passed\n') ;
 
