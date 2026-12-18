@@ -597,7 +597,7 @@ GrB_Info GB_AxB_saxpy3              // C = A*B using Gustavson+Hash
             nthreads, do_sort, Werk) ;
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // iso saxpy3
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // iso saxpy3
             memcpy (C->x, cscalar, csize) ;
         }
 
@@ -641,7 +641,7 @@ GrB_Info GB_AxB_saxpy3              // C = A*B using Gustavson+Hash
             }
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // saxpy3
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // saxpy3
             }
         }
         #endif

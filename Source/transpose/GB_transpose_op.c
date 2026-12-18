@@ -104,7 +104,7 @@ GrB_Info GB_transpose_op // transpose, typecast, and apply operator to a matrix
         #define GB_ISO_TRANSPOSE
         #include "transpose/template/GB_transpose_template.c"
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso transpose op
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso transpose op
 
     }
     else if (GB_IS_UNARYOP_CODE (opcode))
@@ -151,7 +151,7 @@ GrB_Info GB_transpose_op // transpose, typecast, and apply operator to a matrix
                 #include "apply/factory/GB_unop_factory.c"
                 if (info == GrB_SUCCESS)
                 { 
-                    GB_Context_stats (GB_STATS_FACTORY) ;   // transpose unop
+                    GB_Context_stats (GxB_STATS_FACTORY) ;   // transpose unop
                 }
             }
         }
@@ -201,7 +201,7 @@ GrB_Info GB_transpose_op // transpose, typecast, and apply operator to a matrix
 
             #include "transpose/template/GB_transpose_template.c"
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // transpose unop
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // transpose unop
         }
 
     }
@@ -299,7 +299,7 @@ GrB_Info GB_transpose_op // transpose, typecast, and apply operator to a matrix
                 }
                 if (info == GrB_SUCCESS)
                 { 
-                    GB_Context_stats (GB_STATS_FACTORY) ;   // transpose binop
+                    GB_Context_stats (GxB_STATS_FACTORY) ;   // transpose binop
                 }
             }
             #endif
@@ -354,7 +354,7 @@ GrB_Info GB_transpose_op // transpose, typecast, and apply operator to a matrix
                 }
                 if (info == GrB_SUCCESS)
                 { 
-                    GB_Context_stats (GB_STATS_FACTORY) ;   // transpose binop
+                    GB_Context_stats (GxB_STATS_FACTORY) ;   // transpose binop
                 }
             }
             #endif
@@ -407,7 +407,7 @@ GrB_Info GB_transpose_op // transpose, typecast, and apply operator to a matrix
                 #include "transpose/template/GB_transpose_template.c"
             }
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // transpose binop
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // transpose binop
         }
     }
 

@@ -107,7 +107,7 @@ GrB_Info GB_split_full              // split a full matrix
                 // A is iso and so is C; copy the iso entry
                 memcpy (C->x, A->x, asize) ;
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_FACTORY) ;   // iso split full
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // iso split full
 
             }
             else
@@ -165,7 +165,7 @@ GrB_Info GB_split_full              // split a full matrix
                     }
                     if (info == GrB_SUCCESS)
                     { 
-                        GB_Context_stats (GB_STATS_FACTORY) ;   // split full
+                        GB_Context_stats (GxB_STATS_FACTORY) ;   // split full
                     }
                 }
                 #endif
@@ -197,7 +197,7 @@ GrB_Info GB_split_full              // split a full matrix
                         memcpy (Cx +(pC)*asize, Ax +(pA)*asize, asize) ;
                     #include "split/template/GB_split_full_template.c"
                     info = GrB_SUCCESS ;
-                    GB_Context_stats (GB_STATS_GENERIC) ;   // split full
+                    GB_Context_stats (GxB_STATS_GENERIC) ;   // split full
                 }
 
                 GB_OK (info) ;

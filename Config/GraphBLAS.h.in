@@ -1773,6 +1773,19 @@ typedef enum    // GxB_Context_Field
 
     // kernel statistics
     GxB_CONTEXT_STATS = 7099,       // stats on # of kernels called
+
+    // Context statistics are returned as an int64_t array of size 7 (but use
+    // GrB_get (Context, (size_t *) &size, GxB_CONTEXT_STATS) to get the current
+    // size for future versions of GraphBLAS).  The entries are:
+    #define GxB_STATS_FACTORY        0   /* CPU factory kernel */
+    #define GxB_STATS_JIT            1   /* CPU JIT kernel */
+    #define GxB_STATS_PREJIT         2   /* CPU PreJIT kernel */
+    #define GxB_STATS_GENERIC        3   /* generic kernel (CPU only) */
+    // reserved for future use:
+    #define GxB_STATS_CUDA_FACTORY   4   /* CUDA JIT kernel */
+    #define GxB_STATS_CUDA_JIT       5   /* CUDA JIT kernel */
+    #define GxB_STATS_CUDA_PREJIT    6   /* CUDA PreJIT kernel */
+
 }
 GxB_Context_Field ;
 #endif

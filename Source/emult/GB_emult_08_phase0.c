@@ -682,7 +682,7 @@ GrB_Info GB_emult_08_phase0     // find vectors in C for C=A.*B or C<M>=A.*B
     }
     #endif
 
-    GB_Context_stats (GB_STATS_FACTORY) ;   // emult 08 phase0
+    GB_Context_stats (GxB_STATS_FACTORY) ;   // emult 08 phase0
     return (GrB_SUCCESS) ;
 }
 

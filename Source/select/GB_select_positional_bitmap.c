@@ -97,7 +97,7 @@ GrB_Info GB_select_positional_bitmap
         default: ;
     }
 
-    GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap positional select
+    GB_Context_stats (GxB_STATS_FACTORY) ;   // bitmap positional select
     return (GrB_SUCCESS) ;
 }
 

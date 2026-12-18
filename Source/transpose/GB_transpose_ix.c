@@ -80,7 +80,7 @@ GrB_Info GB_transpose_ix        // transpose the pattern and values of a matrix
         #define GB_ISO_TRANSPOSE
         #include "transpose/template/GB_transpose_template.c"
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso transpose ix
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso transpose ix
 
     }
     else
@@ -116,7 +116,7 @@ GrB_Info GB_transpose_ix        // transpose the pattern and values of a matrix
 
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // transpose ix
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // transpose ix
             }
         }
         #endif
@@ -152,7 +152,7 @@ GrB_Info GB_transpose_ix        // transpose the pattern and values of a matrix
             #define GB_C_TYPE GB_void
             #include "transpose/template/GB_transpose_template.c"
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // transpose ix
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // transpose ix
         }
     }
 

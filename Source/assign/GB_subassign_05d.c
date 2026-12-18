@@ -157,7 +157,7 @@ GrB_Info GB_subassign_05d
 
         #include "assign/template/GB_subassign_05d_template.c"
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_GENERIC) ;   // subassign 05d
+        GB_Context_stats (GxB_STATS_GENERIC) ;   // subassign 05d
     }
 
     //--------------------------------------------------------------------------

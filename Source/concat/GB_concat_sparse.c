@@ -281,7 +281,7 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
     }
 
     // the above work is all on the CPU, as factory work
-    GB_Context_stats (GB_STATS_FACTORY) ;   // sparse concat
+    GB_Context_stats (GxB_STATS_FACTORY) ;   // sparse concat
 
     //--------------------------------------------------------------------------
     // concatenate all matrices into C
@@ -382,7 +382,7 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
                 #define GB_COPY(pC,pA,A_iso) ;
                 #include "concat/template/GB_concat_sparse_template.c"
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_FACTORY) ;   // iso sparse concat
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // iso sparse concat
 
             }
             else
@@ -445,7 +445,7 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
                     }
                     if (info == GrB_SUCCESS)
                     { 
-                        GB_Context_stats (GB_STATS_FACTORY) ;   // sparse concat
+                        GB_Context_stats (GxB_STATS_FACTORY) ; // sparse concat
                     }
                 }
                 #endif
@@ -482,7 +482,7 @@ GrB_Info GB_concat_sparse           // concatenate into a sparse matrix
                         Ax + (A_iso ? 0:(pA)*asize), asize) ;
                 #include "concat/template/GB_concat_sparse_template.c"
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_GENERIC) ;   // sparse concat
+                GB_Context_stats (GxB_STATS_GENERIC) ;   // sparse concat
             }
     
             GB_WERK_POP (A_ek_slicing, int64_t) ;

@@ -107,7 +107,7 @@ GrB_Info GB_ewise_fulla        // C += A+B, all matrices full
         }
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // ewise fulla
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // ewise fulla
         }
     }
     #endif

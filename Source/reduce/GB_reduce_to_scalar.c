@@ -208,7 +208,7 @@ GrB_Info GB_reduce_to_scalar    // z = reduce_to_scalar (A)
             // this takes at most O(log(nvals(A))) time, for any monoid
             GB_reduce_to_scalar_iso (z, monoid, A) ;
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_FACTORY) ;   // iso reduce
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // iso reduce
 
         }
         else if (A->type == ztype)
@@ -249,7 +249,7 @@ GrB_Info GB_reduce_to_scalar    // z = reduce_to_scalar (A)
 
                 if (info == GrB_SUCCESS)
                 { 
-                    GB_Context_stats (GB_STATS_FACTORY) ;   // reduce
+                    GB_Context_stats (GxB_STATS_FACTORY) ;   // reduce
                 }
             }
             #endif
@@ -398,7 +398,7 @@ GrB_Info GB_reduce_to_scalar    // z = reduce_to_scalar (A)
                 }
             }
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // reduce
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // reduce
         }
     }
 

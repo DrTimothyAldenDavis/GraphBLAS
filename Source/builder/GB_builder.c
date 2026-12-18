@@ -1372,7 +1372,7 @@ GrB_Info GB_builder                 // build a matrix from tuples
                 #undef  GB_ISO_BUILD
                 #define GB_ISO_BUILD 0
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_FACTORY) ;   // iso build
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // iso build
 
             }
             else
@@ -1418,7 +1418,7 @@ GrB_Info GB_builder                 // build a matrix from tuples
                     #include "builder/factory/GB_bld_factory.c"
                     if (info == GrB_SUCCESS)
                     { 
-                        GB_Context_stats (GB_STATS_FACTORY) ;   // non-iso build
+                        GB_Context_stats (GxB_STATS_FACTORY) ;   // build
                     }
                 }
                 #endif
@@ -1487,7 +1487,7 @@ GrB_Info GB_builder                 // build a matrix from tuples
                 }
 
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_GENERIC) ; // non-iso build, no cast
+                GB_Context_stats (GxB_STATS_GENERIC) ; // build, no cast
             }
 
         }
@@ -1591,7 +1591,7 @@ GrB_Info GB_builder                 // build a matrix from tuples
                     #include "builder/template/GB_bld_template.c"
                 }
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_GENERIC) ; // non-iso build, typecast
+                GB_Context_stats (GxB_STATS_GENERIC) ; // build, typecast
             }
         }
     }

@@ -398,7 +398,7 @@ GrB_Info GB_select_column
     GB_nvec_nonempty_set (C, GB_nvec_nonempty (C)) ;
     ASSERT_MATRIX_OK (C, "C output for GB_select_column", GB0) ;
 
-    GB_Context_stats (GB_STATS_FACTORY) ;   // column select
+    GB_Context_stats (GxB_STATS_FACTORY) ;   // column select
     return (GrB_SUCCESS) ;
 }
 

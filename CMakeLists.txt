@@ -59,8 +59,6 @@ endif ( )
 # option ( GRAPHBLAS_USE_CUDA "ON (default): enable CUDA acceleration for GraphBLAS, OFF: do not use CUDA" ${SUITESPARSE_USE_CUDA} )
 
 if ( SUITESPARSE_HAS_CUDA AND GRAPHBLAS_USE_CUDA )
-    # FOR NOW: do not compile FactoryKernels when developing the CUDA kernels
-    # set ( GRAPHBLAS_COMPACT ON )  # fixme for CUDA
     message ( STATUS "GraphBLAS CUDA JIT: enabled")
     set ( CMAKE_CXX_STANDARD 17 )
     enable_language ( CXX CUDA )

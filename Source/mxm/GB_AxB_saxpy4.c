@@ -248,7 +248,7 @@ GrB_Info GB_AxB_saxpy4              // C += A*B
         }
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // saxpy4
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // saxpy4
         }
     }
     #endif

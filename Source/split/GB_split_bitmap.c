@@ -112,7 +112,7 @@ GrB_Info GB_split_bitmap            // split a bitmap matrix
                 #define GB_COPY(pC,pA) ;
                 #include "split/template/GB_split_bitmap_template.c"
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_FACTORY) ;   // iso split bitmap
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // iso split bitmap
 
             }
             else
@@ -171,7 +171,7 @@ GrB_Info GB_split_bitmap            // split a bitmap matrix
                     }
                     if (info == GrB_SUCCESS)
                     { 
-                        GB_Context_stats (GB_STATS_FACTORY) ;   // split bitmap
+                        GB_Context_stats (GxB_STATS_FACTORY) ;   // split bitmap
                     }
                 }
                 #endif
@@ -204,7 +204,7 @@ GrB_Info GB_split_bitmap            // split a bitmap matrix
                     memcpy (Cx + (pC)*asize, Ax +(pA)*asize, asize) ;
                 #include "split/template/GB_split_bitmap_template.c"
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_GENERIC) ;   // split bitmap
+                GB_Context_stats (GxB_STATS_GENERIC) ;   // split bitmap
             }
 
             GB_OK (info) ;

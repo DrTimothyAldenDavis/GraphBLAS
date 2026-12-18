@@ -221,7 +221,7 @@ GrB_Info GB_emult_08_phase2             // C=A.*B or C<M>=A.*B
         #define GB_C_ISO 1
         #include "emult/template/GB_emult_08_template.c"
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso emult 08 phase2
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso emult 08 phase2
 
     }
     else
@@ -263,7 +263,7 @@ GrB_Info GB_emult_08_phase2             // C=A.*B or C<M>=A.*B
             }
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // emult 08 phase2
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // emult 08 phase2
             }
         }
         #endif

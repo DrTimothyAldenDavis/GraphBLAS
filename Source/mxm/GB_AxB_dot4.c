@@ -257,7 +257,7 @@ GrB_Info GB_AxB_dot4                // C+=A'*B, dot product method
         }
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // dot4
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // dot4
         }
     }
     #endif

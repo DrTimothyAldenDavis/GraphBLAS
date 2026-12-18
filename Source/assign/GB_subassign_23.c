@@ -132,7 +132,7 @@ GrB_Info GB_subassign_23      // C += A; C is full
         }
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // subassign 23
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // subassign 23
         }
     }
     #endif
@@ -204,7 +204,7 @@ GrB_Info GB_subassign_23      // C += A; C is full
 
         #include "assign/template/GB_subassign_23_template.c"
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_GENERIC) ;   // subassign 23
+        GB_Context_stats (GxB_STATS_GENERIC) ;   // subassign 23
     }
 
     //--------------------------------------------------------------------------

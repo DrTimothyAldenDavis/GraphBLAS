@@ -350,7 +350,7 @@ GrB_Info GB_ijproperties        // check I and determine its properties
         }
     
         // the above work is all on the CPU, as factory work
-        GB_Context_stats (GB_STATS_FACTORY) ;   // GB_ijproperties
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // GB_ijproperties
     }
 
     //--------------------------------------------------------------------------

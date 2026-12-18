@@ -184,7 +184,7 @@ GrB_Info GB_extractTuples       // extract all tuples from a matrix
                     // I [p] = i ;
                     GB_ISET (I, p, i) ;
                 }
-                GB_Context_stats (GB_STATS_FACTORY) ; // extractTuples, I full
+                GB_Context_stats (GxB_STATS_FACTORY) ; // extractTuples, I full
             }
             else
             { 

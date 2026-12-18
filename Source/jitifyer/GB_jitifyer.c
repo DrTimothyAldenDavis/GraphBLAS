@@ -2417,7 +2417,7 @@ GrB_Info GB_jitifyer_load_worker2
     if (info == GrB_SUCCESS)
     { 
         bool is_cpu_kernel = (kcode < GB_JIT_CUDA_KERNEL) ;
-        (*kernel_kind) = is_cpu_kernel ? GB_STATS_JIT : GB_STATS_CUDA_JIT ;
+        (*kernel_kind) = is_cpu_kernel ? GxB_STATS_JIT : GxB_STATS_CUDA_JIT ;
     }
 
     return (info) ;
@@ -2448,8 +2448,8 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
     // output
     int64_t *k1,            // location of unchecked kernel in PreJIT table
     int64_t *kk,            // location of hash entry in hash table
-    int *kernel_kind        // GB_STATS_JIT, GB_STATS_PREJIT,
-                            // GB_STATS_CUDA_JIT, or GB_STATS_CUDA_PREJIT
+    int *kernel_kind        // GxB_STATS_JIT, GxB_STATS_PREJIT,
+                            // GxB_STATS_CUDA_JIT, or GxB_STATS_CUDA_PREJIT
 )
 {
 
@@ -2499,14 +2499,14 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
             if (my_k1 == -1)
             { 
                 // a JIT kernel (created at run time)
-                (*kernel_kind) = is_cpu_kernel ? GB_STATS_JIT :
-                    GB_STATS_CUDA_JIT ;
+                (*kernel_kind) = is_cpu_kernel ? GxB_STATS_JIT :
+                    GxB_STATS_CUDA_JIT ;
             }
             else
             { 
                 // a PreJIT kernel (created when GraphBLAS was compiled)
-                (*kernel_kind) = is_cpu_kernel ? GB_STATS_PREJIT :
-                    GB_STATS_CUDA_PREJIT ;
+                (*kernel_kind) = is_cpu_kernel ? GxB_STATS_PREJIT :
+                    GxB_STATS_CUDA_PREJIT ;
             }
             return (e->dl_function) ;
         }

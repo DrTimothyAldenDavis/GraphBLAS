@@ -160,7 +160,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
         info = GrB_SUCCESS ;
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // positional rowscale
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // positional rowscale
         }
 
     }
@@ -175,7 +175,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
         GBURBLE ("(iso rowscale) ") ;
         memcpy (C->x, cscalar, zsize) ;
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso rowscale
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso rowscale
 
     }
     else
@@ -274,7 +274,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
             }
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // rowscale
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // rowscale
             }
         }
         #endif
@@ -380,7 +380,7 @@ GrB_Info GB_rowscale                // C = D*B, row scale with diagonal D
                 #include "mxm/template/GB_rowscale_template.c"
             }
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // rowscale
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // rowscale
         }
     }
 

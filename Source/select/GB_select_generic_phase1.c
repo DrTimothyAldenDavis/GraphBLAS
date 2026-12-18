@@ -140,7 +140,7 @@ GrB_Info GB_select_generic_phase1
         }
     }
 
-    GB_Context_stats (GB_STATS_GENERIC) ;   // select phase1
+    GB_Context_stats (GxB_STATS_GENERIC) ;   // select phase1
     return (GrB_SUCCESS) ;
 }
 

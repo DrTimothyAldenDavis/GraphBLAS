@@ -93,7 +93,7 @@ GrB_Info GB_bitmap_assign_7     // C bitmap, !M sparse/hyper, with accum
     GB_IDECL (J, const, u) ; GB_IPTR (J, J_is_32) ;
 
     GBURBLE ("(generic assign) ") ;
-    GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap assign 7
+    GB_Context_stats (GxB_STATS_GENERIC) ;   // bitmap assign 7
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
     #define GB_GENERIC

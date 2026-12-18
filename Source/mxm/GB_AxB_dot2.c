@@ -413,7 +413,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
             A_not_transposed, A, A_slice, B, B_slice,
             nthreads, naslice, nbslice) ;
         ASSERT (info != GrB_NO_VALUE) ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso dot2
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso dot2
 
     }
     else
@@ -459,7 +459,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
             ASSERT (info == GrB_SUCCESS || info == GrB_NO_VALUE) ;
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // dot2
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // dot2
             }
         }
         #endif
@@ -499,7 +499,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
                 (C_sparsity == GxB_BITMAP) ? "bitmap" : "full") ;
             #include "mxm/factory/GB_AxB_dot_generic.c"
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // dot2
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // dot2
         }
     }
 

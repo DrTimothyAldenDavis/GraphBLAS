@@ -276,7 +276,7 @@ GrB_Info GB_split_sparse            // split a sparse matrix
                 #define GB_COPY(pC,pA) ;
                 #include "split/template/GB_split_sparse_template.c"
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_FACTORY) ;   // iso split sparse
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // iso split sparse
 
             }
             else
@@ -335,7 +335,7 @@ GrB_Info GB_split_sparse            // split a sparse matrix
                     }
                     if (info == GrB_SUCCESS)
                     { 
-                        GB_Context_stats (GB_STATS_FACTORY) ;   // split sparse
+                        GB_Context_stats (GxB_STATS_FACTORY) ;   // split sparse
                     }
                 }
                 #endif
@@ -368,7 +368,7 @@ GrB_Info GB_split_sparse            // split a sparse matrix
                     memcpy (Cx + (pC)*asize, Ax +(pA)*asize, asize) ;
                 #include "split/template/GB_split_sparse_template.c"
                 info = GrB_SUCCESS ;
-                GB_Context_stats (GB_STATS_GENERIC) ;   // split sparse
+                GB_Context_stats (GxB_STATS_GENERIC) ;   // split sparse
             }
 
             //------------------------------------------------------------------

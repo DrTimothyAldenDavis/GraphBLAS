@@ -184,7 +184,7 @@ GrB_Info GB_convert_sparse_to_hyper // convert from sparse to hypersparse
         ASSERT (A->Y == NULL && A->Y_shallow == false) ;
 
         // the above work is on the CPU, as factory work
-        GB_Context_stats (GB_STATS_FACTORY) ;   // convert hyper to sparse
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // convert hyper to sparse
     }
 
     //--------------------------------------------------------------------------

@@ -99,7 +99,7 @@ GrB_Info GB_bitmap_assign_5_whole   // C bitmap, no M, with accum
     //--------------------------------------------------------------------------
 
     GBURBLE ("(generic assign) ") ;
-    GB_Context_stats (GB_STATS_GENERIC) ;   // bitmap assign 5 whole
+    GB_Context_stats (GxB_STATS_GENERIC) ;   // bitmap assign 5 whole
     int nthreads_max = GB_Context_nthreads_max ( ) ;
     double chunk = GB_Context_chunk ( ) ;
     #define GB_GENERIC

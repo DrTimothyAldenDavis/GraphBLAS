@@ -171,7 +171,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
         info = GrB_SUCCESS ;
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // positional colscale
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // positional colscale
         }
 
     }
@@ -185,7 +185,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
         GBURBLE ("(iso colscale) ") ;
         memcpy (C->x, cscalar, zsize) ;
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso colscale
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso colscale
 
     }
     else
@@ -304,7 +304,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
             }
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // colscale
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // colscale
             }
         }
         #endif
@@ -405,7 +405,7 @@ GrB_Info GB_colscale                // C = A*D, column scale with diagonal D
                 #include "mxm/template/GB_colscale_template.c"
             }
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // colscale
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // colscale
         }
     }
 

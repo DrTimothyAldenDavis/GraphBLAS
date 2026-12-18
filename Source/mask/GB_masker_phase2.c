@@ -237,7 +237,7 @@ GrB_Info GB_masker_phase2           // phase2 for R = masker (C,M,Z)
         }
         #include "mask/template/GB_masker_template.c"
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso masker phase2
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso masker phase2
 
     }
     else
@@ -262,7 +262,7 @@ GrB_Info GB_masker_phase2           // phase2 for R = masker (C,M,Z)
             GBURBLE ("(generic masker) ") ;
             #include "mask/template/GB_masker_template.c"
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // masker phase2
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // masker phase2
         }
     }
 

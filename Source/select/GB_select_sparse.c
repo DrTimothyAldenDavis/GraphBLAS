@@ -245,7 +245,7 @@ GrB_Info GB_select_sparse
             #undef  GB_SEL_WORKER
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // select phase1
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // select phase1
             }
         }
         #endif
@@ -378,7 +378,7 @@ GrB_Info GB_select_sparse
             #include "select/factory/GB_select_entry_factory.c"
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // select phase2
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // select phase2
             }
         }
         #endif

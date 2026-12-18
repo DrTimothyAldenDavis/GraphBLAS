@@ -73,7 +73,7 @@ GrB_Info GB_subassign_27
     //--------------------------------------------------------------------------
 
     GBURBLE ("(generic assign) ") ;
-    GB_Context_stats (GB_STATS_GENERIC) ;   // subassign 27
+    GB_Context_stats (GxB_STATS_GENERIC) ;   // subassign 27
     #define GB_GENERIC
     #define GB_SCALAR_ASSIGN 0
     #include "assign/include/GB_assign_shared_definitions.h"

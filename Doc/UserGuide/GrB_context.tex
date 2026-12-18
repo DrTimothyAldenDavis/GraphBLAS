@@ -112,19 +112,35 @@ is an \verb'int64_t' array of that size divided by \verb'sizeof(int64_t)'
 
         Returns the kernel counts in the stats array, of type
         \verb'int64_t'.  Currently the array holds 7 items but this may
-        increase in future GraphBLAS releases.
+        increase in future GraphBLAS releases (see above).
         \verb'stats [0]' to
         \verb'stats [3]' are the number of factory, jit, prejit, and generic
             kernels used since the stats were last cleared,
             respectively.
         \verb'stats [4]' to
         \verb'stats [6]' are reserved for future CUDA kernels.
+        The entries are defined in GraphBLAS.h as follows:
+
+    {\footnotesize 
+    \begin{verbatim}
+    #define GxB_STATS_FACTORY        0   /* CPU factory kernel */
+    #define GxB_STATS_JIT            1   /* CPU JIT kernel */
+    #define GxB_STATS_PREJIT         2   /* CPU PreJIT kernel */
+    #define GxB_STATS_GENERIC        3   /* generic kernel (CPU only) */
+    // reserved for future use:
+    #define GxB_STATS_CUDA_FACTORY   4   /* CUDA JIT kernel */
+    #define GxB_STATS_CUDA_JIT       5   /* CUDA JIT kernel */
+    #define GxB_STATS_CUDA_PREJIT    6   /* CUDA PreJIT kernel */
+    \end{verbatim}}
 
     \item \verb'GrB_set (Context, (int) 0,           GxB_CONTEXT_STATS)'
 
         Clears the stats held in the \verb'Context' object, setting them
         to zero (the integer 0 above is ignored).
     \end{itemize}
+
+Note that the \verb'GxB_CONTEXT_STATS' can be inaccurate if multiple
+user threads share the same Context.
 
 The next sections describe the methods for a \verb'GxB_Context':
 
@@ -209,7 +225,6 @@ an error code is returned (\verb'GrB_INVALID_OBJECT' or
 \verb'GrB_UNINITIALIZED_OBJECT').  If an error code is returned, the current
 Context for this user thread is unmodified.
 
-\newpage
 %-------------------------------------------------------------------------------
 \subsection{{\sf GxB\_Context\_engaged:}  currently engaged context}
 %-------------------------------------------------------------------------------
@@ -232,7 +247,6 @@ caller with \verb'GxB_Context_set_*' methods, and queried with
 If the thread has not engaged its own Context, or if it has engaged the global
 \verb'GxB_CONTEXT_WORLD' object, then \verb'GxB_CONTEXT_WORLD' is returned.
 
-Error cases:
 if \verb'Context_handle' is NULL on input, \verb'GrB_NULL_POINTER' is returned.
 
 %-------------------------------------------------------------------------------
@@ -264,7 +278,6 @@ that doesn't match the current Context for this thread, then
 \verb'GrB_INVALID_VALUE' is returned.  If an error code is returned, the
 current Context for this user thread is unmodified.
 
-\newpage
 %-------------------------------------------------------------------------------
 \subsection{{\sf GxB\_Context\_wait:} wait for a context}
 %-------------------------------------------------------------------------------

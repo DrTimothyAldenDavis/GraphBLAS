@@ -263,7 +263,7 @@ GrB_Info GB_AxB_saxbit        // C = A*B where C is bitmap
             Wcx, Wf) ;
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // iso bitmap saxpy
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // iso bitmap saxpy
         }
 
     }
@@ -312,7 +312,7 @@ GrB_Info GB_AxB_saxbit        // C = A*B where C is bitmap
             }
             if (info == GrB_SUCCESS)
             { 
-                GB_Context_stats (GB_STATS_FACTORY) ;   // bitmap saxpy
+                GB_Context_stats (GxB_STATS_FACTORY) ;   // bitmap saxpy
             }
         }
         #endif

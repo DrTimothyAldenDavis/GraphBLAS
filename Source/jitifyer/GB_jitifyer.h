@@ -360,8 +360,8 @@ void *GB_jitifyer_lookup    // return dl_function pointer, or NULL if not found
     // output
     int64_t *k1,            // location of unchecked kernel in PreJIT table
     int64_t *kk,            // location of hash entry in hash table
-    int *kernel_kind        // GB_STATS_JIT, GB_STATS_PREJIT,
-                            // GB_STATS_CUDA_JIT, or GB_STATS_CUDA_PREJIT
+    int *kernel_kind        // GxB_STATS_JIT, GxB_STATS_PREJIT,
+                            // GxB_STATS_CUDA_JIT, or GxB_STATS_CUDA_PREJIT
 ) ;
 
 void GB_jitifyer_entry_free (GB_jit_entry *e) ;

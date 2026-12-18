@@ -151,7 +151,7 @@ GrB_Info GB_select_bitmap
                 #include "select/factory/GB_select_entry_factory.c"
                 if (info == GrB_SUCCESS)
                 { 
-                    GB_Context_stats (GB_STATS_FACTORY) ;   // select
+                    GB_Context_stats (GxB_STATS_FACTORY) ;   // select
                 }
             }
             #endif

@@ -175,7 +175,7 @@ GB_CALLBACK_HYPER_HASH_BUILD_PROTO (GB_hyper_hash_build)
     ASSERT (GB_IS_SPARSE (Y)) ;         // Y is now sparse and will remain so
 
     // the above work is all on the CPU, as factory work
-    GB_Context_stats (GB_STATS_FACTORY) ;   // hyper hash build
+    GB_Context_stats (GxB_STATS_FACTORY) ;   // hyper hash build
 
     //--------------------------------------------------------------------------
     // return result

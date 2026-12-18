@@ -176,7 +176,7 @@ GrB_Info GB_concat_hyper            // concatenate into a hypersparse matrix
 
             pC += anz ;
         }
-        GB_Context_stats (GB_STATS_FACTORY) ;   // hyper concat
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // hyper concat
     }
 
     //--------------------------------------------------------------------------

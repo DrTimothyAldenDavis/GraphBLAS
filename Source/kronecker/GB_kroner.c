@@ -330,7 +330,7 @@ GrB_Info GB_kroner                  // C = kron (A,B)
         #define GB_C_ISO C_iso
         #include "kronecker/template/GB_kroner_template.c"
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_GENERIC) ;   // kroner
+        GB_Context_stats (GxB_STATS_GENERIC) ;   // kroner
     }
 
     //--------------------------------------------------------------------------

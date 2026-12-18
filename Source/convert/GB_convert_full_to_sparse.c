@@ -107,7 +107,7 @@ GrB_Info GB_convert_full_to_sparse      // convert matrix from full to sparse
     }
 
     // the above work is all on the CPU, as factory work
-    GB_Context_stats (GB_STATS_FACTORY) ;   // convert full to sparse
+    GB_Context_stats (GxB_STATS_FACTORY) ;   // convert full to sparse
 
     //--------------------------------------------------------------------------
     // return result

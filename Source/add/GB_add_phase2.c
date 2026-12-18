@@ -378,7 +378,7 @@ GrB_Info GB_add_phase2      // C=A+B, C<M>=A+B, or C<!M>=A+B
         #undef  GB_C_ISO
         #undef  GB_ISO_ADD
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso add phase2
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso add phase2
 
     }
     else
@@ -456,7 +456,7 @@ GrB_Info GB_add_phase2      // C=A+B, C<M>=A+B, or C<!M>=A+B
         #endif
         if (info == GrB_SUCCESS)
         { 
-            GB_Context_stats (GB_STATS_FACTORY) ;   // non-iso add phase2
+            GB_Context_stats (GxB_STATS_FACTORY) ;   // non-iso add phase2
         }
     }
 
@@ -639,7 +639,7 @@ GrB_Info GB_add_phase2      // C=A+B, C<M>=A+B, or C<!M>=A+B
             }
         }
         info = GrB_SUCCESS ;
-        GB_Context_stats (GB_STATS_GENERIC) ;   // non-iso add phase2
+        GB_Context_stats (GxB_STATS_GENERIC) ;   // non-iso add phase2
     }
 
     GB_OK (info) ;

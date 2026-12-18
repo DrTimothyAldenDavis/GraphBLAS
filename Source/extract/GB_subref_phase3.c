@@ -235,7 +235,7 @@ GrB_Info GB_subref_phase3   // C=A(I,J)
             #define GB_SYMBOLIC
             #include "extract/template/GB_subref_template.c"
         }
-        GB_Context_stats (GB_STATS_FACTORY) ;   // subref phase 3
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // subref phase 3
 
     }
     else if (C_iso)
@@ -262,7 +262,7 @@ GrB_Info GB_subref_phase3   // C=A(I,J)
             }                                                       \
         }
         #include "extract/template/GB_subref_template.c"
-        GB_Context_stats (GB_STATS_FACTORY) ;   // iso subref phase 3
+        GB_Context_stats (GxB_STATS_FACTORY) ;   // iso subref phase 3
 
     }
     else
@@ -307,7 +307,7 @@ GrB_Info GB_subref_phase3   // C=A(I,J)
             }
             #include "extract/template/GB_subref_template.c"
             info = GrB_SUCCESS ;
-            GB_Context_stats (GB_STATS_GENERIC) ;   // subref phase 3
+            GB_Context_stats (GxB_STATS_GENERIC) ;   // subref phase 3
         }
     }
 
