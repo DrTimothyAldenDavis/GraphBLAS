@@ -17,6 +17,10 @@ Dec FIXME, 2026, version 10.6.0
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.
+    * (106) bug fix: GrB_eWiseMult could use freed memory if the mask M is
+        hypersparse and held by row while C is held by column (or the
+        reverse), and an accumulator is used.
+        Found and fixed by Gabe Gomez, FalkorDB.
     * (105) bug fix: GrB_kronecker could write past the end of a buffer on the
         stack in its generic kernel, if A or B has a type smaller than the
         corresponding input of the operator.
