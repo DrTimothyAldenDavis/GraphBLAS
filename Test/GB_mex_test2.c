@@ -114,6 +114,29 @@ void mexFunction
     GrB_Scalar_free_(&scalar) ;
 
     //--------------------------------------------------------------------------
+    // test C(:,:) = scalar when C has a zombie and is jumbled
+    //--------------------------------------------------------------------------
+
+    OK (GrB_Matrix_new (&C, GrB_INT32, 4, 4)) ;
+    OK (GrB_set (C, GxB_SPARSE, GxB_SPARSITY_CONTROL)) ;
+    for (int k = 0 ; k < 4 ; k++)
+    {
+        OK (GrB_Matrix_setElement_INT32 (C, k, k, 0)) ;
+    }
+    OK (GrB_Matrix_wait (C, GrB_MATERIALIZE)) ;
+    OK (GrB_Matrix_removeElement (C, 1, 0)) ;
+    CHECK (C->nzombies == 1) ;
+    C->jumbled = true ;
+    OK (GrB_Matrix_assign_INT32 (C, NULL, NULL, 5, GrB_ALL, 4, GrB_ALL, 4,
+        NULL)) ;
+    CHECK (C->nzombies == 0) ;
+    CHECK (!(C->jumbled)) ;
+    GrB_Index cnvals = 0 ;
+    OK (GrB_Matrix_nvals (&cnvals, C)) ;
+    CHECK (cnvals == 16) ;
+    GrB_Matrix_free (&C) ;
+
+    //--------------------------------------------------------------------------
     // builtin comparators not defined for complex types
     //--------------------------------------------------------------------------
 

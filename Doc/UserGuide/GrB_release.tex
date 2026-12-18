@@ -26,6 +26,26 @@
     \item performance: re-enable \verb'ANY_FIRST', \verb'ANY_SECOND'
         factory kernels for bool, fp32, fp64, int32, uint32, uint32, and
         uint64, and \verb'LOR_FIRST' and \verb'LOR_SECOND' for bool.
+    \item (104) bug fix: \verb'GrB_mxm' could read past the end of
+        \verb'A->i' when checking if a matrix is diagonal.  The results were
+        not affected.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    \item (103) bug fix: assign of \verb'C(:,:)=scalar' could leave C with the
+        wrong number of entries if C had zombies.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    \item (102) bug fix: assign of \verb'C<M>+=A' could still segfault if M is
+        full, when using more than one thread; extends the fix for (83).
+        Found and fixed by Gabe Gomez, FalkorDB.
+    \item (101) bug fix: \verb'GrB_Matrix_resize' could write past the end of
+        \verb'A->p', and leave A invalid, if A was empty and is resized to one
+        vector.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    \item (100) bug fix: \verb'GxB_Matrix_sort' and \verb'GxB_Vector_sort' could
+        return the wrong result if the input had zombies or pending tuples.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    \item (99) bug fix: \verb'GrB_eWiseMult' could return the wrong result, or
+        use freed memory, if C is hypersparse and is aliased with A, B, or M.
+        Found and fixed by Gabe Gomez, FalkorDB.
     \item (98) bug fix: \verb'GrB_eWiseAdd' could typecast entries incorrectly if A or B
         was transposed.  Found and fixed by Gabe Gomez, FalkorDB.
     \item (97) bug fix: \verb'GxB_Matrix_concat' could return the wrong result, or write

@@ -17,6 +17,24 @@ Dec FIXME, 2026, version 10.6.0
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.
+    * (104) bug fix: GrB_mxm could read past the end of A->i when checking if a
+        matrix is diagonal.  The results were not affected.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    * (103) bug fix: assign of C(:,:)=scalar could leave C with the wrong
+        number of entries if C had zombies.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    * (102) bug fix: assign of C<M>+=A could still segfault if M is full, when
+        using more than one thread; extends the fix for (83).
+        Found and fixed by Gabe Gomez, FalkorDB.
+    * (101) bug fix: GrB_Matrix_resize could write past the end of A->p, and
+        leave A invalid, if A was empty and is resized to one vector.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    * (100) bug fix: GxB_Matrix_sort and GxB_Vector_sort could return the wrong
+        result if the input had zombies or pending tuples.
+        Found and fixed by Gabe Gomez, FalkorDB.
+    * (99) bug fix: GrB_eWiseMult could return the wrong result, or use freed
+        memory, if C is hypersparse and is aliased with A, B, or M.
+        Found and fixed by Gabe Gomez, FalkorDB.
     * (98) bug fix: GrB_eWiseAdd could typecast entries incorrectly if A or B
         was transposed.  Found and fixed by Gabe Gomez, FalkorDB.
     * (97) bug fix: GxB_Matrix_concat could return the wrong result, or write
