@@ -282,8 +282,11 @@ GrB_Info GB_kroner                  // C = kron (A,B)
 
         #define GB_C_IS_FULL C_is_full
 
-        #define GB_DECLAREA(a) GB_void a [GB_VLA(asize)]
-        #define GB_DECLAREB(b) GB_void b [GB_VLA(bsize)]
+        // a and b are typecast to the operator's input types
+        const size_t xsize = A_is_pattern ? 1 : op->xtype->size ;
+        const size_t ysize = B_is_pattern ? 1 : op->ytype->size ;
+        #define GB_DECLAREA(a) GB_void a [GB_VLA(xsize)]
+        #define GB_DECLAREB(b) GB_void b [GB_VLA(ysize)]
 
         #define GB_GETA(a,Ax,p,iso)                         \
         {                                                   \
