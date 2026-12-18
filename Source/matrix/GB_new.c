@@ -170,6 +170,11 @@ GrB_Info GB_new                 // create matrix, except for indices & values
     A->b = NULL ; A->b_shallow = false ; A->b_mem = mem ;
     A->i = NULL ; A->i_shallow = false ; A->i_mem = mem ;
     A->x = NULL ; A->x_shallow = false ; A->x_mem = mem ;
+    A->p_refs = NULL ;
+    A->h_refs = NULL ;
+    A->b_refs = NULL ;
+    A->i_refs = NULL ;
+    A->x_refs = NULL ;
 
     A->nvals = 0 ;
     A->nzombies = 0 ;
