@@ -26,6 +26,10 @@
     \item performance: re-enable \verb'ANY_FIRST', \verb'ANY_SECOND'
         factory kernels for bool, fp32, fp64, int32, uint32, uint32, and
         uint64, and \verb'LOR_FIRST' and \verb'LOR_SECOND' for bool.
+    \item (106) bug fix: \verb'GrB_eWiseMult' could use freed memory if the
+        mask M is hypersparse and held by row while C is held by column (or
+        the reverse), and an accumulator is used.
+        Found and fixed by Gabe Gomez, FalkorDB.
     \item (105) bug fix: \verb'GrB_kronecker' could write past the end of a
         buffer on the stack in its generic kernel, if A or B has a type
         smaller than the corresponding input of the operator.

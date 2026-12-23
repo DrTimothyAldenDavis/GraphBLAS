@@ -126,6 +126,7 @@ GB_mex_stats_clear ;    % clear the stats counters (test coverage only)
 set_malloc_debug (mdebug, 1) ;
 
 % < 1 second: debug_on
+logstat ('test340',    t, J4   , F1   ) ; % eWiseMult, M by row, C by col
 logstat ('test339',    t, J4   , F1   ) ; % kron with typecasting
 logstat ('test338',    t, J4   , F1   ) ; % emult with aliases
 logstat ('test337',    t, J40  , F11  ) ; % C<M>+=A, fine tasks and full M
