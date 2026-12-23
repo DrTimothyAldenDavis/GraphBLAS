@@ -220,7 +220,6 @@
             GB_LOOKUP_VECTOR_jC ;
             bool cjdense = (pC_end - pC_start == Cvlen) ;
 
-
             //------------------------------------------------------------------
             // C(I,jC)<M(:,j)> += A(:,j) ; no S
             //------------------------------------------------------------------
@@ -276,6 +275,14 @@
                 // M(:,j) is dense if it has every entry; a full M has no Mi
                 // to binary-search, so it must be looked up directly
                 bool mjdense = (pM_end - pM_start) == Mvlen ;
+                ASSERT (!GB_M_IS_BITMAP) ;  // 08n is not used if M is bitmap
+                if (GB_M_IS_FULL)
+                { 
+                    // A fine task may have just a slice of M(:,j), so the
+                    // lookup in a full M must start at M(0,j).
+                    mjdense = true ;
+                    pM_start = j * Mvlen ;
+                }
 
                 for ( ; pA < pA_end ; pA++)
                 { 
@@ -471,6 +478,14 @@
                 // M(:,j) is dense if it has every entry; a full M has no Mi
                 // to binary-search, so it must be looked up directly
                 bool mjdense = (pM_end - pM_start) == Mvlen ;
+                ASSERT (!GB_M_IS_BITMAP) ;  // 08n is not used if M is bitmap
+                if (GB_M_IS_FULL)
+                { 
+                    // A fine task may have just a slice of M(:,j), so the
+                    // lookup in a full M must start at M(0,j).
+                    mjdense = true ;
+                    pM_start = j * Mvlen ;
+                }
 
                 for ( ; pA < pA_end ; pA++)
                 { 

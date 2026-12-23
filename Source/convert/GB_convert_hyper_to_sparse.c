@@ -62,18 +62,17 @@ GrB_Info GB_convert_hyper_to_sparse // convert hypersparse to sparse
     bool Aj_is_32 = A->j_is_32 ;
     size_t psize = Ap_is_32 ? sizeof (uint32_t) : sizeof (uint64_t) ;
 
-    if (n == 1)
+    if (n == 1 && A->plen == 1)
     { 
 
         //----------------------------------------------------------------------
-        // A is a single hypersparse vector
+        // A is a single non-empty hypersparse vector
         //----------------------------------------------------------------------
 
         // This cannot fail, since no memory is allocated.  It must succeed if
         // A is a typecasted GrB_Vector, or else it will be returned to the
         // user as an invalid GrB_Vector.
 
-        ASSERT (A->plen == 1) ;
         ASSERT (GB_memsize (A->p_mem) >= 2 * psize) ;
         ASSERT (A->nvec == 0 || A->nvec == 1) ;
         if (A->nvec == 0)

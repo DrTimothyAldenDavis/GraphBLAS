@@ -82,6 +82,13 @@ void mexFunction
         }
     }
 
+    // C must be valid
+    if (GxB_Matrix_fprint (C, "C resized", GxB_SILENT, NULL) != GrB_SUCCESS)
+    {
+        FREE_ALL ;
+        mexErrMsgTxt ("C resized is invalid") ;
+    }
+
     // return C as a struct and free the GraphBLAS C
     pargout [0] = GB_mx_Matrix_to_mxArray (&C, "C output", true) ;
 

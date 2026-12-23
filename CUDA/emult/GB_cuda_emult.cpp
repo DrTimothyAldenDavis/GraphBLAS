@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// CUDA/emult/GB_cuda_emult: C=emult(A, op, B)
+// CUDA/emult/GB_cuda_emult: C<M>=emult(A, op, B)
 //------------------------------------------------------------------------------
 
 // SuiteSparse:GraphBLAS, Timothy A. Davis, (c) 2017-2026, All Rights Reserved.

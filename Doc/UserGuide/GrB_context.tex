@@ -95,7 +95,7 @@ threads for each of its calls to GraphBLAS.  This leads to nested parallelism,
 so to use this context object effectively, the nested parallelism feature of
 OpenMP must be enabled.
 
-A \verb'GxB_Context' object (except that \verb'GxB_CONTEXT_GLOBAL' object)
+A \verb'GxB_Context' object (except that \verb'GxB_CONTEXT_WORLD' object)
 that is created and engaged by a user thread also keeps track of the number
 of kernels used in GraphBLAS internally: factory, jit, prejit, and generic.
 The C scalar \verb'size' has type \verb'size_t'.  The \verb'stats' array
@@ -128,7 +128,7 @@ is an \verb'int64_t' array of that size divided by \verb'sizeof(int64_t)'
     #define GxB_STATS_PREJIT         2   /* CPU PreJIT kernel */
     #define GxB_STATS_GENERIC        3   /* generic kernel (CPU only) */
     // reserved for future use:
-    #define GxB_STATS_CUDA_FACTORY   4   /* CUDA JIT kernel */
+    #define GxB_STATS_CUDA_FACTORY   4   /* CUDA factory kernel */
     #define GxB_STATS_CUDA_JIT       5   /* CUDA JIT kernel */
     #define GxB_STATS_CUDA_PREJIT    6   /* CUDA PreJIT kernel */
     \end{verbatim}}

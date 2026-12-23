@@ -126,6 +126,12 @@ GB_mex_stats_clear ;    % clear the stats counters (test coverage only)
 set_malloc_debug (mdebug, 1) ;
 
 % < 1 second: debug_on
+logstat ('test338',    t, J4   , F1   ) ; % emult with aliases
+logstat ('test337',    t, J40  , F11  ) ; % C<M>+=A, fine tasks and full M
+logstat ('test336',    t, J4   , F1   ) ; % resize with empty matrices
+logstat ('test335',    t, J4   , F1   ) ; % sort with zombies and pending tuples
+logstat ('test334',    t, J4   , F1   ) ; % C(:)=scalar, C jumbled w/ zombie
+
 logstat ('test333',    t, J4   , F1   ) ; % JIT error fallback
 logstat ('test332',    t, J4   , F1   ) ; % print mangled matrix
 logstat ('test331',    t, J4   , F1   ) ; % complex expm1 and log1p accuracy

@@ -85,5 +85,21 @@ C1 = D*A ;
 C2 = GB_mex_AxB (D, A) ;
 assert (norm (C1 - C2, 1) <= tol * norm (C1, 1)) ;
 
+% change D so that it is no longer diagonal.  D now has n entries in n vectors,
+% but is not diagonal: D(:,n-1) has two entries and the last vector, D(:,n), is
+% empty.
+
+D (1,n-1) = 1 ;
+D (n,n) = 0 ;
+assert (nnz (D) == n) ;
+C1 = A*D ;
+C3 = D*A ;
+for trial = 1:100
+    C2 = GB_mex_AxB (A, D) ;
+    assert (norm (C1 - C2, 1) <= tol * norm (C1, 1)) ;
+    C2 = GB_mex_AxB (D, A) ;
+    assert (norm (C3 - C2, 1) <= tol * norm (C3, 1)) ;
+end
+
 fprintf ('\ntest245: all tests passed\n') ;
 

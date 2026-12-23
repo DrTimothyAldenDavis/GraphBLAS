@@ -348,13 +348,13 @@ GrB_Info GB_sort
 
     int header_arena, data_arena ;
     if (C != NULL)
-    {
+    { 
         ASSERT_MATRIX_OK (C, "C input for GB_sort", GB0) ;
         header_arena = GB_arena (C->header_mem) ;
         data_arena = C->data_arena ;
     }
     else
-    {
+    { 
         header_arena = GB_arena (P->header_mem) ;
         data_arena = P->data_arena ;
     }
@@ -409,14 +409,17 @@ GrB_Info GB_sort
         return (GrB_DIMENSION_MISMATCH) ;
     }
 
-    bool A_iso = A->iso ;
     bool sort_in_place = (A == C) ;
-
-    // free any prior content of C and P
     if (A == P)
     { 
         return (GrB_NOT_IMPLEMENTED) ;  // A and P cannot be aliased
     }
+
+    // ensure A has no pending tuples or zombies (jumbled is OK) 
+    GB_MATRIX_WAIT_IF_PENDING_OR_ZOMBIES (A) ;
+    bool A_iso = A->iso ;
+
+    // free any prior content of C and P
     GB_phybix_free (P) ;    // this frees A if A == P are aliased
     if (!sort_in_place)
     { 

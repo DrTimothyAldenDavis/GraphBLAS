@@ -1782,7 +1782,7 @@ typedef enum    // GxB_Context_Field
     #define GxB_STATS_PREJIT         2   /* CPU PreJIT kernel */
     #define GxB_STATS_GENERIC        3   /* generic kernel (CPU only) */
     // reserved for future use:
-    #define GxB_STATS_CUDA_FACTORY   4   /* CUDA JIT kernel */
+    #define GxB_STATS_CUDA_FACTORY   4   /* CUDA factory kernel */
     #define GxB_STATS_CUDA_JIT       5   /* CUDA JIT kernel */
     #define GxB_STATS_CUDA_PREJIT    6   /* CUDA PreJIT kernel */
 

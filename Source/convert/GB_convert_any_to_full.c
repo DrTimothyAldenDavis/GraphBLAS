@@ -7,7 +7,7 @@
 
 //------------------------------------------------------------------------------
 
-// All entries in A must be present, with no pending work; GB_as_if_full (A)
+// All entries in A must be present, with no pending tuples; GB_is_dense (A)
 // must be true on input, or A must be iso.  A may be hypersparse, sparse,
 // bitmap, or full on input. A is full on output.  If A is iso, it remains so
 // on output.
@@ -25,7 +25,10 @@ void GB_convert_any_to_full     // convert any matrix to full
     //--------------------------------------------------------------------------
 
     ASSERT_MATRIX_OK (A, "A converting any to full", GB0) ;
-    ASSERT (A->iso || GB_as_if_full (A)) ;
+    ASSERT (A->iso || GB_is_dense (A)) ;
+    ASSERT (GB_ZOMBIES_OK (A)) ;
+    ASSERT (GB_JUMBLED_OK (A)) ;
+    ASSERT (!GB_PENDING (A)) ;
 
     if (GB_IS_FULL (A))
     { 
@@ -52,6 +55,10 @@ void GB_convert_any_to_full     // convert any matrix to full
     if (!A->b_shallow) GB_FREE_MEMORY (&(A->b), A->b_mem) ;
     A->b = NULL ;
     A->b_shallow = false ;
+
+    // the pattern is gone, and any zombies and jumbled vectors with it
+    A->nzombies = 0 ;
+    A->jumbled = false ;
 
     int64_t avdim = A->vdim ;
     int64_t avlen = A->vlen ;
