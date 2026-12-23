@@ -17,6 +17,10 @@ Dec FIXME, 2026, version 10.6.0
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.
+    * (105) bug fix: GrB_kronecker could write past the end of a buffer on the
+        stack in its generic kernel, if A or B has a type smaller than the
+        corresponding input of the operator.
+        Found and fixed by Gabe Gomez, FalkorDB.
     * (104) bug fix: GrB_mxm could read past the end of A->i when checking if a
         matrix is diagonal.  The results were not affected.
         Found and fixed by Gabe Gomez, FalkorDB.
