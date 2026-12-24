@@ -433,6 +433,12 @@ GrB_Info GB_cuda_emult
             GB_OK (GB_cuda_mask_assign_jit (A2, A, M, Mask_struct, Mask_comp,
                 first, device, stream, gridsz)) ;
 
+            // the mask kernel does not write the iso value of A2
+            if (A2->iso)
+            {
+                memcpy (A2->x, A->x, A->type->size) ;
+            }
+
             #ifdef GB_DEBUG
             if (cnz < 1000)
             {
@@ -448,6 +454,12 @@ GrB_Info GB_cuda_emult
             ASSERT_BINARYOP_OK (first, "first_btype for B2<*M>=B", GB0) ;
             GB_OK (GB_cuda_mask_assign_jit (B2, B, M, Mask_struct, Mask_comp,
                 first, device, stream, gridsz)) ;
+
+            // the mask kernel does not write the iso value of B2
+            if (B2->iso)
+            {
+                memcpy (B2->x, B->x, B->type->size) ;
+            }
 
             #ifdef GB_DEBUG
             if (cnz < 1000)
