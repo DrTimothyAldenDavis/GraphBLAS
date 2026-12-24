@@ -17,6 +17,12 @@ Dec FIXME, 2026, version 10.6.0
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.
+    * (108) bug fix: GrB_mxm, mxv, and vxm with a dot product could crash or
+        give the wrong result if one input matrix is full and the other is
+        hypersparse with empty vectors in its hyperlist.  This occurs for
+        the result of a prior dot product A'*B if A has no entries and B is
+        hypersparse, or for a matrix from GxB_Matrix_pack_HyperCSC.
+        Found and fixed by Gabe Gomez, FalkorDB.
     * (107) bug fix: GrB_mxm, mxv, and vxm with a dot product gave the wrong
         result if A or B is hypersparse and the multiplicative operator is
         FIRSTI, FIRSTI1, SECONDJ, SECONDJ1, or a user-defined index binary

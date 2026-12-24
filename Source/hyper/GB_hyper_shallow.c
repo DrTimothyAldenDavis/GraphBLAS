@@ -60,8 +60,11 @@ GrB_Matrix GB_hyper_shallow         // return C
     // C reduces in dimension to the # of vectors in A
     C->vdim = C->nvec ;
     C->plen = C->nvec ;
-//  C->nvec_nonempty = C->nvec ;
-    GB_nvec_nonempty_set (C, C->nvec) ;
+
+    // The hyperlist of A can include empty vectors, so C->nvec_nonempty can be
+    // less than C->nvec.  It is -1 if not yet computed.
+//  C->nvec_nonempty = A->nvec_nonempty ;
+    GB_nvec_nonempty_set (C, GB_nvec_nonempty_get (A)) ;
 
     //--------------------------------------------------------------------------
     // return result

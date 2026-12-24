@@ -26,6 +26,13 @@
     \item performance: re-enable \verb'ANY_FIRST', \verb'ANY_SECOND'
         factory kernels for bool, fp32, fp64, int32, uint32, uint32, and
         uint64, and \verb'LOR_FIRST' and \verb'LOR_SECOND' for bool.
+    \item (108) bug fix: \verb'GrB_mxm', \verb'GrB_mxv', and \verb'GrB_vxm'
+        with a dot product could crash or give the wrong result if one input
+        matrix is full and the other is hypersparse with empty vectors in its
+        hyperlist.  This occurs for the result of a prior dot product
+        \verb"A'*B" if A has no entries and B is hypersparse, or for a matrix
+        from \verb'GxB_Matrix_pack_HyperCSC'.
+        Found and fixed by Gabe Gomez, FalkorDB.
     \item (107) bug fix: \verb'GrB_mxm', \verb'GrB_mxv', and \verb'GrB_vxm'
         with a dot product gave the wrong result if A or B is hypersparse and
         the multiplicative operator is \verb'FIRSTI', \verb'FIRSTI1',
