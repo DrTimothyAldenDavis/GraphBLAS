@@ -7,10 +7,11 @@
 
 //------------------------------------------------------------------------------
 
-// A and B are sparse, bitmap, or full; never hypersparse.  If the input
-// matrices A and/or B are hypersparse, they are converted into hyper_shallow
-// sparse matrices, and C is converted from bitmap to sparse/hypersparse when
-// done.
+// If the input matrices A and/or B are hypersparse, they are converted into
+// hyper_shallow sparse matrices, and C is converted from bitmap to
+// sparse/hypersparse when done.  If the multiply operator is positional, A and
+// B are left as hypersparse so that the kernel can get the true indices i and
+// j, but C is still the smaller matrix, and it is indexed by kA and kB.
 
 // If A_NOT_TRANSPOSED is #defined, then C=A*B or C<#M>=A*B is computed.
 // In this case A is bitmap or full, and B is sparse.
@@ -55,7 +56,9 @@
 #error "mask undefined"
 #endif
 
-#if ( !GB_A_IS_HYPER && !GB_B_IS_HYPER )
+// The FactoryKernels and the generic kernels treat a hypersparse matrix as
+// sparse, and find its hyperlist at run time.
+#if defined ( GB_JIT_KERNEL ) || ( !GB_A_IS_HYPER && !GB_B_IS_HYPER )
 {
 
     //--------------------------------------------------------------------------
@@ -90,23 +93,24 @@
         // C=A'*B, C<M>=A'*B, or C<!M>=A'*B via dot products
         //----------------------------------------------------------------------
 
-        for (int64_t j = kB_start ; j < kB_end ; j++)
+        for (int64_t kB = kB_start ; kB < kB_end ; kB++)
         {
 
             //------------------------------------------------------------------
             // get C(:,j)
             //------------------------------------------------------------------
 
-            const int64_t pC_start = j * cvlen ;
+            const int64_t j = GBh_B (Bh, kB) ;
+            const int64_t pC_start = kB * cvlen ;
 
             //------------------------------------------------------------------
             // get B(:,j)
             //------------------------------------------------------------------
 
-            #if GB_B_IS_SPARSE
-                // B is sparse (never hypersparse)
-                const int64_t pB_start = GB_IGET (Bp, j) ;
-                const int64_t pB_end = GB_IGET (Bp, j+1) ;
+            #if ( GB_B_IS_SPARSE || GB_B_IS_HYPER )
+                // B is sparse or hypersparse
+                const int64_t pB_start = GB_IGET (Bp, kB) ;
+                const int64_t pB_end = GB_IGET (Bp, kB+1) ;
                 const int64_t bjnz = pB_end - pB_start ;
                 if (bjnz == 0)
                 { 
@@ -114,7 +118,7 @@
                     memset (&Cb [pC_start + kA_start], 0, kA_end - kA_start) ;
                     continue ;
                 }
-                #if GB_A_IS_SPARSE
+                #if ( GB_A_IS_SPARSE || GB_A_IS_HYPER )
                     // Both A and B are sparse; get first and last in B(:,j)
                     const int64_t ib_first = GB_IGET (Bi, pB_start) ;
                     const int64_t ib_last  = GB_IGET (Bi, pB_end-1) ;
@@ -128,14 +132,15 @@
             // C(:,j)<#M(:,j)> = A'*B(:,j), or C(:,j) = A'*B(:,j) if no mask
             //------------------------------------------------------------------
 
-            for (int64_t i = kA_start ; i < kA_end ; i++)
+            for (int64_t kA = kA_start ; kA < kA_end ; kA++)
             {
 
                 //--------------------------------------------------------------
                 // get C(i,j), M(i,j), and clear the C(i,j) bitmap if C bitmap
                 //--------------------------------------------------------------
 
-                int64_t pC = pC_start + i ;     // get C(i,j) position
+                const int64_t i = GBh_A (Ah, kA) ;
+                int64_t pC = pC_start + kA ;    // get C(i,j) position
 
                 #if GB_C_IS_FULL
 
@@ -187,10 +192,10 @@
                     // the mask allows C(i,j) to be computed
                     //----------------------------------------------------------
 
-                    #if GB_A_IS_SPARSE
-                        // A is sparse
-                        int64_t pA = GB_IGET (Ap, i) ;
-                        const int64_t pA_end = GB_IGET (Ap, i+1) ;
+                    #if ( GB_A_IS_SPARSE || GB_A_IS_HYPER )
+                        // A is sparse or hypersparse
+                        int64_t pA = GB_IGET (Ap, kA) ;
+                        const int64_t pA_end = GB_IGET (Ap, kA+1) ;
                         const int64_t ainz = pA_end - pA ;
                         #if (!GB_C_IS_FULL)
                         if (ainz > 0)       // skip this test if C is full

@@ -17,6 +17,11 @@ Dec FIXME, 2026, version 10.6.0
     * performance: re-enable ANY_FIRST, ANY_SECOND factory kernels
         for bool, fp32, fp64, int32, uint32, uint32, and uint64,
         and LOR_FIRST and LOR_SECOND for bool.
+    * (107) bug fix: GrB_mxm, mxv, and vxm with a dot product gave the wrong
+        result if A or B is hypersparse and the multiplicative operator is
+        FIRSTI, FIRSTI1, SECONDJ, SECONDJ1, or a user-defined index binary
+        operator that depends on the row index of A or the column index of B.
+        Found and fixed by Gabe Gomez, FalkorDB.
     * (106) bug fix: GrB_eWiseMult could use freed memory if the mask M is
         hypersparse and held by row while C is held by column (or the
         reverse), and an accumulator is used.

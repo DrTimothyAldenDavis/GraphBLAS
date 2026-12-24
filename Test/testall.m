@@ -273,6 +273,7 @@ logstat ('test81'     ,t, J4   , F1   ) ; % extract stride, range, backwards
 
 % 1 to 10 seconds: debug_off
 set_malloc_debug (mdebug, 0) ;
+logstat ('test341'    ,t, J4   , F1   ) ; % dot2, hypersparse, positional ops
 logstat ('testc2(0,0)',t, J0   , F1   , [0 1]) ; % user-defn complex
 logstat ('test239'    ,t, J4   , F1   ) ; % GxB_eWiseUnion
 logstat ('test245'    ,t, J40  , F11  ) ; % complex row/col scale

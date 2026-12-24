@@ -26,6 +26,12 @@
     \item performance: re-enable \verb'ANY_FIRST', \verb'ANY_SECOND'
         factory kernels for bool, fp32, fp64, int32, uint32, uint32, and
         uint64, and \verb'LOR_FIRST' and \verb'LOR_SECOND' for bool.
+    \item (107) bug fix: \verb'GrB_mxm', \verb'GrB_mxv', and \verb'GrB_vxm'
+        with a dot product gave the wrong result if A or B is hypersparse and
+        the multiplicative operator is \verb'FIRSTI', \verb'FIRSTI1',
+        \verb'SECONDJ', \verb'SECONDJ1', or a user-defined index binary
+        operator that depends on the row index of A or the column index of B.
+        Found and fixed by Gabe Gomez, FalkorDB.
     \item (106) bug fix: \verb'GrB_eWiseMult' could use freed memory if the
         mask M is hypersparse and held by row while C is held by column (or
         the reverse), and an accumulator is used.
