@@ -94,7 +94,10 @@ void GB_macrofy_ewise           // construct all macros for GrB_eWise
         // add all eWiseUnion kernels here
         ) ;
     // only used for CUDA kernels:
-    bool is_mask_assign = (kcode == GB_JIT_CUDA_KERNEL_MASK_ASSIGN_SPARSE) ;
+    bool is_mask_assign = (
+        kcode == GB_JIT_CUDA_KERNEL_MASK_ASSIGN_SPARSE ||
+        kcode == GB_JIT_CUDA_KERNEL_MASK_ASSIGN_VSSP
+        ) ;
 
     bool is_emult = (
         kcode == GB_JIT_KERNEL_EMULT2 ||
