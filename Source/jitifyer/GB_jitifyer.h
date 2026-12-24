@@ -207,8 +207,9 @@ typedef enum
     GB_JIT_CUDA_KERNEL_EMULT_SPARSE = 1040,
     GB_JIT_CUDA_KERNEL_EMULT_VSSP = 1043,
 
-    // C<M or !M>=A where M is structural and C is initially empty
+    // C<M or !M>=A where C is initially empty
     GB_JIT_CUDA_KERNEL_MASK_ASSIGN_SPARSE = 1041,
+    GB_JIT_CUDA_KERNEL_MASK_ASSIGN_VSSP = 1044,
 
     // memcpy
     GB_JIT_CUDA_KERNEL_MEMCPY = 1042,
