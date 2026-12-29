@@ -425,15 +425,16 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
             &mask_applied, A1, B1, op, flipij, C_pji_controls, Werk)) ;
 
         //----------------------------------------------------------------------
-        // transplant shallow content from AT, BT, or MT
+        // transplant shallow content from AT or BT
         //----------------------------------------------------------------------
 
         // If T is hypersparse, T->h is always a shallow copy of A1->h, B1->h,
         // or M1->h.  Any of the three matrices A1, B1, or M1 may be temporary
-        // transposes, AT, BT, and MT respectively.  If T->h is a shallow cpoy
-        // of a temporary matrix, then change the ownership of the T->h array,
-        // from the temporary matrix into T, so that T->h is not freed when AT,
-        // BT, and MT are freed.
+        // transposes, AT, BT, and MT respectively.  If T->h is a shallow copy
+        // of AT->h or BT->h, then change the ownership of the T->h array, from
+        // the temporary matrix into T, so that T->h is not freed when AT and
+        // BT are freed below.  MT is kept until T is no longer needed, unless
+        // T is transplanted into C; then MT->h is moved into T there.
 
         // GB_transpose can return all kinds of shallow components, particularly
         // when transposing vectors.  It can return AT->h as shallow copy of
@@ -464,15 +465,6 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
                 T->h_shallow = BT->h_shallow ;
                 T->h_mem = BT->h_mem ;
                 BT->h_shallow = true ;
-            }
-            else if (M_transpose && T->h == M1->h)
-            { 
-                // M1 is the temporary matrix MT.  MT->h might itself be a
-                // shallow copy of M->h or M->i, from GB_transpose.
-                ASSERT (M1 == MT) ;
-                T->h_shallow = MT->h_shallow ;
-                T->h_mem = MT->h_mem ;
-                MT->h_shallow = true ;
             }
 
             // T->h may still be shallow, but if so, it is a shallow copy of
@@ -509,6 +501,16 @@ GrB_Info GB_ewise                   // C<M> = accum (C, A+B) or A.*B
         // needed.  If no typecasting is done then this takes no time at all
         // and is a pure transplant.  Also conform C to its desired
         // hypersparsity.
+        if (T->h_shallow && MT != NULL && T->h == MT->h)
+        { 
+            // T->h is a shallow copy of MT->h, and MT is freed first, so move
+            // MT->h into T.  MT->h might itself be a shallow copy of M->h or
+            // M->i, from GB_transpose.  In the other case below, MT is used
+            // by GB_accum_mask after it frees T, so MT keeps MT->h until then.
+            T->h_shallow = MT->h_shallow ;
+            T->h_mem = MT->h_mem ;
+            MT->h_shallow = true ;
+        }
         GB_Matrix_free (&MT) ;
         if (T->h_shallow && T->h == C->h)
         { 
