@@ -409,6 +409,7 @@ GrB_Info GB_sort
         return (GrB_DIMENSION_MISMATCH) ;
     }
 
+    // C and A can be aliasd, in which case C is sorted in-place
     bool sort_in_place = (A == C) ;
     if (A == P)
     { 

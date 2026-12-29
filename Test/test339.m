@@ -13,9 +13,9 @@ fprintf ('test339 --------------- kron with typecasting, generic kernel\n') ;
 
 rng ('default') ;
 
-% use the generic kernel
-save_jit = GB_mex_jit_control ;
-GB_mex_jit_control (0) ;
+% This test must use the generic kernel (see testall.m)
+% save_jit = GB_mex_jit_control ;
+% GB_mex_jit_control (0) ;
 
 am = 5 ;
 an = 3 ;
@@ -49,6 +49,6 @@ for iso = 0:1
     end
 end
 
-GB_mex_jit_control (save_jit) ;
+% GB_mex_jit_control (save_jit) ;
 
 fprintf ('test339: all tests passed\n') ;
