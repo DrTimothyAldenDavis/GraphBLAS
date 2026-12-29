@@ -28,5 +28,21 @@ GrB_Info GB_cuda_mask_assign_jit
     int32_t gridsz
 ) ;
 
+GrB_Info GB_cuda_mask_assign_vssp_jit
+(
+    // output:
+    GrB_Matrix C,
+    // input:
+    const GrB_Matrix A,
+    const GrB_Matrix B,                     // B == M is the mask
+    const bool Mask_struct,
+    const bool Mask_comp,
+    const GrB_BinaryOp binaryop,            // FIRST_atype
+    // CUDA stream and launch parameters:
+    int device,
+    cudaStream_t stream,
+    int32_t gridsz
+) ;
+
 #endif
 

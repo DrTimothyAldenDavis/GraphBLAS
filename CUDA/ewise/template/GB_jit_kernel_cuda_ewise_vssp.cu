@@ -14,9 +14,19 @@
 
 // It serves the two set operations whose output is a subset of A:
 //   GB_SET_INTERSECTION : eWiseMult, and C<M>=A  (emit A(i,j) if B(i,j) found)
-//          FIXME: B is mask M, right?
 //   GB_SET_DIFFERENCE   : C<!M>=A, B is mask M   (emit A(i,j) if NOT found)
 // It is not used for GB_SET_UNION: there |C| ~ |B|, so a search saves nothing.
+
+// Mask mode (GB_IS_MASK_ASSIGN, kcode GB_JIT_CUDA_KERNEL_MASK_ASSIGN_VSSP):
+// C<M>=A or C<!M>=A, where C is initially empty and B is the mask M.  The
+// operator is FIRST_atype, so the values of B are not used as an operand.
+// For a structural mask, B(i,j) is "found" if it is present.  For a valued
+// mask (GB_IS_MASK_VALUED), it is "found" only if it is present and its
+// value is nonzero (GB_MCAST); the "NOT found" test of GB_SET_DIFFERENCE
+// then gives the correct C<!M>=A.  For C<M>=A.*B, the host first applies
+// the mask to the sparser operand with this mode, and then uses the eWiseMult
+// mode on the result, so each kernel has only two input matrices.
+// GB_VSSP_ZOMBIE does not support the mask mode.
 
 // This kernel mirrors GB_jit_kernel_cuda_ewise_sparse.cu (the merge kernel).
 // Phase numbering matches it (phase1, phase3, phase5, phase6, phase7); there
@@ -126,13 +136,6 @@ template <typename T> __device__ __inline__ int64_t getk
 // previous search in the same B column (rows ascend, so the match only moves
 // right).  Safe when *lo >= pB_end.
 
-// FIXME: if GB_IS_MASK_VALUED is 1 and "found" is true, then "found" needs to
-// be set to false if ((bool) Mx [GB_B_ISO ? 0 : pleft]) is false.  Mx is Bx,
-// except that it must use GB_M_TYPE not GB_B_TYPE.  B and M are the same
-// matrices, but GB_B_TYPE can be set to void if the ewise operator says B is
-// "pattern only".  GB_M_TYPE is always the type of the B input matrix,
-// independent of the operator.
-
 __device__ __inline__ bool vssp_find
 (
     const int64_t i,
@@ -214,6 +217,12 @@ __global__ void GB_cuda_ewise_vssp_phase3
     const int64_t B_hash_bits = (B->Y == NULL) ? 0 : (B->Y->vdim - 1) ;
     #endif
 
+    // values of the mask (B is the mask M for C<M>=A with a valued mask);
+    // GB_M_TYPE is used since GB_B_TYPE is void for the FIRST operator
+    #if GB_IS_MASK_VALUED
+    const GB_M_TYPE *__restrict__ Mx = (GB_M_TYPE *) B->x ;
+    #endif
+
     // one threadblock per task; a task is an equal-size slice of A's entries
     for (int64_t t = blockIdx.x ; t < ntasks ; t += gridDim.x)
     {
@@ -259,9 +268,9 @@ __global__ void GB_cuda_ewise_vssp_phase3
 
             // fingered binary search for row iA in B(:,j)
             bool found = vssp_find (iA, Bi, &lo, pB_end) ;
-
-            // FIXME: if GB_IS_MASK_VALUED is 1 then "found" need to be
-            // set to false if ((bool) Mx [GB_B_ISO ? 0 : pB]) is false.
+            #if GB_IS_MASK_VALUED
+            found = found && GB_MCAST (Mx, (GB_B_ISO ? 0 : lo), 0) ;
+            #endif
 
             #if GB_SET_INTERSECTION
             AB_intersection += (found) ;
@@ -314,6 +323,12 @@ __global__ void GB_cuda_ewise_vssp_phase5
     const void *B_Yi = (void *) ((B->Y == NULL) ? NULL : B->Y->i) ;
     const void *B_Yx = (void *) ((B->Y == NULL) ? NULL : B->Y->x) ;
     const int64_t B_hash_bits = (B->Y == NULL) ? 0 : (B->Y->vdim - 1) ;
+    #endif
+
+    // values of the mask (B is the mask M for C<M>=A with a valued mask);
+    // GB_M_TYPE is used since GB_B_TYPE is void for the FIRST operator
+    #if GB_IS_MASK_VALUED
+    const GB_M_TYPE *__restrict__ Mx = (GB_M_TYPE *) B->x ;
     #endif
 
     #if !GB_C_ISO
@@ -371,9 +386,9 @@ __global__ void GB_cuda_ewise_vssp_phase5
                     lo = pB ;
                 }
                 bool found = vssp_find (iA, Bi, &lo, pB_end) ;
-
-            // FIXME: if GB_IS_MASK_VALUED is 1 then "found" need to be
-            // set to false if ((bool) Mx [GB_B_ISO ? 0 : pB]) is false.
+                #if GB_IS_MASK_VALUED
+                found = found && GB_MCAST (Mx, (GB_B_ISO ? 0 : lo), 0) ;
+                #endif
 
                 #if GB_SET_INTERSECTION
                 pc += (found) ;
@@ -419,9 +434,9 @@ __global__ void GB_cuda_ewise_vssp_phase5
                     lo = pB ;
                 }
                 bool found = vssp_find (iA, Bi, &lo, pB_end) ;
-
-            // FIXME: if GB_IS_MASK_VALUED is 1 then "found" need to be
-            // set to false if ((bool) Mx [GB_B_ISO ? 0 : pB]) is false.
+                #if GB_IS_MASK_VALUED
+                found = found && GB_MCAST (Mx, (GB_B_ISO ? 0 : lo), 0) ;
+                #endif
 
                 int64_t pb = lo ;   // match position (used only if found)
                 #if GB_SET_INTERSECTION
@@ -575,6 +590,9 @@ __global__ void GB_cuda_ewise_vssp_escan (T *X, int64_t n, int64_t *total)
 #endif
 
 #if GB_VSSP_ZOMBIE
+#if GB_IS_MASK_ASSIGN
+#error "GB_VSSP_ZOMBIE does not support C<M>=A"
+#endif
 
 //------------------------------------------------------------------------------
 // GB_cuda_vssp_copy_Cp: clone A's column structure into C (p, and h if hyper)
