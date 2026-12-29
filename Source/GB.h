@@ -58,6 +58,7 @@
 #include "callback/GB_callbacks.h"
 #include "helper/GB_factory.h"
 #include "matrix/GB_matrix.h"
+#include "cow/GB_cow.h"
 
 #endif
 
