@@ -122,6 +122,12 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     // B->vdim = B_in->nvec and the same vlen as B_in, and then the
     // hyper_shallow C->vdim will equal B->vdim < cvdim_final.
 
+    // If the multiply operator is positional (including any user-defined index
+    // binary operator), it needs the true indices i and j of C(i,j), which the
+    // hyper_shallow matrices do not have.  In this case, A_in and B_in are
+    // passed to the kernels as-is, and the kernels get i and j from Ah and Bh.
+    // C is the same size as in the hyper_shallow case.
+
     int64_t cvlen_final = (A_not_transposed) ? A_in->vlen : A_in->vdim ;
     int64_t cvdim_final = B_in->vdim ;
     ASSERT (A_in->vlen > 0) ;
@@ -130,8 +136,9 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     bool A_or_B_hyper = A_is_hyper || B_is_hyper ;
     void *Ah = A_in->h ;
     void *Bh = B_in->h ;
+    bool op_is_positional = GB_OP_IS_POSITIONAL (semiring->multiply) ;
 
-    if (A_is_hyper)
+    if (A_is_hyper && !op_is_positional)
     { 
         // A = hypershallow version of A_in
         GB_OK (GB_matrix_header_new (&Awork, data_arena, data_arena)) ;
@@ -143,7 +150,7 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
         A = A_in ;
     }
 
-    if (B_is_hyper)
+    if (B_is_hyper && !op_is_positional)
     { 
         // B = hypershallow version of B_in
         GB_OK (GB_matrix_header_new (&Bwork, data_arena, data_arena)) ;
@@ -155,8 +162,8 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
         B = B_in ;
     }
 
-    ASSERT (!GB_IS_HYPERSPARSE (A)) ;
-    ASSERT (!GB_IS_HYPERSPARSE (B)) ;
+    ASSERT (GB_IMPLIES (GB_IS_HYPERSPARSE (A), op_is_positional)) ;
+    ASSERT (GB_IMPLIES (GB_IS_HYPERSPARSE (B), op_is_positional)) ;
     ASSERT (GB_IMPLIES (A_not_transposed, !A_is_hyper && (A == A_in))) ;
     bool A_is_sparse = GB_IS_SPARSE (A) ;
     bool B_is_sparse = GB_IS_SPARSE (B) ;
@@ -166,8 +173,8 @@ GrB_Info GB_AxB_dot2                // C=A'*B or C<#M>=A'*B, dot product method
     //--------------------------------------------------------------------------
 
     int64_t cnvec = B->nvec ;
-    int64_t cvlen = (A_not_transposed) ? A->vlen : A->vdim ;
-    int64_t cvdim = B->vdim ;
+    int64_t cvlen = (A_not_transposed) ? A->vlen : A->nvec ;
+    int64_t cvdim = B->nvec ;
 
     int64_t cnz ;
     bool ok = GB_int64_multiply ((uint64_t *) (&cnz), cvlen, cvdim) ;

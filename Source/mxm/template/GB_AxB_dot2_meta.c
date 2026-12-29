@@ -18,10 +18,10 @@
     // get A, B, and C
     //--------------------------------------------------------------------------
 
-    // A and B are never hypersparse.  If they are hypersparse on input, they
-    // are converted to hyper_shallow form first, and the C matrix has smaller
-    // dimensions.  The C bitmap/full matrix is converted back into a sparse or
-    // hypersparse matrix when done.
+    // If A and/or B are hypersparse on input, they are converted to
+    // hyper_shallow form first, unless the multiply operator is positional.  In
+    // either case, the C matrix has smaller dimensions.  The C bitmap/full
+    // matrix is converted back into a sparse or hypersparse matrix when done.
 
     int64_t cnvals = 0 ;
 
@@ -35,41 +35,41 @@
     #endif
 
     GB_Bp_DECLARE (Bp, const) ; GB_Bp_PTR (Bp, B) ;
+    GB_Bh_DECLARE (Bh, const) ; GB_Bh_PTR (Bh, B) ;
     GB_Bi_DECLARE (Bi, const) ; GB_Bi_PTR (Bi, B) ;
     const int8_t  *restrict Bb = B->b ;
     #ifdef GB_JIT_KERNEL
     #define B_is_bitmap    GB_B_IS_BITMAP
-    #define B_is_sparse    GB_B_IS_SPARSE
+    #define B_is_sparse    (GB_B_IS_SPARSE || GB_B_IS_HYPER)
     #define B_is_full      GB_B_IS_FULL
     #define B_iso          GB_B_IS_ISO
     #else
     const bool B_is_bitmap = GB_IS_BITMAP (B) ;
-    const bool B_is_sparse = GB_IS_SPARSE (B) ;
+    const bool B_is_sparse = GB_IS_SPARSE (B) || GB_IS_HYPERSPARSE (B) ;
     const bool B_is_full   = GB_IS_FULL (B) ;
     const bool B_iso       = B->iso ;
     const bool Bi_is_32    = B->i_is_32 ;
     #define GB_Bi_IS_32 Bi_is_32
     #endif
-    ASSERT (!GB_IS_HYPERSPARSE (B)) ;
     #define B_is_hyper false
 
     GB_Ap_DECLARE (Ap, const) ; GB_Ap_PTR (Ap, A) ;
+    GB_Ah_DECLARE (Ah, const) ; GB_Ah_PTR (Ah, A) ;
     GB_Ai_DECLARE (Ai, const) ; GB_Ai_PTR (Ai, A) ;
     const int8_t  *restrict Ab = A->b ;
     #ifdef GB_JIT_KERNEL
     #define A_is_bitmap    GB_A_IS_BITMAP
-    #define A_is_sparse    GB_A_IS_SPARSE
+    #define A_is_sparse    (GB_A_IS_SPARSE || GB_A_IS_HYPER)
     #define A_is_full      GB_A_IS_FULL
     #define A_iso          GB_A_IS_ISO
     #else
     const bool A_is_bitmap = GB_IS_BITMAP (A) ;
-    const bool A_is_sparse = GB_IS_SPARSE (A) ;
+    const bool A_is_sparse = GB_IS_SPARSE (A) || GB_IS_HYPERSPARSE (A) ;
     const bool A_is_full   = GB_IS_FULL (A) ;
     const bool A_iso       = A->iso ;
     const bool Ai_is_32    = A->i_is_32 ;
     #define GB_Ai_IS_32 Ai_is_32
     #endif
-    ASSERT (!GB_IS_HYPERSPARSE (A)) ;
     #define A_is_hyper false
 
     #if !GB_A_IS_PATTERN

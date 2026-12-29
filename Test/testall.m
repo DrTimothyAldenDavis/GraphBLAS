@@ -126,6 +126,7 @@ GB_mex_stats_clear ;    % clear the stats counters (test coverage only)
 set_malloc_debug (mdebug, 1) ;
 
 % < 1 second: debug_on
+logstat ('test343',    t, J4   , F1   ) ; % dot2, empty vectors in hyperlist
 logstat ('test340',    t, J4   , F1   ) ; % eWiseMult, M by row, C by col
 logstat ('test339',    t, J40  , F10  ) ; % kron with typecasting
 logstat ('test338',    t, J4   , F1   ) ; % emult with aliases
@@ -273,6 +274,7 @@ logstat ('test81'     ,t, J4   , F1   ) ; % extract stride, range, backwards
 
 % 1 to 10 seconds: debug_off
 set_malloc_debug (mdebug, 0) ;
+logstat ('test341'    ,t, J4   , F1   ) ; % dot2, hypersparse, positional ops
 logstat ('testc2(0,0)',t, J0   , F1   , [0 1]) ; % user-defn complex
 logstat ('test239'    ,t, J4   , F1   ) ; % GxB_eWiseUnion
 logstat ('test245'    ,t, J40  , F11  ) ; % complex row/col scale
