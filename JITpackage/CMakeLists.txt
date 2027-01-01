@@ -22,11 +22,23 @@ if ( CMAKE_CROSSCOMPILING )
 
     include ( ExternalProject )
 
+    # Pass the generated header locations so the native generator
+    # packages the same headers as this (cross) configure
+    set ( _jit_native_args ${GRAPHBLAS_CROSS_TOOLCHAIN_FLAGS_NATIVE} )
+    if ( DEFINED GRAPHBLAS_GENERATED_INCLUDE_DIR )
+        list ( APPEND _jit_native_args
+            -DGRAPHBLAS_GENERATED_INCLUDE_DIR=${GRAPHBLAS_GENERATED_INCLUDE_DIR} )
+    endif ( )
+    if ( DEFINED GRAPHBLAS_GENERATED_CONFIG_DIR )
+        list ( APPEND _jit_native_args
+            -DGRAPHBLAS_GENERATED_CONFIG_DIR=${GRAPHBLAS_GENERATED_CONFIG_DIR} )
+    endif ( )
+
     # Try to call CMake on this file with a native toolchain
     ExternalProject_Add ( jitpackage_generator_native
         SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}
         BINARY_DIR ${PROJECT_BINARY_DIR}/native
-        CMAKE_ARGS ${GRAPHBLAS_CROSS_TOOLCHAIN_FLAGS_NATIVE}
+        CMAKE_ARGS ${_jit_native_args}
         INSTALL_COMMAND "" )
 
     # Overriding this variable seems to be necessary if users set
@@ -75,13 +87,27 @@ if ( TARGET grb_jitpackage )
 
     file ( GLOB GRB_SOURCE_FILES
         RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
-        "../Include/GraphBLAS.h"
         "../CUDA/*/template/*"
         "../CUDA/*/include/*"
         "../CUDA/include/*"
         "../Source/*/template/*"
         "../Source/*/include/*"
         "../Source/include/*" )
+
+    # Package the configured GraphBLAS.h and GB_config.h (required by
+    # the JIT).  The generator stores them by basename, which is where
+    # the runtime JIT looks for GraphBLAS.h, keeping the extracted
+    # layout unchanged when generated in the build directory.
+    if ( DEFINED GRAPHBLAS_GENERATED_INCLUDE_DIR )
+        list ( APPEND GRB_SOURCE_FILES
+            ${GRAPHBLAS_GENERATED_INCLUDE_DIR}/GraphBLAS.h )
+    else ( )
+        list ( APPEND GRB_SOURCE_FILES "../Include/GraphBLAS.h" )
+    endif ( )
+    if ( DEFINED GRAPHBLAS_GENERATED_CONFIG_DIR )
+        list ( APPEND GRB_SOURCE_FILES
+            ${GRAPHBLAS_GENERATED_CONFIG_DIR}/GB_config.h )
+    endif ( )
 
     # write list of source files for generator to file
     file ( WRITE ${PROJECT_BINARY_DIR}/grb_source_file_list "" )

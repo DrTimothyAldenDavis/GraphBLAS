@@ -142,6 +142,11 @@ endif ( )
 #-------------------------------------------------------------------------------
 
 option ( GRAPHBLAS_USE_OPENMP "ON: Use OpenMP in GraphBLAS if available.  OFF: Do not use OpenMP.  (Default: SUITESPARSE_USE_OPENMP)" ${SUITESPARSE_USE_OPENMP} )
+if ( DEFINED SUITESPARSE_GENERATE_HEADERS_IN_SOURCE )
+    option ( GRAPHBLAS_GENERATE_HEADERS_IN_SOURCE "ON (default): generate public headers in the source tree.  OFF: generate them in the build directory" ${SUITESPARSE_GENERATE_HEADERS_IN_SOURCE} )
+else ( )
+    option ( GRAPHBLAS_GENERATE_HEADERS_IN_SOURCE "ON (default): generate public headers in the source tree.  OFF: generate them in the build directory" ON )
+endif ( )
 if ( GRAPHBLAS_USE_OPENMP )
     if ( CMAKE_VERSION VERSION_LESS 3.24 )
         if ( GRAPHBLAS_HAS_CUDA )
@@ -268,8 +273,16 @@ endif ( )
 # Configure Include/GraphBLAS.h and documentation with version number
 #-------------------------------------------------------------------------------
 
+if ( GRAPHBLAS_GENERATE_HEADERS_IN_SOURCE )
+    set ( GRAPHBLAS_GENERATED_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/Include )
+    set ( GRAPHBLAS_GENERATED_CONFIG_DIR ${PROJECT_SOURCE_DIR}/Config )
+else ( )
+    set ( GRAPHBLAS_GENERATED_INCLUDE_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated )
+    set ( GRAPHBLAS_GENERATED_CONFIG_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated )
+endif ( )
+
 configure_file ( "Config/GraphBLAS.h.in"
-    "${PROJECT_SOURCE_DIR}/Include/GraphBLAS.h"
+    "${GRAPHBLAS_GENERATED_INCLUDE_DIR}/GraphBLAS.h"
     NEWLINE_STYLE LF )
 configure_file ( "Config/GraphBLAS_version.tex.in"
     "${PROJECT_SOURCE_DIR}/Doc/GraphBLAS_version.tex"
@@ -285,7 +298,7 @@ configure_file ( "Config/README.md.in"
 # include directories for both GraphBLAS and the demos
 #-------------------------------------------------------------------------------
 
-include_directories ( ${PROJECT_SOURCE_DIR} Source Include Config
+include_directories ( ${GRAPHBLAS_GENERATED_INCLUDE_DIR} ${PROJECT_SOURCE_DIR} Source Include Config
     xxHash lz4 zstd zstd/zstd_subset JITpackage Demo/Include
     # include all Source/* folders that have include/ or template/ subfolders:
     Source/add
@@ -406,7 +419,7 @@ if ( BUILD_SHARED_LIBS )
         SOVERSION ${GraphBLAS_VER_MAJOR}
         C_STANDARD 11
         C_STANDARD_REQUIRED ON
-        PUBLIC_HEADER "Include/GraphBLAS.h"
+        PUBLIC_HEADER "${GRAPHBLAS_GENERATED_INCLUDE_DIR}/GraphBLAS.h"
         WINDOWS_EXPORT_ALL_SYMBOLS ON )
 
     if ( GRAPHBLAS_HAS_CUDA )
@@ -421,7 +434,8 @@ if ( BUILD_SHARED_LIBS )
     endif ( )
 
     target_include_directories ( GraphBLAS
-        INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>
+        INTERFACE $<BUILD_INTERFACE:${GRAPHBLAS_GENERATED_INCLUDE_DIR}>
+                  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>
                   $<INSTALL_INTERFACE:${SUITESPARSE_INCLUDEDIR}> )
 
     if ( GRAPHBLAS_HAS_CUDA )
@@ -455,7 +469,7 @@ if ( BUILD_STATIC_LIBS )
         OUTPUT_NAME graphblas
         C_STANDARD 11
         C_STANDARD_REQUIRED ON
-        PUBLIC_HEADER "Include/GraphBLAS.h" )
+        PUBLIC_HEADER "${GRAPHBLAS_GENERATED_INCLUDE_DIR}/GraphBLAS.h" )
 
     if ( GRAPHBLAS_HAS_CUDA )
         set_target_properties ( GraphBLAS_static PROPERTIES
@@ -474,7 +488,8 @@ if ( BUILD_STATIC_LIBS )
     endif ( )
 
     target_include_directories ( GraphBLAS_static
-        INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>
+        INTERFACE $<BUILD_INTERFACE:${GRAPHBLAS_GENERATED_INCLUDE_DIR}>
+                  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>
                   $<INSTALL_INTERFACE:${SUITESPARSE_INCLUDEDIR}> )
 
     if ( GRAPHBLAS_HAS_CUDA )
@@ -875,7 +890,7 @@ endif ( )
 include ( GraphBLAS_JIT_configure )
 
 configure_file ( "Config/GB_config.h.in"
-    "${PROJECT_SOURCE_DIR}/Config/GB_config.h"
+    "${GRAPHBLAS_GENERATED_CONFIG_DIR}/GB_config.h"
     NEWLINE_STYLE LF )
 
 include ( GraphBLAS_PreJIT )
