@@ -165,7 +165,19 @@ message ( STATUS "CMAKE have OpenMP:          ${OpenMP_C_FOUND}" )
 
 set ( CMAKE_INCLUDE_CURRENT_DIR ON )
 
-include_directories ( ${PROJECT_SOURCE_DIR}/../ ../Source ../Include Config
+if ( DEFINED SUITESPARSE_GENERATE_HEADERS_IN_SOURCE )
+    option ( GRAPHBLAS_GENERATE_HEADERS_IN_SOURCE "ON (default): generate public headers in the source tree.  OFF: generate them in the build directory" ${SUITESPARSE_GENERATE_HEADERS_IN_SOURCE} )
+else ( )
+    option ( GRAPHBLAS_GENERATE_HEADERS_IN_SOURCE "ON (default): generate public headers in the source tree.  OFF: generate them in the build directory" ON )
+endif ( )
+
+if ( GRAPHBLAS_GENERATE_HEADERS_IN_SOURCE )
+    set ( GRAPHBLAS_GENERATED_CONFIG_DIR ${PROJECT_SOURCE_DIR}/Config )
+else ( )
+    set ( GRAPHBLAS_GENERATED_CONFIG_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated )
+endif ( )
+
+include_directories ( ${GRAPHBLAS_GENERATED_CONFIG_DIR} ${PROJECT_SOURCE_DIR}/../ ../Source ../Include Config
     ../xxHash ../lz4 ../zstd ../zstd/zstd_subset ../JITpackage
     rename
     # include all Source/* folders that have include/ or template/ subfolders:
@@ -351,6 +363,6 @@ install ( TARGETS graphblas_matlab
 include ( GraphBLAS_JIT_configure )
 
 configure_file ( "../Config/GB_config.h.in"
-    "${PROJECT_SOURCE_DIR}/Config/GB_config.h"
+    "${GRAPHBLAS_GENERATED_CONFIG_DIR}/GB_config.h"
     NEWLINE_STYLE LF )
 
